@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Generator
 from datetime import UTC, datetime, timedelta, timezone
 from uuid import UUID
 
@@ -67,6 +68,23 @@ def test_moving_a_letter_between_fields_changes_the_fingerprint() -> None:
     assert encode_field("മ") == b"3:\xe0\xb4\xae"
 
 
+@pytest.fixture
+def computer_in_india(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
+    """Let the computer's own clock run on Indian time, as in the shops.
+
+    GitHub's computers run on UTC. There, a program that wrongly used the local time would look correct.
+    Windows has no tzset; tests on the owner's laptop use the laptop's real time zone, which is India.
+    """
+    if hasattr(time, "tzset"):
+        monkeypatch.setenv("TZ", "Asia/Kolkata")
+        time.tzset()
+    yield
+    if hasattr(time, "tzset"):
+        monkeypatch.undo()
+        time.tzset()
+
+
+@pytest.mark.usefixtures("computer_in_india")
 def test_times_are_written_in_utc() -> None:
     """The same moment written in Indian time gives the same text; a time without a zone is refused."""
     india = timezone(timedelta(hours=5, minutes=30))
