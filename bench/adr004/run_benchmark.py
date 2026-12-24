@@ -5,7 +5,12 @@ any command after three minutes. Each step continues where the last one ended:
 
     python -m bench.adr004.run_benchmark prepare  <database address> "<machine>"
     python -m bench.adr004.run_benchmark load     <database address> <rows to add>     (repeat until full)
+    python -m bench.adr004.run_benchmark unindex  <database address>                   (optional, for big loads)
+    python -m bench.adr004.run_benchmark reindex  <database address>                   (repeat until complete)
     python -m bench.adr004.run_benchmark measure  <database address> <candidate>       (for each candidate)
+
+Loading into a table without indexes and building them afterwards is much faster and needs less disk space.
+`measure` refuses to start until every index of the real schema is back.
     python -m bench.adr004.run_benchmark decide
 
 The database must be empty; `prepare` creates the real medoRa tables with the project's own migrations.
@@ -120,6 +125,21 @@ REMOVE = """
 """
 
 
+# The ledger's indexes and the constraint that needs one, exactly as migration 0003 defines them.
+LEDGER_INDEXES = {
+    "stock_movements_pkey": "ALTER TABLE stock_movements ADD CONSTRAINT stock_movements_pkey "
+    "PRIMARY KEY (tenant_id, movement_id)",
+    "stock_movements_idempotency_unique": "ALTER TABLE stock_movements "
+    "ADD CONSTRAINT stock_movements_idempotency_unique UNIQUE (tenant_id, idempotency_key)",
+    "stock_movements_by_batch": "CREATE INDEX stock_movements_by_batch ON stock_movements "
+    "(tenant_id, shop_id, product_id, batch_id) INCLUDE (quantity)",
+    "stock_movements_by_transfer": "CREATE INDEX stock_movements_by_transfer ON stock_movements "
+    "(tenant_id, transfer_id) WHERE transfer_id IS NOT NULL",
+    "stock_movements_corrects_fkey": "ALTER TABLE stock_movements ADD CONSTRAINT stock_movements_corrects_fkey "
+    "FOREIGN KEY (tenant_id, corrects_movement_id) REFERENCES stock_movements (tenant_id, movement_id)",
+}
+
+
 def bench_id(kind: int, first: int, second: int) -> uuid.UUID:
     """Python twin of the bench_id SQL function."""
     return uuid.UUID(f"{kind:08x}{first:012x}{second:012x}")
@@ -181,9 +201,39 @@ def load(database_url: str, rows: int) -> None:
             {"rows": rows, "products": PRODUCTS, "tenants": TENANTS, "batches": BATCHES_PER_SHOP},
         )
     with psycopg.connect(database_url, autocommit=True) as connection:
-        connection.execute("VACUUM (ANALYZE) stock_movements")
         total = connection.execute("SELECT count(*) FROM stock_movements").fetchone()
         print("rows:", total)
+
+
+def missing_indexes(connection: Connection) -> list[str]:
+    """Return the names from LEDGER_INDEXES that do not exist at the moment."""
+    rows = connection.execute(
+        "SELECT indexname FROM pg_indexes WHERE tablename = 'stock_movements' "
+        "UNION SELECT conname FROM pg_constraint WHERE conrelid = 'stock_movements'::regclass"
+    ).fetchall()
+    existing = {row[0] for row in rows}
+    return [name for name in LEDGER_INDEXES if name not in existing]
+
+
+def drop_indexes(database_url: str) -> None:
+    """Remove the ledger's indexes before a big load."""
+    with psycopg.connect(database_url) as connection:
+        connection.execute(
+            "ALTER TABLE stock_movements DROP CONSTRAINT stock_movements_corrects_fkey, "
+            "DROP CONSTRAINT stock_movements_pkey, DROP CONSTRAINT stock_movements_idempotency_unique"
+        )
+        connection.execute("DROP INDEX stock_movements_by_batch, stock_movements_by_transfer")
+
+
+def build_next_index(database_url: str) -> None:
+    """Build one missing index and say how many are left, so that one step stays short."""
+    with psycopg.connect(database_url, autocommit=True) as connection:
+        missing = missing_indexes(connection)
+        if missing:
+            connection.execute(LEDGER_INDEXES[missing[0]])
+        else:
+            connection.execute("VACUUM (ANALYZE) stock_movements")
+        print("built:", missing[:1], "left:", missing[1:])
 
 
 def rebuild(connection: Connection, candidate: str) -> float:
@@ -303,6 +353,8 @@ def measure_writes(database_url: str) -> tuple[float, bool]:
 def measure(database_url: str, candidate: str) -> None:
     """Install one candidate, measure everything, store the results and remove the candidate again."""
     with psycopg.connect(database_url, autocommit=True) as connection:
+        if missing_indexes(connection):
+            raise RuntimeError(f"run reindex first, missing: {missing_indexes(connection)}")
         connection.execute(REMOVE)
         connection.execute(INSTALL[candidate])
         row = connection.execute("SELECT count(*) FROM stock_movements").fetchone()
@@ -359,6 +411,10 @@ def main(arguments: list[str]) -> int:
             prepare(database_url, machine)
         case ["load", database_url, rows]:
             load(database_url, int(rows))
+        case ["unindex", database_url]:
+            drop_indexes(database_url)
+        case ["reindex", database_url]:
+            build_next_index(database_url)
         case ["measure", database_url, candidate] if candidate in CANDIDATES:
             measure(database_url, candidate)
         case ["decide"]:
