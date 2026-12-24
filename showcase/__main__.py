@@ -46,6 +46,8 @@ def show_phase(phase: int, repo_root: Path) -> int:
     page.write_text(render_report(report), encoding="utf-8")
     for gate in report.gates:
         print(f"{gate.gate_id} {gate.status:8} {gate.claim}")
+        # The numbers behind the verdict, so a CI log is enough to judge a run without downloading the page.
+        print(f"   {gate.detail}")
     verdict = "PASS" if report.passed else "FAIL"
     print(f"PHASE {phase}: {verdict} in {report.total_seconds:.0f} s; page: {page}")
     return exit_code_for(report.gates)

@@ -307,7 +307,9 @@ def test_links_go_only_to_github() -> None:
             render_link("CI", address)
 
 
-def test_all_runs_every_phase_and_fails_if_one_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_all_runs_every_phase_and_fails_if_one_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     """--all keeps going after a failed phase, writes both pages, and its exit code shows the failure."""
     (tmp_path / "tools" / "phase0").mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
@@ -315,7 +317,13 @@ def test_all_runs_every_phase_and_fails_if_one_fails(tmp_path: Path, monkeypatch
     def report_for(phase: int, passed: bool) -> Report:
         """Build a report with one gate and no checks."""
         return Report(
-            [], [], [Gate("G1", "claim", passed, PASS if passed else FAIL, "")], passed, "now", 1.0, phase
+            [],
+            [],
+            [Gate("G1", "claim", passed, PASS if passed else FAIL, f"detail {phase}")],
+            passed,
+            "now",
+            1.0,
+            phase,
         )
 
     monkeypatch.setattr(showcase_main, "run_phase0", lambda repo_root: report_for(0, False))
@@ -323,5 +331,6 @@ def test_all_runs_every_phase_and_fails_if_one_fails(tmp_path: Path, monkeypatch
     assert showcase_main.main(["run", "--phase", "1"]) == 0
     assert not Path("showcase/out/phase-0.html").exists()
     assert showcase_main.main(["run", "--all"]) == 1
+    assert "detail 0" in capsys.readouterr().out
     assert "PHASE 0: FAIL" in Path("showcase/out/phase-0.html").read_text(encoding="utf-8")
     assert "PHASE 1: PASS" in Path("showcase/out/phase-1.html").read_text(encoding="utf-8")
