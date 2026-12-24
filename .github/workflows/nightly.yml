@@ -12,6 +12,8 @@ on:
       - ".github/workflows/nightly.yml"
       - "tools/ci/mutation_gate.py"
       - "tools/ci/mutation_baseline.json"
+      - "showcase/**"
+      - "tools/phase1/**"
 
 permissions:
   contents: read
@@ -27,3 +29,28 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen --group mutation
       - run: uv run --frozen --group mutation python -m tools.ci.mutation_gate
+
+  # Runs every Phase 1 exit-gate demonstration and keeps the page as a download on the run's summary.
+  # Phase 0 is not here: it needs the 9.9 GB v1 image that exists only on the owner's laptop.
+  showcase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the secret scan and the clean-install check read older commits
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: uv sync --frozen
+      - run: uv run --frozen python -m showcase run --phase 1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-1-showcase
+          path: showcase/out/phase-1.html

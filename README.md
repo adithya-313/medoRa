@@ -12,9 +12,12 @@
    uv run pytest -p no:cacheprovider
    ```
 
-3. Run the Phase 0 showcase:
+3. Run the showcase of one phase, or of all of them (phase 0 needs the `v1-baseline-env` Docker image, phase 1
+   needs Linux or WSL and also runs every night on GitHub):
    ```bash
    uv run python -m showcase run --phase 0
+   uv run python -m showcase run --phase 1
+   uv run python -m showcase run --all
    ```
 
 4. Install JavaScript dependencies and run TypeScript/ESLint checks:
