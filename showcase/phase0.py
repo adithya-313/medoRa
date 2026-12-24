@@ -124,6 +124,9 @@ class CheckResult:
     notes: list[str]
     drifts: list[Drift]
     seconds: float
+    # Phase 1 and later fill these in. Phase 0 keeps its explanations in render.HOW_VERIFIED and has no links.
+    how_verified: str = ""
+    links: dict[str, str] = dataclasses.field(default_factory=dict)
 
 
 @dataclasses.dataclass
@@ -139,7 +142,7 @@ class Gate:
 
 @dataclasses.dataclass
 class Report:
-    """The whole Phase 0 showcase result."""
+    """The whole result of one phase's showcase."""
 
     facts: list[Fact]
     checks: list[CheckResult]
@@ -147,6 +150,7 @@ class Report:
     passed: bool
     started: str
     total_seconds: float
+    phase: int = 0
 
 
 Runner = Callable[[list[str], int], CommandResult]
@@ -263,7 +267,7 @@ def probe(runner: Runner, label: str, arguments: list[str]) -> Fact:
 
 def collect_facts(runner: Runner, started: str) -> list[Fact]:
     """WHAT: Gathers the report-header facts: git commit, dirty-tree flag, start time, OS, CPU, RAM, Python and
-    Docker version. The OS comes from Python's platform module; CPU and RAM from PowerShell (Windows).
+    Docker version. The OS comes from Python's platform module; CPU and RAM from PowerShell (Windows) or /proc (Linux).
     WHY: A reader must know exactly which code and machine produced the result.
 
     Args:
@@ -280,19 +284,24 @@ def collect_facts(runner: Runner, started: str) -> list[Fact]:
         tree = Fact("Working tree", UNAVAILABLE, False)
     else:
         tree = Fact("Working tree", "dirty (uncommitted changes)" if status.output.strip() else "clean", True)
-    cpu_command = [
-        "powershell",
-        "-NoProfile",
-        "-Command",
-        "(Get-CimInstance Win32_Processor | Select-Object -First 1).Name",
-    ]
-    ram_command = [
-        "powershell",
-        "-NoProfile",
-        "-Command",
-        "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory",
-    ]
-    ram = probe(runner, "RAM (bytes)", ram_command)
+    if platform.system() == "Windows":
+        cpu_command = [
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            "(Get-CimInstance Win32_Processor | Select-Object -First 1).Name",
+        ]
+        ram_command = [
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory",
+        ]
+    else:
+        # Linux describes its hardware in two text files; each command prints the one line needed.
+        cpu_command = ["grep", "--max-count=1", "model name", "/proc/cpuinfo"]
+        ram_command = ["grep", "MemTotal", "/proc/meminfo"]
+    ram = probe(runner, "RAM", ram_command)
     return [
         commit,
         tree,

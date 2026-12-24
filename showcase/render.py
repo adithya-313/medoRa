@@ -1,7 +1,7 @@
 # TERM: self-contained HTML - one file with its own CSS and no scripts, fonts or images fetched from anywhere.
 # TERM: escaping - turning < > & " into harmless text so command output can never run as page code.
 # TERM: exit gate - the pass/fail conditions G1-G6 that decide whether Phase 0 is finished.
-"""Render the Phase 0 showcase Report as one self-contained HTML page. Every piece of text that came from a
+"""Render a showcase Report as one self-contained HTML page. Every piece of text that came from a
 command, a file or a person is HTML-escaped; the page contains no script and loads nothing from outside."""
 
 from __future__ import annotations
@@ -127,6 +127,25 @@ def render_drift(drift: Drift) -> str:
     )
 
 
+def render_link(label: str, address: str) -> str:
+    """Render one link to evidence on GitHub.
+
+    Args:
+        label: Text to show.
+        address: Full web address. Only https://github.com/ addresses are accepted.
+
+    Returns:
+        An HTML paragraph holding the link.
+
+    Raises:
+        ValueError: If the address points anywhere else. Addresses come from command output and API answers,
+            and one starting with "javascript:" would run code when clicked.
+    """
+    if not address.startswith("https://github.com/"):
+        raise ValueError(f"showcase links must go to https://github.com/, got {address!r}")
+    return f'<p><b>{esc(label)}:</b> <a href="{esc(address)}">{esc(address)}</a></p>'
+
+
 def render_check(check: CheckResult) -> str:
     """WHAT: Renders one check section: title and status, the claim, the command, exit code and seconds, the key
     numbers, notes, any drifts, and the last 30 lines of its real output.
@@ -145,11 +164,12 @@ def render_check(check: CheckResult) -> str:
     )
     notes = "".join(f'<p class="red">{esc(note)}</p>' for note in check.notes)
     drifts = "".join(render_drift(drift) for drift in check.drifts)
+    links = "".join(render_link(label, address) for label, address in check.links.items())
     exit_text = "none (did not finish)" if check.exit_code is None else str(check.exit_code)
     return (
         f"<h2>{esc(check.title)} {tag}</h2><p><b>Claim:</b> {esc(check.claim)}</p>"
         f"<p><b>Command:</b> <code>{esc(check.command)}</code> &nbsp; <b>exit code:</b> {esc(exit_text)} &nbsp; <b>seconds:</b> {check.seconds:.1f}</p>"
-        f"<table>{numbers}</table>{notes}{drifts}<pre>{esc(tail(check.output))}</pre>"
+        f"<table>{numbers}</table>{links}{notes}{drifts}<pre>{esc(tail(check.output))}</pre>"
     )
 
 
@@ -177,7 +197,7 @@ def render_report(report: Report) -> str:
     WHY: The page is the showcase deliverable; it must be readable on its own and safe to open.
 
     Args:
-        report: the Phase 0 report.
+        report: the report of any phase.
     Returns:
         The HTML text (no scripts, no external resources).
     Example:
@@ -185,16 +205,18 @@ def render_report(report: Report) -> str:
     """
     verdict = PASS if report.passed else FAIL
     commit = fact_value(report.facts, "Commit")
-    banner = f'<div class="banner {status_class(verdict)}">PHASE 0: {esc(verdict)} &nbsp; commit {esc(commit)} &nbsp; started {esc(report.started)} UTC &nbsp; took {report.total_seconds:.0f} s</div>'
+    banner = f'<div class="banner {status_class(verdict)}">PHASE {report.phase}: {esc(verdict)} &nbsp; commit {esc(commit)} &nbsp; started {esc(report.started)} UTC &nbsp; took {report.total_seconds:.0f} s</div>'
     facts = "".join(render_fact(fact) for fact in report.facts)
     gates = "".join(render_gate(gate) for gate in report.gates)
     sections = "".join(render_check(check) for check in report.checks)
-    how = "".join(
-        f"<p><b>{esc(check.title)}.</b> {esc(HOW_VERIFIED[check.check_id])}</p>" for check in report.checks
-    )
+    how_parts: list[str] = []
+    for check in report.checks:
+        explanation = check.how_verified or HOW_VERIFIED[check.check_id]
+        how_parts.append(f"<p><b>{esc(check.title)}.</b> {esc(explanation)}</p>")
+    how = "".join(how_parts)
     return (
-        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>medoRa Phase 0 showcase</title>'
-        f"<style>{STYLE}</style></head><body><main><h1>medoRa Phase 0 showcase</h1>{banner}"
+        f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>medoRa Phase {report.phase} showcase</title>'
+        f"<style>{STYLE}</style></head><body><main><h1>medoRa Phase {report.phase} showcase</h1>{banner}"
         f"<h2>Machine</h2><table>{facts}</table><h2>Exit gate</h2><table><tr><th>gate</th><th>condition</th><th>status</th><th>detail</th></tr>{gates}</table>"
         f"{sections}<h2>How this was verified</h2>{how}</main></body></html>"
     )
