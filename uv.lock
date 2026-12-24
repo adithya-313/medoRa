@@ -735,6 +735,9 @@ dev = [
     { name = "testcontainers" },
     { name = "types-pyyaml" },
 ]
+mutation = [
+    { name = "mutmut" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -762,6 +765,7 @@ dev = [
     { name = "testcontainers", specifier = ">=4.15.0" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261103" },
 ]
+mutation = [{ name = "mutmut" }]
 
 [[package]]
 name = "mmh3"

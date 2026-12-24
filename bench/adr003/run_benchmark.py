@@ -435,42 +435,77 @@ def decide_winner(candidates: dict[str, dict[str, Any]]) -> tuple[str | None, di
 
 
 # ---------------------------------------------------------------------------
-# mutmut runtime config injection
+# mutmut target run
 # ---------------------------------------------------------------------------
 
 
-def _mutmut_pyproject_inject() -> bytes | None:
-    """Temporarily inject ``pytest_add_cli_args`` into pyproject.toml's
-    ``[tool.mutmut]`` so mutmut's in-process pytest run executes from the
-    ``mutants/`` directory with it first on sys.path.
+def find_unmeasured_targets(results_text: str) -> list[str]:
+    """List the target files for which mutmut never ran a test against any mutant.
 
     Purpose:
-        mutmut runs pytest in-process from ``mutants/`` (``--rootdir=.``), but
-        pytest walks up to ``/repo/pytest.ini`` and applies ``pythonpath = .``,
-        which promotes ``/repo`` (the original sources) ahead of the mutated
-        copies in ``mutants/``. Coverage then measures the originals, so no
-        mutant is ever attributed to a test. Overriding ``pythonpath`` to put
-        ``mutants/`` then ``/repo`` first makes coverage measure the mutated
-        copies while keeping ``/repo`` importable (e.g. ``bench.adr003``).
+        mutmut reports such mutants as "no tests" and leaves them out of killed and survived. The first
+        ADR-003 run missed two of the three target files this way and still looked successful, so a file
+        without a single tested mutant is treated as a broken setup, not as a result.
+
+    Args:
+        results_text: Output of ``mutmut results --all true``, one "module.function__mutmut_N: status" per line.
 
     Returns:
-        Original pyproject.toml bytes to restore, or None if already present.
+        Paths from TARGET_FILES without any tested mutant. Empty when every file was really measured.
     """
-    path = REPO_ROOT / "pyproject.toml"
-    original = path.read_bytes()
-    text = original.decode("utf-8")
-    if "pytest_add_cli_args =" in text or "pytest_add_cli_args=" in text:
-        return None
-    if not text.endswith("\n"):
-        text += "\n"
-    inject = f'pytest_add_cli_args = ["-o", "pythonpath={MUTANTS_DIR} {REPO_ROOT}"]\n'
-    path.write_text(text + inject, encoding="utf-8")
-    return original
+    measured_modules: set[str] = set()
+    for line in results_text.splitlines():
+        name, separator, status = line.strip().partition(": ")
+        if separator and status in ("killed", "survived", "timeout"):
+            module, _, _ = name.rpartition(".")
+            measured_modules.add(module)
+
+    unmeasured: list[str] = []
+    for target in TARGET_FILES:
+        module = target.removesuffix(".py").replace("/", ".")
+        if module not in measured_modules:
+            unmeasured.append(target)
+    return unmeasured
 
 
-def _mutmut_pyproject_restore(original: bytes | None) -> None:
-    if original is not None:
-        (REPO_ROOT / "pyproject.toml").write_bytes(original)
+def run_mutmut_target_once() -> tuple[float, dict[str, Any], str | None]:
+    """Run mutmut once on the fixed target, from a clean start.
+
+    Purpose:
+        Uses the committed [tool.mutmut] settings in pyproject.toml, the same ones CI uses, so the benchmark
+        measures what the project will really run.
+
+    Returns:
+        (seconds, counts, error). counts holds killed, survived, timeout and no_tests. error is None for a
+        good run, otherwise the reason the run cannot be used; counts is then empty or incomplete.
+    """
+    reset_mutmut_state()
+    seconds, code, out, err = run_cmd(["mutmut", "run"], cwd=REPO_ROOT, timeout_seconds=1800.0)
+    if code == -1:
+        return seconds, {}, "mutmut run timed out"
+    _, export_code, _, export_error = run_cmd(["mutmut", "export-cicd-stats"], cwd=REPO_ROOT)
+    stats = read_mutmut_stats_file(REPO_ROOT)
+    if export_code != 0 or stats is None:
+        return seconds, {}, f"unparseable mutmut output: {export_error[-200:]}"
+
+    counts: dict[str, Any] = dict(stats)
+    raw_stats = json.loads((MUTANTS_DIR / "mutmut-cicd-stats.json").read_text(encoding="utf-8"))
+    counts["no_tests"] = int(raw_stats["no_tests"])
+    status, reason = classify_run(
+        killed=counts["killed"],
+        survived=counts["survived"],
+        timeouts=counts["timeout"],
+        returncode=code,
+        output=out + "\n" + err,
+    )
+    if status != STATUS_OK:
+        return seconds, counts, reason
+
+    _, _, results_text, _ = run_cmd(["mutmut", "results", "--all", "true"], cwd=REPO_ROOT)
+    unmeasured = find_unmeasured_targets(results_text)
+    if unmeasured:
+        return seconds, counts, f"no mutant was tested in {', '.join(unmeasured)}"
+    return seconds, counts, None
 
 
 # ---------------------------------------------------------------------------
@@ -804,57 +839,23 @@ def measure_mutmut() -> dict[str, Any]:
     #     and "pytest_add_cli_args_test_selection" (test selection arguments).
     #   - Run command: "mutmut run" (runs mutation analysis).
     #   - Results: "mutmut export-cicd-stats" writes summary JSON to "mutants/mutmut-cicd-stats.json" with killed/survived/timeout counts.
-    original = _mutmut_pyproject_inject()
-    try:
-        timings: list[float] = []
-        killed = survived = timeouts = 0
-        status = STATUS_OK
-        reason: str | None = None
-        for _ in range(3):
-            reset_mutmut_state()
-            env = {"PYTHONPATH": str(REPO_ROOT)}
-            elapsed, code, out, err = run_cmd(
-                ["mutmut", "run"], cwd=REPO_ROOT, env=env, timeout_seconds=1800.0
-            )
-            timings.append(elapsed)
-            if code == -1:
-                status, reason = STATUS_HARNESS_ERROR, "mutmut run timed out"
-                break
-            if _usage_text_in(out + "\n" + err):
-                status, reason = STATUS_HARNESS_ERROR, "mutmut output contains a usage/help message"
-                break
-            _, code2, out2, err2 = run_cmd(
-                ["mutmut", "export-cicd-stats"], cwd=REPO_ROOT, env=env, timeout_seconds=60.0
-            )
-            stats = read_mutmut_stats_file(REPO_ROOT)
-            if stats is None:
-                status, reason = STATUS_HARNESS_ERROR, "unparseable mutmut output"
-                break
-            killed = stats["killed"] or 0
-            survived = stats["survived"] or 0
-            timeouts = stats["timeout"] or 0
-            run_status, run_reason = classify_run(
-                killed=killed,
-                survived=survived,
-                timeouts=timeouts,
-                returncode=code,
-                output=out + "\n" + err,
-            )
-            if run_status == STATUS_HARNESS_ERROR:
-                status, reason = run_status, run_reason
-                break
-        if status == STATUS_OK:
-            status, reason = classify_run(
-                killed=killed,
-                survived=survived,
-                timeouts=timeouts,
-                returncode=0,
-                output="",
-            )
-        result["status"] = status
-        result["harness_error_reason"] = reason
-    finally:
-        _mutmut_pyproject_restore(original)
+    #   - "also_copy" (extra files copied into mutants/). pytest.ini must be one of them: without it pytest uses
+    #     the repository's own pytest.ini, whose "pythonpath = ." points at the unmutated code.
+    timings: list[float] = []
+    counts: dict[str, Any] = {}
+    reason: str | None = None
+    for _ in range(3):
+        seconds, counts, reason = run_mutmut_target_once()
+        timings.append(seconds)
+        if reason is not None:
+            break
+    status = STATUS_OK if reason is None else STATUS_HARNESS_ERROR
+    killed = counts.get("killed", 0)
+    survived = counts.get("survived", 0)
+    timeouts = counts.get("timeout", 0)
+    result["status"] = status
+    result["harness_error_reason"] = reason
+    result["no_tests"] = counts.get("no_tests")
 
     result["M1"] = median(timings) if timings else None
     result["M2"] = killed + survived + timeouts if (killed + survived + timeouts) > 0 else None

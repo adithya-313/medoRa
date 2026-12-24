@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import copy
+from typing import Any
+
 import pytest
 
+from bench.adr003.remeasure_mutmut import merge_remeasurement
 from bench.adr003.run_benchmark import (
     classify_run,
     decide_winner,
+    find_unmeasured_targets,
     measurement_score,
     unit_threshold,
 )
@@ -183,3 +188,53 @@ def test_classify_run_ok_is_not_harness_error() -> None:
     status, reason = classify_run(killed=5, survived=3, timeouts=0, returncode=0, output="")
     assert status == "ok"
     assert reason is None
+
+
+def test_target_file_without_a_tested_mutant_is_reported() -> None:
+    """This is the exact failure of the first run: only the change gate had tested mutants."""
+    results_text = (
+        "    cloud.experiments.assignment.x_compute_bucket__mutmut_1: no tests\n"
+        "    cloud.experiments.analysis.x_srm_p_value__mutmut_1: no tests\n"
+        "    tools.ci.test_change_gate.x_decide__mutmut_1: killed\n"
+    )
+    assert find_unmeasured_targets(results_text) == [
+        "cloud/experiments/assignment.py",
+        "cloud/experiments/analysis.py",
+    ]
+
+
+def test_one_tested_mutant_per_target_file_is_enough() -> None:
+    """Killed, survived and timeout all prove that a test really ran against the mutant."""
+    results_text = (
+        "    cloud.experiments.assignment.x_compute_bucket__mutmut_1: survived\n"
+        "    cloud.experiments.analysis.x_srm_p_value__mutmut_1: timeout\n"
+        "    tools.ci.test_change_gate.x_decide__mutmut_1: killed\n"
+    )
+    assert find_unmeasured_targets(results_text) == []
+
+
+def test_remeasuring_mutmut_keeps_history_and_recomputes_the_decision() -> None:
+    """The new numbers drive the decision; the first wrong numbers and the Windows answer are kept.
+
+    Merging twice proves the history is not overwritten by an already corrected entry.
+    """
+    wrong_entry: dict[str, Any] = _candidate("mutmut", m1=25.0) | {"M2": 115, "M3": 73.04, "timings": [25.0]}
+    results: dict[str, Any] = {
+        "candidates": {"mutmut": wrong_entry, "cosmic-ray": _candidate("cosmic-ray", m1=100.0)}
+    }
+    measured: dict[str, Any] = _candidate("mutmut", m1=50.0) | {"M2": 320, "M3": 80.31, "timings": [50.0]}
+    measured["M4"] = {"native_windows": "not-attempted"}
+
+    merge_remeasurement(results, copy.deepcopy(measured), "laptop")
+    merge_remeasurement(results, copy.deepcopy(measured), "laptop")
+
+    assert results["mutmut_correction"]["superseded"] == {
+        "M1": 25.0,
+        "M2": 115,
+        "M3": 73.04,
+        "timings": [25.0],
+    }
+    assert results["mutmut_correction"]["next_fastest_ratio"] == 2.0
+    assert results["candidates"]["mutmut"]["M4"] == wrong_entry["M4"]
+    assert results["decision"]["winner"] == "mutmut"
+    assert results["decision"]["unit_threshold"]["score"] == 80.0

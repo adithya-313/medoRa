@@ -1,4 +1,5 @@
 import json
+import platform
 import subprocess
 import sys
 from pathlib import Path
@@ -51,11 +52,49 @@ def fmt(value: Any) -> str:
     return str(value)
 
 
+def correction_section(data: dict[str, Any]) -> list[str]:
+    """Explain the mutmut re-measurement, with every number taken from results.json.
+
+    Returns the Markdown lines of a "Correction" section, or no lines if nothing was re-measured.
+    """
+    correction = data.get("mutmut_correction")
+    if correction is None:
+        return []
+    old = correction["superseded"]
+    new = data["candidates"]["mutmut"]
+    return [
+        "## Correction",
+        f"The first mutmut result (M1 {fmt(old['M1'])} s, M2 {old['M2']}, M3 {fmt(old['M3'])}%) was wrong and is "
+        "replaced above. mutmut runs the tests inside a copy of the project, and `pytest.ini` was missing from "
+        "that copy, so pytest imported the original code for two of the three target files. Those mutants were "
+        "reported as `no tests`, and the harness did not record that count.",
+        "",
+        f"With `pytest.ini` copied, mutmut tests {new['M2']} mutants and scores {fmt(new['M3'])}%. The harness now "
+        "refuses a run in which any target file has no tested mutant.",
+        "",
+        f"- Only mutmut was re-measured, on {correction['date']}, in: {correction['environment']}. The other two "
+        "tools keep their original `python:3.12` container timings, so M1 is not from identical environments.",
+        f"- The decision does not depend on that difference: the next fastest tool needs "
+        f"{correction['next_fastest_ratio']:.1f} times as long as mutmut.",
+        "",
+    ]
+
+
+def refresh_windows_answers(data: dict[str, Any]) -> None:
+    """Ask every tool whether it runs natively on Windows (M4) and store the answers in data.
+
+    Only a Windows computer can answer this. Anywhere else, the answers recorded earlier are kept.
+    """
+    if platform.system() != "Windows":
+        return
+    for tool in data["candidates"]:
+        data["candidates"][tool]["M4"] = native(tool)
+
+
 def main() -> None:
     """Merge host M4 attempts into results.json and render ADR-003 markdown."""
     data = json.loads(RESULTS.read_text(encoding="utf-8"))
-    for tool in data["candidates"]:
-        data["candidates"][tool]["M4"] = native(tool)
+    refresh_windows_answers(data)
     RESULTS.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
     lines: list[str] = []
@@ -116,6 +155,8 @@ def main() -> None:
         )
         if cand.get("M3_detail"):
             lines.append(f"- M3: {cand.get('M3_detail')}")
+        if cand.get("no_tests") is not None:
+            lines.append(f"- Mutants in code no selected test runs (not in M3): {cand['no_tests']}")
         m4 = cand.get("M4") or {}
         lines.append(f"- M4: {m4.get('native_windows')} exit={m4.get('exit_code')} note={m4.get('note')}")
         lines.append("")
@@ -141,6 +182,7 @@ def main() -> None:
         )
     lines.append("- `adr003` remains an opt-in dependency group; normal `uv sync` does not install it.")
     lines.append("")
+    lines.extend(correction_section(data))
     lines.append("## Limits")
     lines.append(
         "- Single-machine, single-run benchmark on Windows host with Docker Desktop; "
