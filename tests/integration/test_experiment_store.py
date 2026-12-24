@@ -5,9 +5,9 @@ from __future__ import annotations
 import psycopg
 import pytest
 
+from cloud.database.migrate import upgrade
 from cloud.experiments.assignment import assign_variant
 from cloud.experiments.store import (
-    apply_schema,
     create_experiment,
     is_flag_enabled,
     log_exposure,
@@ -17,44 +17,26 @@ from cloud.experiments.store import (
 pytestmark = pytest.mark.integration
 
 
-def test_apply_schema_idempotence(postgres_url: str) -> None:
-    """Verify apply_schema creates tables and runs multiple times without error.
-
-    Purpose:
-        Ensures DDL script is safe to execute repeatedly across deployments.
-
-    Inputs/Outputs:
-        postgres_url: Testcontainer connection URL.
-
-    Key Logic:
-        Applies schema twice; verifies existence of tables.
-
-    Errors:
-        psycopg.Error or AssertionError on failure.
-    """
-    with psycopg.connect(postgres_url, autocommit=True) as conn:
-        apply_schema(conn)
-        apply_schema(conn)
-
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT table_name FROM information_schema.tables
-                WHERE table_schema = 'public' AND table_name IN ('feature_flags', 'experiments', 'exposures');
-                """
-            )
-            tables = {row[0] for row in cur.fetchall()}
-            assert tables == {"feature_flags", "experiments", "exposures"}
+def test_migrations_create_the_tables_and_can_run_twice(empty_database_url: str) -> None:
+    """The migrations create the experiment tables. Running them again on every deployment changes nothing."""
+    upgrade(empty_database_url)
+    upgrade(empty_database_url)
+    with psycopg.connect(empty_database_url) as conn:
+        rows = conn.execute(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_name IN ('feature_flags', 'experiments', 'exposures')"
+        ).fetchall()
+    assert {row[0] for row in rows} == {"feature_flags", "experiments", "exposures"}
 
 
-def test_feature_flag_global_and_override(postgres_url: str) -> None:
+def test_feature_flag_global_and_override(migrated_url: str) -> None:
     """Verify global flags work and per-shop overrides take precedence.
 
     Purpose:
         Validates flag lookup hierarchy (shop override > global flag).
 
     Inputs/Outputs:
-        postgres_url: Testcontainer connection URL.
+        migrated_url: Address of a database with all migrations.
 
     Key Logic:
         Sets global flag to False. Verifies global and shop lookups return False.
@@ -65,9 +47,7 @@ def test_feature_flag_global_and_override(postgres_url: str) -> None:
     Errors:
         AssertionError on unexpected flag state.
     """
-    with psycopg.connect(postgres_url, autocommit=True) as conn:
-        apply_schema(conn)
-
+    with psycopg.connect(migrated_url, autocommit=True) as conn:
         flag = "test_checkout_button"
         set_flag(conn, flag, enabled=False)
 
@@ -88,14 +68,14 @@ def test_feature_flag_global_and_override(postgres_url: str) -> None:
         assert is_flag_enabled(conn, flag, shop_id="shop-1") is True
 
 
-def test_unknown_flag_returns_false(postgres_url: str) -> None:
+def test_unknown_flag_returns_false(migrated_url: str) -> None:
     """Verify querying an unconfigured flag returns False per specification.
 
     Purpose:
         Enforces specification rule that unknown flags evaluate to disabled (False).
 
     Inputs/Outputs:
-        postgres_url: Testcontainer connection URL.
+        migrated_url: Address of a database with all migrations.
 
     Key Logic:
         Queries a non-existent flag key with and without shop_id; asserts both return False.
@@ -103,13 +83,12 @@ def test_unknown_flag_returns_false(postgres_url: str) -> None:
     Errors:
         AssertionError if unknown flag does not return False.
     """
-    with psycopg.connect(postgres_url, autocommit=True) as conn:
-        apply_schema(conn)
+    with psycopg.connect(migrated_url, autocommit=True) as conn:
         assert is_flag_enabled(conn, "completely_unknown_flag") is False
         assert is_flag_enabled(conn, "completely_unknown_flag", shop_id="shop-1") is False
 
 
-def test_create_experiment_and_validation(postgres_url: str) -> None:
+def test_create_experiment_and_validation(migrated_url: str) -> None:
     """Verify experiment registration, lifecycle status check, and constraints.
 
     Purpose:
@@ -117,7 +96,7 @@ def test_create_experiment_and_validation(postgres_url: str) -> None:
         and error handling for invalid statuses and configurations.
 
     Inputs/Outputs:
-        postgres_url: Testcontainer connection URL.
+        migrated_url: Address of a database with all migrations.
 
     Key Logic:
         Registers experiments under valid status values.
@@ -128,9 +107,7 @@ def test_create_experiment_and_validation(postgres_url: str) -> None:
     Errors:
         AssertionError if validation or uniqueness constraint fails.
     """
-    with psycopg.connect(postgres_url, autocommit=True) as conn:
-        apply_schema(conn)
-
+    with psycopg.connect(migrated_url, autocommit=True) as conn:
         key = "search-ranking-v1"
         variants = [("v1", 3333), ("v2", 3333), ("v3", 3334)]
         create_experiment(conn, key, variants, status="running")
@@ -152,14 +129,14 @@ def test_create_experiment_and_validation(postgres_url: str) -> None:
             create_experiment(conn, "invalid-exp", [("A", 4000), ("B", 4000)], status="running")
 
 
-def test_stopped_or_draft_experiment_raises(postgres_url: str) -> None:
+def test_stopped_or_draft_experiment_raises(migrated_url: str) -> None:
     """Verify log_exposure raises ValueError when experiment is not running.
 
     Purpose:
         Ensures traffic exposure is blocked for draft or stopped experiments.
 
     Inputs/Outputs:
-        postgres_url: Testcontainer connection URL.
+        migrated_url: Address of a database with all migrations.
 
     Key Logic:
         Registers draft and stopped experiments; asserts log_exposure raises ValueError.
@@ -167,8 +144,7 @@ def test_stopped_or_draft_experiment_raises(postgres_url: str) -> None:
     Errors:
         AssertionError if ValueError is not raised for non-running experiments.
     """
-    with psycopg.connect(postgres_url, autocommit=True) as conn:
-        apply_schema(conn)
+    with psycopg.connect(migrated_url, autocommit=True) as conn:
         create_experiment(conn, "exp-draft-gate", [("A", 5000), ("B", 5000)], status="draft")
         create_experiment(conn, "exp-stopped-gate", [("A", 5000), ("B", 5000)], status="stopped")
 
@@ -179,14 +155,14 @@ def test_stopped_or_draft_experiment_raises(postgres_url: str) -> None:
             log_exposure(conn, "exp-stopped-gate", "shop-00001")
 
 
-def test_unknown_experiment_raises(postgres_url: str) -> None:
+def test_unknown_experiment_raises(migrated_url: str) -> None:
     """Verify log_exposure raises ValueError when the experiment does not exist.
 
     Purpose:
         Ensures exposure logging fails clearly when referencing a non-existent experiment.
 
     Inputs/Outputs:
-        postgres_url: Testcontainer connection URL.
+        migrated_url: Address of a database with all migrations.
 
     Key Logic:
         Attempts to log exposure for a non-existent experiment key.
@@ -194,13 +170,12 @@ def test_unknown_experiment_raises(postgres_url: str) -> None:
     Errors:
         AssertionError if ValueError is not raised.
     """
-    with psycopg.connect(postgres_url, autocommit=True) as conn:
-        apply_schema(conn)
+    with psycopg.connect(migrated_url, autocommit=True) as conn:
         with pytest.raises(ValueError, match="does not exist"):
             log_exposure(conn, "nonexistent-exp", "shop-00001")
 
 
-def test_stored_variant_matches_assign_variant(postgres_url: str) -> None:
+def test_stored_variant_matches_assign_variant(migrated_url: str) -> None:
     """Verify log_exposure computes variant with assign_variant and stores it idempotently.
 
     Purpose:
@@ -208,7 +183,7 @@ def test_stored_variant_matches_assign_variant(postgres_url: str) -> None:
         and repeated calls return the same stored variant without creating duplicate rows.
 
     Inputs/Outputs:
-        postgres_url: Testcontainer connection URL.
+        migrated_url: Address of a database with all migrations.
 
     Key Logic:
         Registers running experiment.
@@ -219,9 +194,7 @@ def test_stored_variant_matches_assign_variant(postgres_url: str) -> None:
     Errors:
         AssertionError on variant mismatch or non-idempotent behavior.
     """
-    with psycopg.connect(postgres_url, autocommit=True) as conn:
-        apply_schema(conn)
-
+    with psycopg.connect(migrated_url, autocommit=True) as conn:
         exp_key = "hero-banner-v2"
         variants = [("control", 5000), ("treatment", 5000)]
         create_experiment(conn, exp_key, variants, status="running")
@@ -242,14 +215,14 @@ def test_stored_variant_matches_assign_variant(postgres_url: str) -> None:
             assert row[0] == 50
 
 
-def test_foreign_key_rejects_direct_insert_for_unknown_experiment(postgres_url: str) -> None:
+def test_foreign_key_rejects_direct_insert_for_unknown_experiment(migrated_url: str) -> None:
     """Verify database foreign key constraint rejects direct inserts referencing unknown experiment.
 
     Purpose:
         Validates referential integrity from exposures.experiment_key to experiments(experiment_key).
 
     Inputs/Outputs:
-        postgres_url: Testcontainer connection URL.
+        migrated_url: Address of a database with all migrations.
 
     Key Logic:
         Executes a raw SQL insert targeting an unmapped experiment_key.
@@ -258,8 +231,7 @@ def test_foreign_key_rejects_direct_insert_for_unknown_experiment(postgres_url: 
     Errors:
         AssertionError if ForeignKeyViolation is not raised.
     """
-    with psycopg.connect(postgres_url, autocommit=True) as conn:
-        apply_schema(conn)
+    with psycopg.connect(migrated_url, autocommit=True) as conn:
         with conn.cursor() as cur:
             with pytest.raises(psycopg.errors.ForeignKeyViolation):
                 cur.execute(

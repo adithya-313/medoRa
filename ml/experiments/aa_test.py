@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import random
 import subprocess
 from datetime import UTC, datetime
@@ -12,14 +11,14 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
-from testcontainers.community.postgres import PostgresContainer
 
+from cloud.database.migrate import upgrade
 from cloud.experiments.analysis import srm_p_value, welch_p_value
 from cloud.experiments.assignment import assign_variant
-from cloud.experiments.store import apply_schema, create_experiment, log_exposure
+from cloud.experiments.store import create_experiment, log_exposure
+from tools.testing.postgres import empty_database, postgres_server
 
 SEED = 20261112
-POSTGRES_IMAGE = "postgres:17-alpine"
 NUM_SHOPS = 10000
 NUM_REPETITIONS = 1000
 
@@ -89,7 +88,6 @@ def run_single_experiment(
     variants: list[tuple[str, int]] = [("A", 5000), ("A-copy", 5000)]
 
     if conn is not None:
-        apply_schema(conn)
         create_experiment(conn, experiment_key, variants, status="running")
         for shop_id in shops:
             log_exposure(conn, experiment_key, shop_id)
@@ -232,19 +230,10 @@ def run_and_save(database: bool = False) -> dict[str, Any]:
     outcomes = generate_shop_outcomes(SEED, shops)
 
     if database:
-        db_url = os.environ.get("POSTGRES_URL")
-        container = None
-        if not db_url:
-            container = PostgresContainer(POSTGRES_IMAGE, driver=None)
-            container.start()
-            db_url = container.get_connection_url()
-
-        try:
-            with psycopg.connect(db_url, autocommit=True) as conn:
+        with postgres_server() as server_url, empty_database(server_url) as database_url:
+            upgrade(database_url)
+            with psycopg.connect(database_url, autocommit=True) as conn:
                 single_results = run_single_experiment(shops, outcomes, conn=conn)
-        finally:
-            if container is not None:
-                container.stop()
     else:
         single_results = run_single_experiment(shops, outcomes, conn=None)
 
