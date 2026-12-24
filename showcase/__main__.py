@@ -1,57 +1,90 @@
-# TERM: showcase - a live demonstration that re-runs every Phase 0 check and reports the result.
-# TERM: exit gate - the pass/fail conditions G1-G6 that decide whether Phase 0 is finished.
-"""Command line: `python -m showcase run --phase 0` runs every Phase 0 check live, writes
-showcase/out/phase-0.html and exits 0 only if every gate passed."""
+"""Command line of the showcase: re-run a phase's checks live and write one HTML page per phase.
+
+    python -m showcase run --phase 1    one phase
+    python -m showcase run --all        every phase, one after the other
+
+The pages are written to showcase/out/phase-<number>.html. The exit code is 0 only if every gate passed.
+"""
 
 from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
-from showcase.phase0 import exit_code_for, run_phase0
+from showcase.phase0 import Report, exit_code_for, run_phase0
+from showcase.phase1 import run_phase1
 from showcase.render import render_report
 
-SUPPORTED_PHASES = [0]
-OUTPUT_PATH = Path("showcase/out/phase-0.html")
+SUPPORTED_PHASES = [0, 1]
+OUTPUT_FOLDER = Path("showcase/out")
+
+
+def runner_for(phase: int) -> Callable[[Path], Report]:
+    """Return the function that runs one phase's checks. A later phase is added here and in SUPPORTED_PHASES."""
+    if phase == 0:
+        return run_phase0
+    if phase == 1:
+        return run_phase1
+    raise ValueError(f"phase {phase} has no showcase")
+
+
+def show_phase(phase: int, repo_root: Path) -> int:
+    """Run one phase, write its HTML page and print its gate table.
+
+    Args:
+        phase: A number from SUPPORTED_PHASES.
+        repo_root: The medoRa repository folder.
+
+    Returns:
+        0 if every gate of the phase passed, otherwise 1.
+    """
+    report = runner_for(phase)(repo_root)
+    OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
+    page = OUTPUT_FOLDER / f"phase-{phase}.html"
+    page.write_text(render_report(report), encoding="utf-8")
+    for gate in report.gates:
+        print(f"{gate.gate_id} {gate.status:8} {gate.claim}")
+    verdict = "PASS" if report.passed else "FAIL"
+    print(f"PHASE {phase}: {verdict} in {report.total_seconds:.0f} s; page: {page}")
+    return exit_code_for(report.gates)
 
 
 def main(argv: list[str]) -> int:
-    """WHAT: Parses the command line, runs the showcase for the requested phase from the current folder (the repo
-    root), writes the HTML page, prints the gate table and returns the exit code.
-    WHY: One command gives a reviewer the whole verdict.
+    """Read the command line, run the requested phase or phases and return the exit code.
 
-    Args:
-        argv: command-line arguments.
+    With --all, a failed phase does not stop the ones after it, so one run shows the state of every phase.
+
     Returns:
-        0 when every gate passed, 1 when any gate failed, 2 for a bad request.
-    Side effects:
-        Writes showcase/out/phase-0.html and runs many subprocesses.
-    Example:
-        main(["run", "--phase", "0"]) -> 0 when G1-G6 all pass
+        0 when every gate passed, 1 when any gate failed, 2 for a request that cannot be run.
     """
     parser = argparse.ArgumentParser(
         prog="showcase", description="Re-run and show the checks of a medoRa phase."
     )
     parser.add_argument("command", choices=["run"])
-    parser.add_argument("--phase", type=int, required=True)
-    args = parser.parse_args(argv)
-    if args.phase not in SUPPORTED_PHASES:
-        print(f"phase {args.phase} is not supported yet (supported: {SUPPORTED_PHASES})")
+    choice = parser.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--phase", type=int, help="run one phase")
+    choice.add_argument("--all", action="store_true", help="run every phase that has a showcase")
+    options = parser.parse_args(argv)
+
+    if options.all:
+        phases = SUPPORTED_PHASES
+    elif options.phase in SUPPORTED_PHASES:
+        phases = [options.phase]
+    else:
+        print(f"phase {options.phase} is not supported yet (supported: {SUPPORTED_PHASES})")
         return 2
+
     repo_root = Path.cwd()
     if not (repo_root / "tools" / "phase0").is_dir():
         print("run this from the medoRa repo root (tools/phase0 not found)")
         return 2
-    report = run_phase0(repo_root)
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(render_report(report), encoding="utf-8")
-    for gate in report.gates:
-        print(f"{gate.gate_id} {gate.status:8} {gate.claim}")
-    print(
-        f"PHASE 0: {'PASS' if report.passed else 'FAIL'} in {report.total_seconds:.0f} s; page: {OUTPUT_PATH}"
-    )
-    return exit_code_for(report.gates)
+
+    exit_codes: list[int] = []
+    for phase in phases:
+        exit_codes.append(show_phase(phase, repo_root))
+    return max(exit_codes)
 
 
 if __name__ == "__main__":
