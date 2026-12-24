@@ -33,9 +33,9 @@
       "H3": true,
       "H4": true,
       "H5": true,
-      "M1": 25.13364670300507,
-      "M2": 115,
-      "M3": 73.04,
+      "M1": 9.600984957000037,
+      "M2": 320,
+      "M3": 80.31,
       "M4": {
         "native_windows": "no",
         "exit_code": 1,
@@ -45,12 +45,13 @@
       "harness_error_reason": null,
       "H1_detail": "mutmut install/run check: mutmut, version 3.8.1",
       "H2_detail": "pytest.ini norecursedirs adds bench/adr003/demo to isolate demo tests from collection; target unit tests under tests/ still run via pytest -m unit unchanged, selected via [tool.mutmut] pytest_add_cli_args_test_selection",
+      "no_tests": 55,
       "timings": [
-        23.88632439999492,
-        25.13364670300507,
-        27.014404506000574
+        11.732179238999379,
+        8.877656829998159,
+        9.600984957000037
       ],
-      "M3_detail": "killed=84, survived=31, timeouts=0 (timeouts counted as killed); score = 73.04%",
+      "M3_detail": "killed=257, survived=63, timeouts=0 (timeouts counted as killed); score = 80.31%",
       "H3_detail": "mutmut export-cicd-stats emits killed/survived/timeout counts",
       "demo_full_survivors": 5,
       "demo_weakened_survivors": 14,
@@ -128,13 +129,28 @@
   "decision": {
     "winner": "mutmut",
     "decision_detail": {
-      "reason": "Lowest M1 (25.13s) among H1-H5 passers",
-      "m1": 25.13364670300507
+      "reason": "Lowest M1 (9.60s) among H1-H5 passers",
+      "m1": 9.600984957000037
     },
     "unit_threshold": {
       "action": "set",
-      "score": 70.0,
-      "detail": "M3 73.04% rounded down to 70"
+      "score": 80.0,
+      "detail": "M3 80.31% rounded down to 80"
     }
+  },
+  "mutmut_correction": {
+    "date": "2026-12-24",
+    "environment": "Linux virtual machine on the owner's Windows laptop (AMD Ryzen 7 7445HS, 4 CPU cores given to the VM), Python 3.12",
+    "superseded": {
+      "M1": 25.13364670300507,
+      "M2": 115,
+      "M3": 73.04,
+      "timings": [
+        23.88632439999492,
+        25.13364670300507,
+        27.014404506000574
+      ]
+    },
+    "next_fastest_ratio": 32.971545524837076
   }
 }
