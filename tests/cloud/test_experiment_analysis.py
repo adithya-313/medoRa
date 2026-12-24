@@ -147,3 +147,61 @@ def test_welch_p_value_validation_and_edge_cases() -> None:
     # Zero variance edge cases
     assert welch_p_value(5.0, 0.0, 40, 5.0, 0.0, 40) == 1.0
     assert welch_p_value(5.0, 0.0, 40, 6.0, 0.0, 40) == 0.0
+
+
+@pytest.mark.parametrize("bad_count", [10.5, True, "10"])
+def test_srm_rejects_values_that_are_not_whole_counts(bad_count: object) -> None:
+    """Counts and weights must be plain integers; 10.5 shops or True shops is a caller's mistake.
+
+    True needs its own case because Python treats it as the integer 1 and would silently accept it.
+    """
+    with pytest.raises(ValueError, match="Observed counts must be non-negative integers"):
+        srm_p_value([bad_count, 10], [5000, 5000])  # type: ignore[list-item]
+    with pytest.raises(ValueError, match="Expected weights must be non-negative integers"):
+        srm_p_value([10, 10], [5000, bad_count])  # type: ignore[list-item]
+
+
+def test_srm_rejects_arguments_that_are_not_lists() -> None:
+    """Either argument being the wrong type is enough to refuse the call."""
+    with pytest.raises(ValueError, match="^observed and expected_weights must be lists of integers$"):
+        srm_p_value((5, 5), [5000, 5000])  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="^observed and expected_weights must be lists of integers$"):
+        srm_p_value([5, 5], (5000, 5000))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("weights", [[0, 10000], [10000, 0]])
+def test_srm_rejects_a_variant_that_should_get_no_shops(weights: list[int]) -> None:
+    """A zero weight on either side gives an expected count of 0, and the formula divides by that count."""
+    with pytest.raises(ValueError, match="^Expected counts cannot be zero$"):
+        srm_p_value([5, 5], weights)
+
+
+def test_srm_accepts_an_expected_count_of_exactly_one() -> None:
+    """Only an expected count of 0 is refused; 1 is small but valid.
+
+    Two shops split 50/50 are expected to be 1 and 1. Seeing 2 and 0 gives chi-square = 1 + 1 = 2,
+    and the p-value for that is erfc(sqrt(2 / 2)) = erfc(1).
+    """
+    assert math.isclose(srm_p_value([2, 0], [5000, 5000]), math.erfc(1.0), rel_tol=1e-12)
+
+
+def test_welch_accepts_the_smallest_allowed_sample() -> None:
+    """The rule is "at least 30", so exactly 30 values per variant must work."""
+    assert welch_p_value(1.0, 1.0, 30, 1.0, 1.0, 30) == 1.0
+
+
+@pytest.mark.parametrize("bad_size", [50.5, True])
+def test_welch_rejects_sample_sizes_that_are_not_integers(bad_size: object) -> None:
+    """A sample size counts shops, so a fraction or a boolean is refused for both variants."""
+    with pytest.raises(ValueError, match="n_a must be an integer"):
+        welch_p_value(1.0, 1.0, bad_size, 1.0, 1.0, 50)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="n_b must be an integer"):
+        welch_p_value(1.0, 1.0, 50, 1.0, 1.0, bad_size)  # type: ignore[arg-type]
+
+
+def test_welch_rejects_means_that_are_not_numbers() -> None:
+    """The error names which mean was wrong, so the caller can find the mistake."""
+    with pytest.raises(ValueError, match="mean_a must be numeric, got 'high'"):
+        welch_p_value("high", 1.0, 50, 1.0, 1.0, 50)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="mean_b must be numeric, got None"):
+        welch_p_value(1.0, 1.0, 50, None, 1.0, 50)  # type: ignore[arg-type]

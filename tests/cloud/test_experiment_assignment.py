@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from bench.adr002.homemade import assign_variant as homemade_assign_variant
-from cloud.experiments.assignment import assign_variant, compute_bucket
+from cloud.experiments.assignment import assign_variant, compute_bucket, write_golden_file
 
 pytestmark = pytest.mark.unit
 
@@ -247,3 +247,17 @@ def test_parity_with_bench_adr002() -> None:
         candidate_result = homemade_assign_variant(key, shop, 50)
         prod_result = assign_variant(key, shop, variants)
         assert prod_result == candidate_result, f"Divergence for {shop}: {prod_result} vs {candidate_result}"
+
+
+def test_write_golden_file_reproduces_the_committed_fixture(tmp_path: Path) -> None:
+    """Regenerating the golden file gives the committed file, byte for byte.
+
+    The TypeScript and Python versions are both checked against this fixture. If the writer drifted, the next
+    regeneration would quietly change what "correct" means for both languages. Writing into a folder that
+    does not exist yet, twice, also proves the writer creates folders and overwrites cleanly.
+    """
+    target = tmp_path / "new" / "folder" / "golden.json"
+    write_golden_file(target)
+    write_golden_file(target)
+    committed = Path("tests/fixtures/assignment_golden_v1.json")
+    assert target.read_text(encoding="utf-8") == committed.read_text(encoding="utf-8")
