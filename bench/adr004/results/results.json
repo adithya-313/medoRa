@@ -1,0 +1,104 @@
+{
+  "environment": {
+    "machine": "Linux virtual machine on the owner's Windows laptop (AMD Ryzen 7 7445HS, 4 CPU cores and 4 GB RAM given to the VM)",
+    "python": "3.12.16",
+    "postgresql": "PostgreSQL 16.15 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 14.2.1 20250110 (Red Hat 14.2.1-11), 64-bit",
+    "shared_buffers": "512MB",
+    "synchronous_commit": "on",
+    "fsync": "on"
+  },
+  "rows": {
+    "1000000": {
+      "derived": {
+        "correct_after_concurrent_writes": true,
+        "one_product": {
+          "p50_ms": 0.155,
+          "p95_ms": 0.235
+        },
+        "whole_list": {
+          "p50_ms": 13.978,
+          "p95_ms": 15.403
+        },
+        "writes_per_second": 461.0,
+        "rebuild_seconds": 0.0
+      },
+      "materialised": {
+        "correct_after_concurrent_writes": true,
+        "one_product": {
+          "p50_ms": 0.147,
+          "p95_ms": 0.258
+        },
+        "whole_list": {
+          "p50_ms": 7.678,
+          "p95_ms": 10.53
+        },
+        "writes_per_second": 454.6,
+        "rebuild_seconds": 1.84
+      },
+      "snapshot": {
+        "correct_after_concurrent_writes": true,
+        "one_product": {
+          "p50_ms": 0.799,
+          "p95_ms": 1.154
+        },
+        "whole_list": {
+          "p50_ms": 10.424,
+          "p95_ms": 16.393
+        },
+        "writes_per_second": 604.9,
+        "rebuild_seconds": 2.88
+      }
+    },
+    "10000000": {
+      "derived": {
+        "correct_after_concurrent_writes": true,
+        "one_product": {
+          "p50_ms": 0.825,
+          "p95_ms": 1.303
+        },
+        "whole_list": {
+          "p50_ms": 87.582,
+          "p95_ms": 96.36
+        },
+        "writes_per_second": 520.8,
+        "rebuild_seconds": 0.0
+      },
+      "materialised": {
+        "correct_after_concurrent_writes": true,
+        "one_product": {
+          "p50_ms": 0.199,
+          "p95_ms": 0.278
+        },
+        "whole_list": {
+          "p50_ms": 5.209,
+          "p95_ms": 6.034
+        },
+        "writes_per_second": 506.6,
+        "rebuild_seconds": 1.88
+      },
+      "snapshot": {
+        "correct_after_concurrent_writes": true,
+        "one_product": {
+          "p50_ms": 6.779,
+          "p95_ms": 10.538
+        },
+        "whole_list": {
+          "p50_ms": 12.421,
+          "p95_ms": 16.151
+        },
+        "writes_per_second": 538.4,
+        "rebuild_seconds": 10.25
+      }
+    }
+  },
+  "decision": {
+    "winner": "derived",
+    "failed_rules": {
+      "derived": [],
+      "materialised": [],
+      "snapshot": [
+        "H2"
+      ]
+    }
+  }
+}
