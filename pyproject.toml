@@ -3,14 +3,17 @@ name = "medora"
 version = "0.0.0"
 requires-python = "==3.12.*"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.162.5",
     "httpx>=0.28.1",
     "psycopg[binary]>=3.3.8",
     "pyyaml",
+    "sqlalchemy>=2.1.8",
 ]
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.178.0",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
@@ -30,6 +33,10 @@ adr003 = [
     "cosmic-ray",
     "pytest-gremlins",
 ]
+
+# Alembic creates and changes every database table (see cloud/database/README.md).
+[tool.alembic]
+script_location = "cloud/database/migrations"
 
 [tool.ruff]
 line-length = 110
