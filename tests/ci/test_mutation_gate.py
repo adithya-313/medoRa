@@ -179,7 +179,34 @@ def test_exit_code_tells_ci_the_verdict(
 
     baseline = tmp_path / "baseline.json"
     write_baseline(baseline, {"pkg.x_a": FunctionResult(survived=1)})
+    adr_results = tmp_path / "results.json"
+    adr_results.write_text(json.dumps({"decision": {"unit_threshold": {"action": "set", "score": 80.0}}}))
+    monkeypatch.setattr(mutation_gate, "ADR_RESULTS_PATH", adr_results)
     monkeypatch.setattr(mutation_gate, "run_mutation_tests", fake_run)
     monkeypatch.setattr(mutation_gate, "BASELINE_PATH", baseline)
     assert mutation_gate.main([]) == expected_exit
     assert expected_text in capsys.readouterr().out
+
+
+def test_a_successful_command_runs_in_the_given_folder(tmp_path: Path) -> None:
+    """The showcase runs the gate on a temporary copy of the project, so the folder must be respected."""
+    output = run_command([sys.executable, "-c", "import os; print(os.getcwd())"], tmp_path)
+    assert Path(output.strip()).resolve() == tmp_path.resolve()
+
+
+def test_write_baseline_option_records_the_survivors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """--write-baseline accepts today's survivors, so the very same run passes afterwards."""
+    adr_results = tmp_path / "results.json"
+    adr_results.write_text(json.dumps({"decision": {"unit_threshold": {"action": "set", "score": 80.0}}}))
+    results = {"pkg.x_a": FunctionResult(caught=9, survived=1)}
+
+    def fake_run(project: Path) -> dict[str, FunctionResult]:
+        """Return the prepared results without starting mutmut."""
+        return results
+
+    monkeypatch.setattr(mutation_gate, "ADR_RESULTS_PATH", adr_results)
+    monkeypatch.setattr(mutation_gate, "BASELINE_PATH", tmp_path / "baseline.json")
+    monkeypatch.setattr(mutation_gate, "run_mutation_tests", fake_run)
+    assert mutation_gate.main(["--write-baseline"]) == 0
+    assert read_baseline(tmp_path / "baseline.json") == {"pkg.x_a": 1}
+    assert mutation_gate.main([]) == 0
