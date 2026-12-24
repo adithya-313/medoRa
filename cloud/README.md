@@ -23,3 +23,10 @@ The `RequestIdMiddleware` manages request context across asynchronous HTTP lifec
 - **Echoed**: The resolved request ID is always returned in the HTTP response headers as `X-Request-ID`.
 - **Forwarding**: Outbound HTTP requests propagate the active request ID using `outgoing_headers()`, ensuring end-to-end tracing across internal services without overwriting explicit caller overrides.
 - **Lifecycle Cleanup**: The request ID context is stored in a Python `ContextVar` (`current_request_id`) and is strictly cleared (`current_request_id.reset(...)`) in a `finally` block after each request finishes.
+
+## Data routes (Phase 2)
+
+`GET /products/{id}`, `GET /shops/{id}/stock`, `POST /stock-movements`, `GET /audit-log` and
+`GET /audit-log/verification` exist only when `create_app` receives a `DataAccess` with a sign-in check. There is no
+default: real sign-in is built in Phase 3, and until then the routes stay switched off. See
+[database/README.md](database/README.md) for how the data is protected.
