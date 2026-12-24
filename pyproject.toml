@@ -77,6 +77,8 @@ ignore_missing_imports = true
 [tool.mutmut]
 also_copy = ["pytest.ini", "bench/adr002"]
 source_paths = [
+    "cloud/audit/chain.py",
+    "cloud/catalogue/gtin.py",
     "cloud/experiments/assignment.py",
     "cloud/experiments/analysis.py",
     "tools/ci/test_change_gate.py",
@@ -84,6 +86,8 @@ source_paths = [
 pytest_add_cli_args_test_selection = [
     "-m",
     "unit",
+    "tests/cloud/test_audit_chain_rules.py",
+    "tests/cloud/test_gtin.py",
     "tests/cloud/test_experiment_assignment.py",
     "tests/cloud/test_experiment_analysis.py",
     "tests/ci/test_test_change_gate.py",
