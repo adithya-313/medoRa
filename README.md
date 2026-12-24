@@ -44,3 +44,19 @@ uv run pytest -m unit
 uv run pytest -m integration
 ```
 (Note: `uv run pytest -m integration` needs Docker running.)
+
+## Mutation testing
+
+Mutation testing makes small deliberate bugs in the code and checks that the unit tests notice them. It runs
+every night on GitHub (`.github/workflows/nightly.yml`). The tool and the minimum score were chosen in
+[ADR-003](docs/adr/ADR-003-mutation-tool.md).
+
+mutmut needs Linux, so on Windows run it inside WSL:
+
+```bash
+uv sync --group mutation
+uv run --group mutation python -m tools.ci.mutation_gate
+```
+
+If a surviving mutant is harmless (for example, only the wording of an error message changed), accept it with
+`--write-baseline`. That edits `tools/ci/mutation_baseline.json`, which always needs human review.
