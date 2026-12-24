@@ -22,6 +22,14 @@ adr002 = [
     "growthbook>=4.0.0",
     "unleashclient>=6.9.1",
 ]
+mutation = [
+    "mutmut",
+]
+adr003 = [
+    { include-group = "mutation" },
+    "cosmic-ray",
+    "pytest-gremlins",
+]
 
 [tool.ruff]
 line-length = 110
@@ -54,4 +62,23 @@ strict_equality = true
 [[tool.mypy.overrides]]
 module = ["UnleashClient.*", "growthbook.*"]
 ignore_missing_imports = true
+
+# ADR-003: mutmut copies the project into mutants/ and runs pytest there. It does not copy pytest.ini by
+# itself, and without that copy pytest climbs to the repository's own pytest.ini, imports the original
+# (unmutated) code and never tests a mutant. bench/adr002 is copied because one assignment test compares
+# against the ADR-002 reference implementation.
+[tool.mutmut]
+also_copy = ["pytest.ini", "bench/adr002"]
+source_paths = [
+    "cloud/experiments/assignment.py",
+    "cloud/experiments/analysis.py",
+    "tools/ci/test_change_gate.py",
+]
+pytest_add_cli_args_test_selection = [
+    "-m",
+    "unit",
+    "tests/cloud/test_experiment_assignment.py",
+    "tests/cloud/test_experiment_analysis.py",
+    "tests/ci/test_test_change_gate.py",
+]
 

@@ -1,0 +1,15 @@
+{
+  "about": "Accepted surviving mutants per function. Written by tools.ci.mutation_gate --write-baseline.",
+  "survivors_by_function": {
+    "cloud.experiments.analysis.x__validate_srm_inputs": 4,
+    "cloud.experiments.analysis.x_srm_p_value": 2,
+    "cloud.experiments.analysis.x_welch_p_value": 0,
+    "cloud.experiments.assignment.x_assign_variant": 2,
+    "cloud.experiments.assignment.x_compute_bucket": 3,
+    "cloud.experiments.assignment.x_write_golden_file": 3,
+    "tools.ci.test_change_gate.x_decide": 0,
+    "tools.ci.test_change_gate.x_main": 0,
+    "tools.ci.test_change_gate.x_parse_name_status": 0,
+    "tools.ci.test_change_gate.x_requires_review": 0
+  }
+}

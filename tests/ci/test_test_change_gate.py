@@ -150,3 +150,81 @@ def test_main_exit_3_on_reviewed_diff(
     assert main() == 3
     captured = capsys.readouterr()
     assert ".github/workflows/ci.yml\ntests/test_existing.py" in captured.out
+
+
+@pytest.mark.parametrize(
+    "guard_path",
+    [
+        ".github/workflows/nightly.yml",
+        "pytest.ini",
+        "tools/ci/test_change_gate.py",
+        "tools/ci/mutation_gate.py",
+        "tools/ci/mutation_baseline.json",
+    ],
+)
+@pytest.mark.parametrize("status", ["A", "M", "D"])
+def test_every_guard_file_needs_review_whatever_the_change(status: str, guard_path: str) -> None:
+    """Adding, editing or deleting a file that controls the checks always needs a human."""
+    assert decide([(status, guard_path)]) == [guard_path]
+
+
+def test_a_guarded_or_new_file_does_not_hide_the_files_after_it() -> None:
+    """Every file is judged, not just the ones before the first match.
+
+    Mutation testing found this gap: replacing `continue` with `break` in the old loop broke no test, so a
+    pull request could have listed one workflow first and hidden an edited test behind it.
+    """
+    changes = [
+        ("M", ".github/workflows/ci.yml"),
+        ("M", "tools/ci/test_change_gate.py"),
+        ("M", "pytest.ini"),
+        ("A", "tests/new_test.py"),
+        ("M", "tests/edited_test.py"),
+    ]
+    assert decide(changes) == [
+        ".github/workflows/ci.yml",
+        "pytest.ini",
+        "tests/edited_test.py",
+        "tools/ci/test_change_gate.py",
+    ]
+
+
+def test_type_change_of_a_test_needs_review() -> None:
+    """Status T (for example a test file turned into a link) is not an addition, so it needs review."""
+    assert decide([("T", "tests/test_foo.py")]) == ["tests/test_foo.py"]
+
+
+def test_blank_line_does_not_hide_the_lines_after_it() -> None:
+    """A blank line in the middle of the diff is skipped; the lines after it are still read."""
+    diff_text = "M\tcloud/app.py\n\nD\ttests/test_foo.py\n"
+    assert parse_name_status(diff_text) == [("M", "cloud/app.py"), ("D", "tests/test_foo.py")]
+
+
+def test_path_with_spaces_is_kept_whole() -> None:
+    """Fields are separated by tabs only, so a space inside a file name does not split it."""
+    assert parse_name_status("M\ttests/my test.py\n") == [("M", "tests/my test.py")]
+
+
+def test_windows_separators_become_forward_slashes() -> None:
+    """Backslashes are converted in all three places a path is read, so the folder rules still match."""
+    assert parse_name_status("M\ttests\\a.py\n") == [("M", "tests/a.py")]
+    assert parse_name_status("R090\ttests\\a.py\ttests\\b.py\n") == [
+        ("R090", "tests/a.py"),
+        ("R090", "tests/b.py"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("diff_text", "message"),
+    [
+        ("\tcloud/b.py", "Malformed line with empty status"),
+        ("R100\t \ttests/new.py", "Malformed rename line with empty path"),
+        ("R100\ttests/old.py\t", "Malformed rename line with empty path"),
+        ("M\t", "Malformed diff line with empty path"),
+        ('M\t"tests/t\\303\\251st.py"', "quoted path"),
+    ],
+)
+def test_suspicious_lines_are_refused(diff_text: str, message: str) -> None:
+    """A line the gate cannot read safely stops it with an error; it is never skipped."""
+    with pytest.raises(ValueError, match=message):
+        parse_name_status(diff_text)

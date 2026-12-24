@@ -8,6 +8,18 @@ from __future__ import annotations
 
 import sys
 
+# Changing any of these files could switch a safety check off, so every kind of change needs a human.
+GUARDED_FILES = frozenset(
+    {
+        "pytest.ini",
+        "tools/ci/test_change_gate.py",
+        "tools/ci/mutation_gate.py",
+        "tools/ci/mutation_baseline.json",
+    }
+)
+WORKFLOWS_FOLDER = ".github/workflows/"
+TESTS_FOLDER = "tests/"
+
 
 def parse_name_status(text: str) -> list[tuple[str, str]]:
     """Parse output from `git diff --name-status`.
@@ -20,21 +32,22 @@ def parse_name_status(text: str) -> list[tuple[str, str]]:
         new path are included as separate entries with the rename status.
 
     Raises:
-        ValueError: If any line does not conform to expected git diff name-status format.
+        ValueError: If any line does not conform to expected git diff name-status format, or if git
+            quoted a path because the file name has unusual characters.
     """
-    lines = text.strip().splitlines()
-    if not lines:
-        return []
-
     results: list[tuple[str, str]] = []
-    for line in lines:
-        line = line.strip()
-        if not line:
+    for line in text.splitlines():
+        # The line itself is not stripped: removing a leading or trailing tab would hide an empty field.
+        if not line.strip():
             continue
         parts = line.split("\t")
         status = parts[0].strip()
         if not status:
             raise ValueError(f"Malformed line with empty status: {line!r}")
+        if '"' in line:
+            # Git wraps unusual file names in quotes ("tests/t\\303\\251st.py"). A quoted path no longer starts
+            # with tests/, so it would slip past every rule below. Refusing it keeps the gate closed.
+            raise ValueError(f"Malformed line: quoted path, rename the file to plain characters: {line!r}")
 
         # Rename lines have format: <status>\t<old_path>\t<new_path>
         if status.startswith("R"):
@@ -57,57 +70,48 @@ def parse_name_status(text: str) -> list[tuple[str, str]]:
     return results
 
 
-def decide(changes: list[tuple[str, str]]) -> list[str]:
-    """Determine which changed paths require human review.
+def requires_review(status: str, path: str) -> bool:
+    """Decide whether one changed file needs a human to look at it.
 
-    Requires review if:
-    - Status M, D, or R* on a path under tests/
-    - ANY status on a path under .github/workflows/
-    - ANY status on tools/ci/test_change_gate.py
-    - ANY status on pytest.ini
-
-    Does NOT require review for:
-    - Status A under tests/
-    - Changes outside tests/, .github/workflows/, pytest.ini, and the gate script itself.
+    There are two kinds of protected file:
+    - Guards: the CI workflows and the files in GUARDED_FILES. They decide which checks run and how strict
+      they are, so any change to them counts, including adding a new workflow.
+    - Tests: anything under tests/. Adding a brand-new test (status "A") only makes checking stricter, so it
+      passes. Every other status (modified, deleted, renamed, type changed) could weaken a test.
 
     Args:
-        changes: List of (status, path) pairs.
+        status: Git's status code for the file, such as "A", "M", "D" or "R100".
+        path: The file's path from the repository root, written with forward slashes.
 
     Returns:
-        Sorted list of unique paths requiring human review.
+        True if a human must review the change, False if it can pass on its own.
     """
-    needs_review: set[str] = set()
+    if path in GUARDED_FILES:
+        return True
+    if path.startswith(WORKFLOWS_FOLDER):
+        return True
+    if path.startswith(TESTS_FOLDER):
+        return status != "A"
+    return False
 
-    for status, raw_path in changes:
-        path = raw_path.replace("\\", "/")
 
-        # Workflows require review on any change
-        if path == ".github/workflows" or path.startswith(".github/workflows/"):
-            needs_review.add(path)
-            continue
+def decide(changes: list[tuple[str, str]]) -> list[str]:
+    """List every changed path in a pull request that needs human review.
 
-        # The test change gate script itself requires review on any change
-        if path == "tools/ci/test_change_gate.py":
-            needs_review.add(path)
-            continue
+    Each change is judged on its own by requires_review, so the order of the files never matters. A path is
+    reported once even if it appears twice.
 
-        # pytest.ini configuration requires review on any change
-        if path == "pytest.ini":
-            needs_review.add(path)
-            continue
+    Args:
+        changes: (status, path) pairs, as returned by parse_name_status.
 
-        # Tests require review for modifications, deletions, or renames
-        if path == "tests" or path.startswith("tests/"):
-            if status == "M" or status == "D" or status.startswith("R"):
-                needs_review.add(path)
-            elif status == "A":
-                # Newly added tests do not require test-change review
-                continue
-            else:
-                # Other non-add statuses on tests
-                needs_review.add(path)
-
-    return sorted(needs_review)
+    Returns:
+        The paths that need review, sorted so the CI message is always in the same order.
+    """
+    paths_to_review: set[str] = set()
+    for status, path in changes:
+        if requires_review(status, path):
+            paths_to_review.add(path)
+    return sorted(paths_to_review)
 
 
 def main() -> int:
