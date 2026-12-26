@@ -20,6 +20,7 @@ from data.master.tables import LIST_SEPARATOR, Row, Tables
 # One table as a PDF library returns it. None stands for a cell that was merged with its neighbour.
 Cells = Sequence[Sequence[str | None]]
 
+PRICE_COLUMNS = 7  # number, medicine, form and strength, unit, price, order, date
 NLEM_CODE = re.compile(r"\d+(\.\d+)+")
 CARE_LEVELS = re.compile(r"[PST](,[PST])*")
 # Forms that begin the text of a dosage cell. Used to recognise the rest of a cell that continues on the next page.
@@ -144,6 +145,39 @@ def read_strengths(salts: Sequence[str], strength_text: str, price_unit: str) ->
     return form, LIST_SEPARATOR.join(parts)
 
 
+def numbered_price_rows(tables: Iterable[Cells]) -> list[list[str]]:
+    """Collect the rows of the first list of the NPPA file, each with its seven cells.
+
+    A row at the bottom of a page can continue on the next page. The rest then stands in a row without a number:
+
+        900. | Zidovudine (A)    | Tablet 300mg(A)+150mg(B) | 1 Tablet | 21.60 | ...
+             | + Lamivudine (B)  |                          |          |       |
+
+    It is added to the row before, cell by cell. Without this step, the medicine would silently lose half of its name.
+
+    Raises:
+        UnreadableListError: If a number is missing or a row has an unexpected number of cells.
+    """
+    rows: list[list[str]] = []
+    for table in tables:
+        for raw in table:
+            # Merged cells (None) only occur in the headings of the first page, where they shift the columns.
+            present = raw if len(raw) == PRICE_COLUMNS else [cell for cell in raw if cell is not None]
+            cells = [one_line(cell or "") for cell in present]
+            if len(cells) == PRICE_COLUMNS and cells[0] == "" and rows:
+                rows[-1] = [f"{start} {rest}".strip() for start, rest in zip(rows[-1], cells, strict=True)]
+                continue
+            if not cells or not re.fullmatch(r"\d+\.", cells[0]):
+                continue
+            number = int(cells[0][:-1])
+            if number == 1 and len(rows) > 1:
+                return rows  # the next list begins
+            if number != len(rows) + 1 or len(cells) != PRICE_COLUMNS:
+                raise UnreadableListError(f"after row {len(rows)} came {cells}")
+            rows.append(cells)
+    return rows
+
+
 def read_price_ceilings(
     tables: Iterable[Cells], spellings: dict[str, str], document_key: str
 ) -> tuple[list[Row], list[str]]:
@@ -158,46 +192,38 @@ def read_price_ceilings(
         document_key: The document the rows belong to.
 
     Returns:
-        The rows, and a description of every row that was left out because its price was not readable.
+        The rows, and a description of every row that was left out because its price or strength was not readable.
 
     Raises:
         UnreadableListError: If a number is missing or a row has an unexpected number of cells.
     """
     rows: list[Row] = []
     problems: list[str] = []
-    last_number = 0
-    for table in tables:
-        for raw in table:
-            # Merged cells only occur in the headings of the first page, where they shift the columns.
-            cells = [one_line(cell) for cell in raw if cell is not None]
-            if not cells or not re.fullmatch(r"\d+\.", cells[0]):
-                continue
-            number = int(cells[0][:-1])
-            if number == 1 and last_number > 1:
-                return rows, problems
-            if number != last_number + 1 or len(cells) != 7:
-                raise UnreadableListError(f"after row {last_number} came {cells}")
-            last_number = number
-            _, medicine, strength_text, price_unit, price, order, order_date = cells
-            row = {
-                "ceiling_key": f"{number:04d}",
-                "medicine": medicine,
-                "strength_text": strength_text,
-                "price_unit": price_unit,
-                "dosage_form": "",
-                "strengths": "",
-                "document_key": document_key,
-            }
-            try:
-                row["price_paise"] = str(paise(price))
-            except ValueError as error:
-                problems.append(f"row {number} {medicine} ({order}, {order_date}): {error}")
-                continue
-            salts = find_salts(medicine, spellings)
-            strengths = read_strengths(salts, strength_text, price_unit) if salts else None
-            if strengths is not None:
-                row["dosage_form"], row["strengths"] = strengths
-            rows.append(row)
+    for number_text, medicine, strength_text, price_unit, price, order, order_date in numbered_price_rows(
+        tables
+    ):
+        number = int(number_text[:-1])
+        row = {
+            "ceiling_key": f"{number:04d}",
+            "medicine": medicine,
+            "strength_text": strength_text,
+            "price_unit": price_unit,
+            "dosage_form": "",
+            "strengths": "",
+            "document_key": document_key,
+        }
+        try:
+            row["price_paise"] = str(paise(price))
+            if not (medicine and strength_text and price_unit):
+                raise ValueError("an empty cell")
+        except ValueError as error:
+            problems.append(f"row {number} {medicine} ({order}, {order_date}): {error}")
+            continue
+        salts = find_salts(medicine, spellings)
+        strengths = read_strengths(salts, strength_text, price_unit) if salts else None
+        if strengths is not None:
+            row["dosage_form"], row["strengths"] = strengths
+        rows.append(row)
     return rows, problems
 
 

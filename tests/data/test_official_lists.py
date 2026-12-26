@@ -113,6 +113,27 @@ def test_the_price_list() -> None:
     assert problems == []
 
 
+def test_a_row_that_continues_on_the_next_page() -> None:
+    """Half of the name on one page, the other half on the next. Without joining, the ceiling would be for another drug."""
+    first = price_row(1, "18.74", "Amoxicillin (A)")
+    first[2], first[3] = "Tablet 500 mg (A) +", "1 Tablet"
+    rest: list[str | None] = ["", "+ Clavulanic acid (B)", "125 mg (B)", None, "", "", ""]
+    rows, problems = read_price_ceilings([[first], [rest, price_row(2)]], SPELLINGS, "doc")
+    assert problems == []
+    assert rows[0]["medicine"] == "Amoxicillin (A) + Clavulanic acid (B)"
+    assert rows[0]["strengths"] == "Amoxicillin 500 mg|Clavulanic acid 125 mg"
+    assert len(rows) == 2
+
+
+def test_an_empty_cell_is_left_out_and_reported() -> None:
+    """A price without a strength is useless and could be taken for all strengths."""
+    row = price_row(1)
+    row[2] = ""
+    assert read_price_ceilings([[row]], SPELLINGS, "doc")[1] == [
+        "row 1 Amoxicillin (S.O. 1575(E), 25.03.2026): an empty cell"
+    ]
+
+
 def test_an_unreadable_price_is_left_out_and_reported() -> None:
     """The other rows are still used, and the report says which one is missing."""
     rows, problems = read_price_ceilings([[price_row(1), price_row(2, "see note")]], SPELLINGS, "doc")
