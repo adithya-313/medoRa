@@ -5,7 +5,9 @@ from __future__ import annotations
 import dataclasses
 import logging
 
-from fastapi import FastAPI
+import psycopg
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from cloud.api import data_routes, identity_routes, support_routes
 from cloud.identity.access import IdentityService
@@ -33,6 +35,16 @@ class DataAccess:
     keys: KeySource
     offline_keys: OfflineKeys
     limits: RequestLimits = RequestLimits()
+
+
+async def refused_by_isolation(request: Request, error: Exception) -> JSONResponse:
+    """Answer 403 when the database's own permission check stops something the routes let through.
+
+    It happens when somebody names a shop outside their job. It would also happen if a route forgot its check, so it is
+    logged as a warning. The answer does not repeat the database's text, which names tables and rules.
+    """
+    logging.getLogger("cloud.isolation").warning("%s %s: %s", request.method, request.url.path, error)
+    return JSONResponse({"detail": "you may not do this here"}, status_code=403)
 
 
 def create_app(service_name: str, data_access: DataAccess | None = None) -> FastAPI:
@@ -66,6 +78,7 @@ def create_app(service_name: str, data_access: DataAccess | None = None) -> Fast
             limits=data_access.limits,
             people_limiter=RateLimiter(data_access.limits.requests_per_person),
         )
+        app.add_exception_handler(psycopg.errors.InsufficientPrivilege, refused_by_isolation)
         app.state.offline_keys = data_access.offline_keys
         for routes in (data_routes, identity_routes, support_routes):
             app.include_router(routes.router)
