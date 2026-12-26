@@ -1,7 +1,6 @@
 name: Source probe
 
-# Looks which official sources can be reached from GitHub's computers. It prints status, type, size and fingerprint, and keeps
-# nothing.
+# Looks how the official files are built: file names, licence text, column names and a few lines. It keeps nothing.
 on:
   workflow_dispatch:
   push:
@@ -14,25 +13,26 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
+      - run: pip install -q pdfplumber
       - run: |
-          while read -r address; do
-            result=$(curl -sSL -m 60 -A "medoRa catalogue pipeline" -o body -w '%{http_code} %{content_type} %{size_download} %{url_effective}' "$address" 2>&1) || true
-            echo "$address"
-            echo "   $result"
-            [ -f body ] && echo "   sha256 $(sha256sum body | cut -c1-16)  $(head -c 60 body | tr -dc '[:print:]')"
-            rm -f body
-          done <<'LIST'
-          https://egazette.gov.in/WriteReadData/2026/273649.pdf
-          https://egazette.gov.in/WriteReadData/2026/274311.pdf
-          https://www.pib.gov.in/PressReleasePage.aspx?PRID=2275595
-          https://cdsco.gov.in/opencms/opencms/en/Drugs/FDC/
-          https://www.nppa.gov.in/
-          https://dc.kerala.gov.in/wp-content/uploads/2026/06/NPPA-UPDATED-PRICE-LIST-AS-ON-27-05-2026.pdf
-          https://thehealthmaster.com/wp-content/uploads/2022/11/S.O.-5249E-dt-11-11-2022-National-List-of-Essential-Medicines-2022-EC-Act-1955.pdf
-          https://janaushadhi.gov.in/
-          https://www.nrces.in/
-          https://drugregistrysbx.abdm.gov.in/dr/v3
-          https://cbic-gst.gov.in/
-          LIST
+          curl -sSL -m 60 -o page.html https://www.nrces.in/services/national-releases
+          grep -oiE 'href="[^"]*(flat|cdci|drugcodes|\.zip)[^"]*"' page.html | sort -u | head -20
+          grep -iE -A3 'Get Common Drug Codes' page.html | head -30
+      - run: |
+          curl -sSL -m 120 -o nppa.pdf https://dc.kerala.gov.in/wp-content/uploads/2026/06/NPPA-UPDATED-PRICE-LIST-AS-ON-27-05-2026.pdf
+          curl -sSL -m 60 -o nlem.pdf https://thehealthmaster.com/wp-content/uploads/2022/11/S.O.-5249E-dt-11-11-2022-National-List-of-Essential-Medicines-2022-EC-Act-1955.pdf
+          python - <<'PY'
+          import pdfplumber
+          for name, pages in (("nppa.pdf", (0, 1, -1)), ("nlem.pdf", (60, 61, 62, -1))):
+              with pdfplumber.open(name) as pdf:
+                  print(name, "pages", len(pdf.pages))
+                  for number in pages:
+                      page = pdf.pages[number]
+                      tables = page.extract_tables()
+                      print(" page", number, "chars", len(page.chars), "tables", [len(t) for t in tables])
+                      for table in tables[:2]:
+                          for row in table[:7]:
+                              print("   ", row)
+          PY
