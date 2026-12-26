@@ -1,0 +1,40 @@
+{
+  "candidates": {
+    "row_lock": {
+      "races": 200,
+      "sold": 2000,
+      "units_left_per_race": {
+        "0": 200
+      },
+      "errors": {},
+      "H1_no_oversell": true,
+      "H2_all_units_sold": true,
+      "H3_no_errors": true,
+      "H4_survives_a_crash": true
+    },
+    "version": {
+      "races": 200,
+      "sold": 2000,
+      "units_left_per_race": {
+        "0": 200
+      },
+      "errors": {},
+      "H1_no_oversell": true,
+      "H2_all_units_sold": true,
+      "H3_no_errors": true,
+      "H4_survives_a_crash": true
+    },
+    "reservation": {
+      "races": 200,
+      "sold": 2000,
+      "units_left_per_race": {
+        "0": 200
+      },
+      "errors": {},
+      "H1_no_oversell": true,
+      "H2_all_units_sold": true,
+      "H3_no_errors": true,
+      "H4_survives_a_crash": false
+    }
+  }
+}

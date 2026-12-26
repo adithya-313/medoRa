@@ -59,6 +59,33 @@ class BillingShop:
                 record_movement(connection, self.pharmacy.tenant_id, movement)
         return product_id, batch_id
 
+    def add_many_products(self, number: int, units: int) -> list[UUID]:
+        """Add many products with one batch and the same stock each. Written directly, because one by one would take minutes."""
+        first, _ = self.add_batch(0)
+        with psycopg.connect(self.admin_url) as admin, self.work(admin):
+            products = [
+                row[0]
+                for row in admin.execute(
+                    "INSERT INTO products (owner_tenant_id, name, product_type, category_id, hsn_code, gst_rate_basis_points, "
+                    "regulatory_class, storage_class, base_unit, units_per_pack) SELECT %s, 'Race ' || n, 'otc', category_id, "
+                    "'3004', 500, 'none', 'room', 'tablet', 10 FROM products, generate_series(1, %s) AS n "
+                    "WHERE product_id = %s RETURNING product_id",
+                    (self.pharmacy.tenant_id, number, first),
+                )
+            ]
+            admin.execute(
+                "INSERT INTO batches (tenant_id, product_id, batch_number, supplier_id, purchase_price_paise, mrp_paise) "
+                "SELECT %s, product_id, 'R', %s, 1, 10500 FROM unnest(%s) AS product_id",
+                (self.pharmacy.tenant_id, self.pharmacy.supplier_id, products),
+            )
+            admin.execute(
+                "INSERT INTO stock_movements (tenant_id, shop_id, product_id, batch_id, movement_type, quantity, actor, "
+                "idempotency_key, occurred_at) SELECT tenant_id, %s, product_id, batch_id, 'received', %s, 'test', "
+                "gen_random_uuid(), %s FROM batches WHERE tenant_id = %s AND product_id = ANY (%s)",
+                (self.pharmacy.shop_id, units, NOON, self.pharmacy.tenant_id, products),
+            )
+        return products
+
     def work(self, connection: Any, acting_as: ActingAs = OWNER) -> Any:
         """A transaction in the name of a role of this pharmacy."""
         return tenant_transaction(connection, self.pharmacy.tenant_id, acting_as=acting_as)
