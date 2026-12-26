@@ -75,6 +75,15 @@ def run_sql(statement: str) -> None:
     docker("exec", DATABASE_CONTAINER, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-c", statement)
 
 
+def accept_secure_cookies(client: httpx.Client) -> None:
+    """Send cookies marked "only over HTTPS" to this computer as well.
+
+    Browsers do that for localhost, because nobody can listen in between. Python's cookie store does not.
+    """
+    for cookie in client.cookies.jar:
+        cookie.secure = False
+
+
 class Provider(abc.ABC):
     """One candidate.
 
@@ -221,7 +230,8 @@ class Keycloak(Provider):
         if second_factor:
             answer = submit_keycloak_form(browser, answer, {"otp": one_time_code(self.totp_secret)})
         if "location" not in answer.headers:
-            raise RuntimeError(f"Keycloak did not finish the login: {answer.status_code}")
+            message = re.sub(r"<[^>]+>|\s+", " ", answer.text)[-400:]
+            raise RuntimeError(f"Keycloak did not finish the login: {answer.status_code} {message}")
         return answer.headers["location"]
 
 
@@ -232,6 +242,7 @@ def submit_keycloak_form(
     action = re.search(r'<form[^>]*action="([^"]+)"', page.text)
     if action is None:
         raise RuntimeError(f"no form on the page: {page.status_code} {page.text[:300]}")
+    accept_secure_cookies(browser)
     return browser.post(unescape(action.group(1)), data=fields)
 
 
@@ -283,6 +294,10 @@ class Zitadel(Provider):
             ["sudo", "cat", f"/proc/{process}/root/tmp/admin.pat"], capture_output=True, text=True, check=True
         ).stdout.strip()
         self.http.headers["Authorization"] = f"Bearer {key}"
+        # Connecting a session to a login needs a role of its own.
+        me = self.call("GET", "/auth/v1/users/me")["user"]["id"]
+        roles = {"roles": ["IAM_OWNER", "IAM_LOGIN_CLIENT"]}
+        self.call("PUT", f"/admin/v1/members/{me}", json=roles)
         project = self.call("POST", "/management/v1/projects", json={"name": "medora"})["id"]
         app = {
             "name": "medora-desktop",
