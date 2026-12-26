@@ -106,6 +106,8 @@ the memory. The API needs only the standard claims, so a change would touch the 
 
 {images}
 - Each provider was tested in one configuration. A rule marked "no" means: not with the documented settings we found.
+- Keycloak's login goes through its real login pages. The other two were signed in through their programming interfaces, so
+  the login times do not compare exactly the same steps.
 - Memory was read once, after the 50 logins and 50 refreshes, without a limit on the container.
 """
 

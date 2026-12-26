@@ -1,7 +1,7 @@
 {
   "keycloak": {
     "image": "quay.io/keycloak/keycloak:26.8.4",
-    "machine": "GitHub Actions, ubuntu-latest",
+    "machine": "owner's laptop, Ryzen 7 7445HS, Docker Desktop, other projects' containers running",
     "setup_calls": 3,
     "H1": {
       "passed": true,
@@ -13,7 +13,7 @@
     },
     "H3": {
       "passed": true,
-      "seen": "cnf: {'jkt': 'sa2-wzTV1HlP9G1so2mAw0vpYoDsI9LBVPJMZH02N5A', 'kc-jkt-type': 'DPoP'}"
+      "seen": "cnf: {'jkt': 'IXgLZZpmg9-vlwMZlPNiLNhYAiocWqOSYT2T8B_d5B0', 'kc-jkt-type': 'DPoP'}"
     },
     "H4": {
       "passed": true,
@@ -21,18 +21,19 @@
     },
     "M5": {
       "passed": true,
-      "seen": "scope: openid email profile offline_access"
+      "seen": "scope: openid profile email offline_access"
     },
     "H5": {
       "passed": true,
       "seen": "started from the official image with only PostgreSQL"
     },
-    "memory_mib": 648.9,
-    "evidence": "https://github.com/adithya-313/medoRa/actions/runs/51995990012"
+    "memory_mib": 718.9,
+    "login_p95_ms": 528.8,
+    "refresh_p95_ms": 57.3
   },
   "zitadel": {
     "image": "ghcr.io/zitadel/zitadel:v4.19.4",
-    "machine": "GitHub Actions, ubuntu-latest",
+    "machine": "owner's laptop, Ryzen 7 7445HS, Docker Desktop, other projects' containers running",
     "setup_calls": 8,
     "H1": {
       "passed": true,
@@ -58,12 +59,13 @@
       "passed": true,
       "seen": "started from the official image with only PostgreSQL"
     },
-    "memory_mib": 129.8,
-    "evidence": "https://github.com/adithya-313/medoRa/actions/runs/51995990012"
+    "memory_mib": 136.0,
+    "login_p95_ms": 1334.2,
+    "refresh_p95_ms": 60.3
   },
   "supabase": {
     "image": "supabase/gotrue:v2.196.0",
-    "machine": "GitHub Actions, ubuntu-latest",
+    "machine": "owner's laptop, Ryzen 7 7445HS, Docker Desktop, other projects' containers running",
     "setup_calls": 4,
     "H1": {
       "passed": true,
@@ -89,8 +91,9 @@
       "passed": true,
       "seen": "started from the official image with only PostgreSQL"
     },
-    "memory_mib": 14.9,
-    "evidence": "https://github.com/adithya-313/medoRa/actions/runs/51995990012"
+    "memory_mib": 15.0,
+    "login_p95_ms": 844.3,
+    "refresh_p95_ms": 145.9
   },
   "decision": {
     "winner": "keycloak",

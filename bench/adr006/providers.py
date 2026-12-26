@@ -10,6 +10,7 @@ import abc
 import json
 import re
 import secrets
+import socket
 import subprocess
 import time
 from html import unescape
@@ -43,6 +44,18 @@ def docker(*arguments: str) -> str:
     if done.returncode != 0:
         raise RuntimeError(f"docker {arguments[0]} failed: {done.stderr[-800:]}")
     return done.stdout.strip()
+
+
+def find_free_port() -> int:
+    """Ask the operating system for a port that no other program uses.
+
+    A fixed number can already belong to another project on the same computer. Port 0 means "any free one". The port is
+    released again at once, so that Docker can take it.
+    """
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port: int = probe.getsockname()[1]
+    return port
 
 
 def remove_containers(*names: str) -> None:
@@ -94,10 +107,10 @@ class Provider(abc.ABC):
 
     name: str
     image: str
-    port: int
 
     def __init__(self) -> None:
         """Nothing is started yet."""
+        self.port = find_free_port()
         self.client_id = ""
         self.setup_calls = 0
         self.http = httpx.Client(timeout=30)
@@ -177,7 +190,7 @@ class Provider(abc.ABC):
 class Keycloak(Provider):
     """Keycloak: everything is described in one JSON file that is read at the start."""
 
-    name, image, port = "keycloak", "quay.io/keycloak/keycloak:26.8.4", 18080
+    name, image = "keycloak", "quay.io/keycloak/keycloak:26.8.4"
     realm_file = Path("bench/adr006/keycloak-realm.json")
 
     def start(self) -> None:
@@ -249,11 +262,16 @@ def submit_keycloak_form(
 class Zitadel(Provider):
     """Zitadel: prepared through its API. Its session API replaces the separate login website for the spike."""
 
-    name, image, port = "zitadel", "ghcr.io/zitadel/zitadel:v4.19.4", 18081
+    name, image = "zitadel", "ghcr.io/zitadel/zitadel:v4.19.4"
+
+    volume = "medora-adr006-zitadel-keys"
 
     def start(self) -> None:
         """Start and let Zitadel create an administration account whose key is written to a file."""
         remove_containers(self.container)
+        # A new volume belongs to root, but Zitadel runs as another user and must be able to write its key there.
+        subprocess.run(["docker", "volume", "rm", "-f", self.volume], capture_output=True, check=False)
+        docker("run", "--rm", "-v", f"{self.volume}:/keys", DATABASE_IMAGE, "chmod", "777", "/keys")
         settings = {
             "ZITADEL_DATABASE_POSTGRES_HOST": DATABASE_CONTAINER,
             "ZITADEL_DATABASE_POSTGRES_PORT": "5432",
@@ -269,7 +287,7 @@ class Zitadel(Provider):
             "ZITADEL_EXTERNALSECURE": "false",
             "ZITADEL_TLS_ENABLED": "false",
             "ZITADEL_PORT": str(self.port),
-            "ZITADEL_FIRSTINSTANCE_PATPATH": "/tmp/admin.pat",
+            "ZITADEL_FIRSTINSTANCE_PATPATH": "/keys/admin.pat",
             "ZITADEL_FIRSTINSTANCE_ORG_MACHINE_MACHINE_USERNAME": "medora-setup",
             "ZITADEL_FIRSTINSTANCE_ORG_MACHINE_MACHINE_NAME": "medora-setup",
             "ZITADEL_FIRSTINSTANCE_ORG_MACHINE_PAT_EXPIRATIONDATE": "2099-01-01T00:00:00Z",
@@ -279,7 +297,7 @@ class Zitadel(Provider):
             options += ["-e", f"{name}={value}"]
         docker(
             "run", "-d", "--name", self.container, "--network", NETWORK, "-p", f"{self.port}:{self.port}",
-            "--tmpfs", "/tmp:mode=1777", *options, self.image,
+            "-v", f"{self.volume}:/keys", *options, self.image,
             "start-from-init", "--masterkey", "MasterkeyNeedsToHave32Characters",
         )  # fmt: skip
         self.wait_until_ready("/debug/ready")
@@ -288,11 +306,8 @@ class Zitadel(Provider):
 
     def prepare(self) -> None:
         """Create a project, the app and both people."""
-        # The image has no shell or cat, and docker cp cannot read a tmpfs, so the key is read through /proc.
-        process = docker("inspect", "-f", "{{.State.Pid}}", self.container)
-        key = subprocess.run(
-            ["sudo", "cat", f"/proc/{process}/root/tmp/admin.pat"], capture_output=True, text=True, check=True
-        ).stdout.strip()
+        # The image has no shell, so a small helper container reads the file from the shared volume.
+        key = docker("run", "--rm", "-v", f"{self.volume}:/keys", DATABASE_IMAGE, "cat", "/keys/admin.pat")
         self.http.headers["Authorization"] = f"Bearer {key}"
         # Connecting a session to a login needs a role of its own.
         me = self.call("GET", "/auth/v1/users/me")["user"]["id"]
@@ -356,7 +371,7 @@ class Zitadel(Provider):
 class Supabase(Provider):
     """Supabase Auth on its own. It has no login page; the app builds one from its API, as the spike does here."""
 
-    name, image, port = "supabase", "supabase/gotrue:v2.196.0", 18082
+    name, image = "supabase", "supabase/gotrue:v2.196.0"
     shared_secret = "only-for-the-spike-0123456789-0123456789"
 
     def start(self) -> None:
