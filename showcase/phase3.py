@@ -115,7 +115,11 @@ def check_grid(world: World, runner: Runner) -> CheckResult:
             may = call.action is None or is_allowed(role, call.action, app, has_consent)
             cells.append(grid_cell(world, client, call, may))
         rows.append((f"{call.method} {call.route} ({call.action or 'signed in'})", cells))
-    headings = [f"{role} / {app}{' + consent' if consent else ''}" for role, app, consent in COLUMNS]
+    headings = [
+        # Spaces instead of underscores let the browser break long names, so all columns fit on the page.
+        f"{role.replace('_', ' ')} ({app} app{', with consent' if has_consent else ''})"
+        for role, app, has_consent in COLUMNS
+    ]
     record.grid = Grid(headings, rows)
     every_cell = [cell for _, cells in rows for cell in cells]
     wrong = sum(cell.kind == "wrong" for cell in every_cell)

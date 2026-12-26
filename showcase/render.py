@@ -45,16 +45,17 @@ STYLE = """
 body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f6f7f9;color:#1c2330}
 main{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
 h1{margin:0 0 4px}h2{margin-top:32px;border-bottom:1px solid #d5d9e0;padding-bottom:6px}
-.banner{padding:18px 20px;border-radius:10px;color:#fff;font-size:1.4rem;font-weight:700}
+.banner{overflow-wrap:anywhere;padding:18px 20px;border-radius:10px;color:#fff;font-size:1.4rem;font-weight:700}
 .pass{background:#1a7f37}.fail{background:#c62828}.notrun{background:#b26a00}
 .tag{display:inline-block;padding:2px 10px;border-radius:12px;color:#fff;font-weight:600;font-size:.85rem}
 table{border-collapse:collapse;width:100%;background:#fff;margin:8px 0}
 th,td{border:1px solid #d5d9e0;padding:6px 8px;text-align:left;vertical-align:top;font-size:.9rem}
 th{background:#eef0f4}.red{color:#c62828;font-weight:600}
 pre{background:#10151f;color:#e6e9ef;padding:12px;overflow:auto;border-radius:6px;font-size:.8rem;white-space:pre-wrap}
-.grid{overflow-x:auto}.grid td{white-space:nowrap}.allowed{background:#d9f2e0;color:#0f5c26;font-weight:600}
+.grid{overflow-x:auto}.grid table{font-variant-numeric:tabular-nums}.grid td,.grid th{font-size:.78rem;padding:4px 6px}.allowed{background:#d9f2e0;color:#0f5c26;font-weight:600}
 .denied{color:#6b7280}.wrong{background:#c62828;color:#fff;font-weight:700}
-code{background:#eef0f4;padding:1px 4px;border-radius:4px}
+td,th,p{overflow-wrap:anywhere}.grid td,.grid th{overflow-wrap:normal}.grid th:first-child{min-width:150px}
+code{overflow-wrap:anywhere;background:#eef0f4;padding:1px 4px;border-radius:4px}
 """
 
 
@@ -250,7 +251,7 @@ def render_report(report: Report) -> str:
         how_parts.append(f"<p><b>{esc(check.title)}.</b> {esc(explanation)}</p>")
     how = "".join(how_parts)
     return (
-        f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>medoRa Phase {report.phase} showcase</title>'
+        f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>medoRa Phase {report.phase} showcase</title>'
         f"<style>{STYLE}</style></head><body><main><h1>medoRa Phase {report.phase} showcase</h1>{banner}"
         f"<h2>Machine</h2><table>{facts}</table><h2>Exit gate</h2><table><tr><th>gate</th><th>condition</th><th>status</th><th>detail</th></tr>{gates}</table>"
         f"{sections}<h2>How this was verified</h2>{how}</main></body></html>"
