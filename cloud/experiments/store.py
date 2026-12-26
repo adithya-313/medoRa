@@ -1,9 +1,11 @@
-"""PostgreSQL storage operations for feature flags, experiments, and exposures."""
+"""PostgreSQL storage operations for feature flags, experiments, and exposures.
+
+The tables are created by the migrations in cloud/database/migrations.
+"""
 
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
 import psycopg
@@ -11,27 +13,6 @@ import psycopg
 from cloud.experiments.assignment import assign_variant
 
 VALID_EXPERIMENT_STATUSES = ("draft", "running", "stopped")
-
-
-def apply_schema(conn: psycopg.Connection[Any]) -> None:
-    """Apply the experiments and feature flags SQL schema to the database.
-
-    Purpose:
-        Executes schema.sql DDL to create tables and partial indexes idempotently.
-
-    Inputs/Outputs:
-        conn: An active psycopg Connection instance.
-
-    Key Logic:
-        Reads schema.sql adjacent to this module and executes the DDL script.
-
-    Errors:
-        psycopg.Error: On database execution failure.
-    """
-    schema_path = Path(__file__).parent / "schema.sql"
-    sql = schema_path.read_text(encoding="utf-8")
-    with conn.cursor() as cur:
-        cur.execute(sql)
 
 
 def set_flag(

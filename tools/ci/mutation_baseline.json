@@ -1,6 +1,13 @@
 {
   "about": "Accepted surviving mutants per function. Written by tools.ci.mutation_gate --write-baseline.",
   "survivors_by_function": {
+    "cloud.audit.chain.x_compute_hash": 0,
+    "cloud.audit.chain.x_encode_field": 2,
+    "cloud.audit.chain.x_find_entry_problem": 0,
+    "cloud.audit.chain.x_format_time": 0,
+    "cloud.audit.chain.x_verify_chain": 0,
+    "cloud.catalogue.gtin.x_check_digit": 0,
+    "cloud.catalogue.gtin.x_normalise_gtin": 0,
     "cloud.experiments.analysis.x__validate_srm_inputs": 4,
     "cloud.experiments.analysis.x_srm_p_value": 2,
     "cloud.experiments.analysis.x_welch_p_value": 0,

@@ -3,14 +3,17 @@ name = "medora"
 version = "0.0.0"
 requires-python = "==3.12.*"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.162.5",
     "httpx>=0.28.1",
     "psycopg[binary]>=3.3.8",
     "pyyaml",
+    "sqlalchemy>=2.1.8",
 ]
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.178.0",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
@@ -31,6 +34,10 @@ adr003 = [
     "pytest-gremlins",
 ]
 
+# Alembic creates and changes every database table (see cloud/database/README.md).
+[tool.alembic]
+script_location = "cloud/database/migrations"
+
 [tool.ruff]
 line-length = 110
 target-version = "py312"
@@ -47,7 +54,7 @@ max-complexity = 10
 
 [tool.mypy]
 python_version = "3.12"
-files = ["showcase", "tools", "bench", "tests", "cloud", "ml"]
+files = ["showcase", "tools", "bench", "tests", "cloud", "ml", "data"]
 exclude = ["tests/v1_flaws/"]
 explicit_package_bases = true
 disallow_untyped_defs = true
@@ -70,6 +77,8 @@ ignore_missing_imports = true
 [tool.mutmut]
 also_copy = ["pytest.ini", "bench/adr002"]
 source_paths = [
+    "cloud/audit/chain.py",
+    "cloud/catalogue/gtin.py",
     "cloud/experiments/assignment.py",
     "cloud/experiments/analysis.py",
     "tools/ci/test_change_gate.py",
@@ -77,6 +86,8 @@ source_paths = [
 pytest_add_cli_args_test_selection = [
     "-m",
     "unit",
+    "tests/cloud/test_audit_chain_rules.py",
+    "tests/cloud/test_gtin.py",
     "tests/cloud/test_experiment_assignment.py",
     "tests/cloud/test_experiment_analysis.py",
     "tests/ci/test_test_change_gate.py",

@@ -30,7 +30,7 @@ jobs:
       - run: uv sync --frozen --group mutation
       - run: uv run --frozen --group mutation python -m tools.ci.mutation_gate
 
-  # Runs every Phase 1 exit-gate demonstration and keeps the page as a download on the run's summary.
+  # Runs every Phase 1 and Phase 2 exit-gate demonstration and keeps the pages as a download on the run's summary.
   # Phase 0 is not here: it needs the 9.9 GB v1 image that exists only on the owner's laptop.
   showcase:
     runs-on: ubuntu-latest
@@ -49,8 +49,11 @@ jobs:
       - run: uv run --frozen python -m showcase run --phase 1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Also runs when Phase 1 failed, so one night shows the state of both.
+      - if: ${{ !cancelled() }}
+        run: uv run --frozen python -m showcase run --phase 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: phase-1-showcase
-          path: showcase/out/phase-1.html
+          name: showcase-pages
+          path: showcase/out/*.html
