@@ -12,12 +12,17 @@ may do is stored in medoRa's database and is checked there for every request.
 
 | candidate | H1 login | H2 no reuse | H3 device | H4 2nd factor | H5 own server | memory (MiB) | setup calls | rules |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| keycloak | yes | yes | yes | yes | yes | 649 | 3 | passes all |
-| zitadel | yes | yes | **no** | **no** | yes | 130 | 8 | fails H3, H4 |
+| keycloak | yes | yes | yes | yes | yes | 719 | 3 | passes all |
+| zitadel | yes | yes | **no** | **no** | yes | 136 | 8 | fails H3, H4 |
 | supabase | yes | **no** | **no** | **no** | yes | 15 | 4 | fails H2, H3, H4 |
 
-Login and refresh times are **not measured yet**. They count only from the owner's laptop, and the rule does not
-use them, so the decision does not wait for them.
+| candidate | login p95 (ms) | refresh p95 (ms) |
+| --- | --- | --- |
+| keycloak | 529 | 57 |
+| zitadel | 1334 | 60 |
+| supabase | 844 | 146 |
+
+Measured on: owner's laptop, Ryzen 7 7445HS, Docker Desktop, other projects' containers running. The rule does not use these numbers.
 
 What the spike saw where a rule was broken:
 
@@ -53,8 +58,10 @@ the memory. The API needs only the standard claims, so a change would touch the 
 
 ## Limits
 
-- keycloak: `quay.io/keycloak/keycloak:26.8.4` on GitHub Actions, ubuntu-latest
-- zitadel: `ghcr.io/zitadel/zitadel:v4.19.4` on GitHub Actions, ubuntu-latest
-- supabase: `supabase/gotrue:v2.196.0` on GitHub Actions, ubuntu-latest
+- keycloak: `quay.io/keycloak/keycloak:26.8.4` on owner's laptop, Ryzen 7 7445HS, Docker Desktop, other projects' containers running
+- zitadel: `ghcr.io/zitadel/zitadel:v4.19.4` on owner's laptop, Ryzen 7 7445HS, Docker Desktop, other projects' containers running
+- supabase: `supabase/gotrue:v2.196.0` on owner's laptop, Ryzen 7 7445HS, Docker Desktop, other projects' containers running
 - Each provider was tested in one configuration. A rule marked "no" means: not with the documented settings we found.
+- Keycloak's login goes through its real login pages. The other two were signed in through their programming interfaces, so
+  the login times do not compare exactly the same steps.
 - Memory was read once, after the 50 logins and 50 refreshes, without a limit on the container.
