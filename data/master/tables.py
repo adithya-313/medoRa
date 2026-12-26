@@ -34,7 +34,16 @@ class TableShape:
 
 SHAPES: dict[str, TableShape] = {
     "sources": TableShape(
-        ("source_key", "title", "publisher", "terms", "terms_url", "may_load", "may_redistribute", "legal_review"),
+        (
+            "source_key",
+            "title",
+            "publisher",
+            "terms",
+            "terms_url",
+            "may_load",
+            "may_redistribute",
+            "legal_review",
+        ),
         ("source_key",),
         has_document=False,
     ),

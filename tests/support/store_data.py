@@ -46,6 +46,21 @@ class Pharmacy:
         return dataclasses.replace(movement, **changes)  # type: ignore[arg-type]
 
 
+def add_test_document(connection: Connection) -> str:
+    """Add the document that made-up shared products and salts point at. Calling it again changes nothing."""
+    connection.execute(
+        "INSERT INTO catalogue_sources (source_key, title, publisher, terms, terms_url, may_load, may_redistribute, "
+        "legal_review) VALUES ('test', 'Test data', 'medoRa', 'Made up', 'https://example.org', true, true, 'not_needed') "
+        "ON CONFLICT DO NOTHING"
+    )
+    connection.execute(
+        "INSERT INTO source_documents (document_key, source_key, source_url, notification_or_edition, published_on, "
+        "effective_date, retrieved_at, is_official_copy) VALUES ('test', 'test', 'https://example.org', 'Test', "
+        "'2026-01-01', '2026-01-01', '2026-01-01T00:00:00Z', true) ON CONFLICT DO NOTHING"
+    )
+    return "test"
+
+
 def add_product(connection: Connection, name: str, owner: UUID | None = None, **changes: object) -> UUID:
     """Add a simple over-the-counter product as administrator, with some columns changed; return its ID.
 
@@ -70,6 +85,8 @@ def add_product(connection: Connection, name: str, owner: UUID | None = None, **
         "storage_class": "room",
         "base_unit": "tablet",
         "units_per_pack": 10,
+        # A pharmacy's own product needs no document; a shared one is refused without it (migration 0010).
+        "document_key": add_test_document(connection) if owner is None else None,
     }
     values |= changes
     columns = ", ".join(values)

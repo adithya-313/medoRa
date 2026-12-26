@@ -62,7 +62,11 @@ PATTERNS: dict[str, dict[str, str]] = {
         "is_discreet": YES_NO,
     },
     # Salts of an official row may stay empty: then the name could not be read safely, and the build report counts it.
-    "essential_medicines": {"nlem_code": r"^\d+(\.\d+)+$", "care_levels": r"^[PST](,[PST])*$", "salts": r"^.*$"},
+    "essential_medicines": {
+        "nlem_code": r"^\d+(\.\d+)+$",
+        "care_levels": r"^[PST](,[PST])*$",
+        "salts": r"^.*$",
+    },
     "price_ceilings": {"price_paise": WHOLE_NUMBER, "dosage_form": DOSAGE_FORM, "strengths": r"^.*$"},
     "jan_aushadhi_products": {"mrp_paise": WHOLE_NUMBER, "group_name": r"^.*$"},
 }
@@ -104,7 +108,9 @@ def document_problems(tables: Tables) -> list[str]:
     documents = {row["document_key"] for row in tables["documents"]}
     for row in tables["documents"]:
         if row["source_key"] not in loadable:
-            problems.append(f"documents: {row['document_key']}: the licence register does not allow {row['source_key']}")
+            problems.append(
+                f"documents: {row['document_key']}: the licence register does not allow {row['source_key']}"
+            )
     for table, shape in SHAPES.items():
         if not shape.has_document:
             continue
@@ -143,21 +149,32 @@ def salt_problems(tables: Tables) -> list[str]:
     return problems
 
 
-def rule_problems(tables: Tables) -> list[str]:
-    """Checks that need several cells of a row, or the tax rates."""
+def period_problems(tables: Tables) -> list[str]:
+    """A rule or ban must not end before it starts. Dates written as 2027-01-09 sort correctly as text."""
+    return [
+        f"{table}: {key_of(table, row)}: ends before it starts"
+        for table in ("schedule_rules", "banned_combinations")
+        for row in tables[table]
+        if row["ends_on"] and row["ends_on"] <= row["starts_on"]
+    ]
+
+
+def subject_problems(tables: Tables) -> list[str]:
+    """A schedule rule talks about exactly one thing, and a combination has at least two salts."""
     problems: list[str] = []
     for row in tables["schedule_rules"]:
         subjects = [row["salt"], row["drug_class"], row["more_than_alcohol_percent"]]
         if len([subject for subject in subjects if subject]) != 1:
             problems.append(f"schedule_rules: {row['rule_key']}: needs exactly one subject")
-    for table in ("schedule_rules", "banned_combinations"):
-        for row in tables[table]:
-            # Dates written as 2027-01-09 sort correctly as text.
-            if row["ends_on"] and row["ends_on"] <= row["starts_on"]:
-                problems.append(f"{table}: {key_of(table, row)}: ends before it starts")
     for row in tables["banned_combinations"]:
         if row["names_every_salt"] == "true" and len(split_list(row["salts"])) < 2:
             problems.append(f"banned_combinations: {row['notification']}: a combination needs two salts")
+    return problems
+
+
+def price_and_tax_problems(tables: Tables) -> list[str]:
+    """Every category has a known tax rate, and a price ceiling has both form and strengths or neither."""
+    problems: list[str] = []
     rates = {row["rate_key"] for row in tables["gst_rates"]}
     for row in tables["category_templates"]:
         if row["rate_key"] not in rates:
@@ -177,6 +194,7 @@ def check_quality(tables: Tables) -> None:
     problems: list[str] = []
     for table in SHAPES:
         problems += column_problems(table, tables[table])
-    problems += document_problems(tables) + salt_problems(tables) + rule_problems(tables)
+    problems += document_problems(tables) + salt_problems(tables)
+    problems += period_problems(tables) + subject_problems(tables) + price_and_tax_problems(tables)
     if problems:
         raise QualityError(f"{len(problems)} problem(s):\n" + "\n".join(problems))

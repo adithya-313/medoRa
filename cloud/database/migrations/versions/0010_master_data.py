@@ -235,9 +235,7 @@ def create_source_tables() -> None:
         text("terms", "What the publisher allows, in our words"),
         text("terms_url", "Where the terms can be read"),
         sa.Column("may_load", sa.Boolean, nullable=False, comment="May medoRa store data from it"),
-        sa.Column(
-            "may_redistribute", sa.Boolean, nullable=False, comment="May medoRa hand the full list on"
-        ),
+        sa.Column("may_redistribute", sa.Boolean, nullable=False, comment="May medoRa hand the full list on"),
         text("legal_review", "not_needed, pending or done"),
         sa.PrimaryKeyConstraint("source_key", name="catalogue_sources_pkey"),
         # Lets a document point at "this source, and it may be loaded".
@@ -277,9 +275,7 @@ def create_source_tables() -> None:
         ),
         sa.CheckConstraint("may_load", name="source_documents_source_may_be_loaded"),
         sa.CheckConstraint("source_url ~ '^https?://'", name="source_documents_url_format"),
-        sa.CheckConstraint(
-            "btrim(notification_or_edition) <> ''", name="source_documents_edition_not_blank"
-        ),
+        sa.CheckConstraint("btrim(notification_or_edition) <> ''", name="source_documents_edition_not_blank"),
         sa.CheckConstraint("content_sha256 ~ '^[0-9a-f]{64}$'", name="source_documents_sha256_format"),
         comment="Every document a fact was taken from",
     )
@@ -501,7 +497,8 @@ def extend_catalogue() -> None:
     )
     op.add_column("products", text("document_key", "Where the product's facts come from", nullable=True))
     op.add_column(
-        "products", text("dosage_form", "tablet, capsule, ...; empty: not known or no medicine", nullable=True)
+        "products",
+        text("dosage_form", "tablet, capsule, ...; empty: not known or no medicine", nullable=True),
     )
     op.add_column(
         "products",
@@ -513,7 +510,9 @@ def extend_catalogue() -> None:
         "products_document_fkey", "products", "source_documents", ["document_key"], ["document_key"]
     )
     op.create_check_constraint(
-        "products_shared_needs_document", "products", "owner_tenant_id IS NOT NULL OR document_key IS NOT NULL"
+        "products_shared_needs_document",
+        "products",
+        "owner_tenant_id IS NOT NULL OR document_key IS NOT NULL",
     )
     op.create_check_constraint("products_form_known", "products", f"dosage_form IN ({DOSAGE_FORMS})")
     op.create_check_constraint("products_alcohol_range", "products", "alcohol_percent BETWEEN 0 AND 100")

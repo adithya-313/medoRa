@@ -10,7 +10,7 @@ import pytest
 
 from cloud.catalogue.gtin import check_digit
 from cloud.database.connection import Connection
-from tests.support.store_data import add_product
+from tests.support.store_data import add_product, add_test_document
 from tools.testing.postgres import fetch_value
 
 pytestmark = pytest.mark.integration
@@ -102,7 +102,9 @@ def test_a_category_cannot_be_placed_under_itself(admin: Connection) -> None:
 
 def test_only_medicines_have_salts_and_only_devices_have_warranties(admin: Connection) -> None:
     """The type stored with the details must be the product's real type, so lying about it does not work."""
-    salt = fetch_value(admin, "INSERT INTO salts (name) VALUES ('Paracetamol') RETURNING salt_id")
+    document = add_test_document(admin)
+    query = "INSERT INTO salts (name, document_key) VALUES ('Paracetamol', %s) RETURNING salt_id"
+    salt = fetch_value(admin, query, (document,))
     medicine = add_product(admin, "Tablet")
     shampoo = add_product(admin, "Shampoo", product_type="personal_care")
     insert = (

@@ -139,7 +139,9 @@ def measure(make_similarity: Callable[[Sequence[str]], Similarity], machine: str
     matcher = ProductMatcher(catalogue, make_similarity)
     measured = [entry for entry in entries if entry.group != "spare"]
     assert len(measured) == ENTRIES_WANTED
-    wellness = [entry for entry in measured if entry.product.lower().replace("-", " ").split()[0] in WELLNESS_WORDS]
+    wellness = [
+        entry for entry in measured if entry.product.lower().replace("-", " ").split()[0] in WELLNESS_WORDS
+    ]
     result: dict[str, object] = {
         "catalogue_size": len(catalogue),
         "all": score(matcher, measured),
@@ -147,7 +149,9 @@ def measure(make_similarity: Callable[[Sequence[str]], Similarity], machine: str
         "held-out": score(matcher, [entry for entry in measured if entry.group == "held-out"]),
         "wellness": score(matcher, wellness) | {"entries": len(wellness)},
         "asks_when_ambiguous": share_of_questions(matcher),
-        "without_strength_check": score(ProductMatcher(catalogue, make_similarity, checks_details=False), measured),
+        "without_strength_check": score(
+            ProductMatcher(catalogue, make_similarity, checks_details=False), measured
+        ),
     }
     if machine == "laptop":
         result["p95_ms"] = search_time_p95(matcher, measured)
@@ -156,7 +160,9 @@ def measure(make_similarity: Callable[[Sequence[str]], Similarity], machine: str
 
 def main() -> None:
     """Read the command line and run."""
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--set", choices=["tuning", "spare"])
     parser.add_argument("--mistakes", action="store_true")
     parser.add_argument("--method", choices=[*METHODS, "embeddings"], action="append")

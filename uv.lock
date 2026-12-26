@@ -1329,8 +1329,12 @@ adr007 = [
     { name = "camelot-py" },
 ]
 dev = [
+    { name = "dvc" },
     { name = "hypothesis" },
     { name = "mypy" },
+    { name = "pandas-stubs" },
+    { name = "pandera", extra = ["pandas"] },
+    { name = "pdfplumber" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "ruff" },
@@ -1339,7 +1343,7 @@ dev = [
 ]
 master = [
     { name = "dvc" },
-    { name = "pandera" },
+    { name = "pandera", extra = ["pandas"] },
     { name = "pdfplumber" },
 ]
 mutation = [
@@ -1369,8 +1373,12 @@ adr003 = [
 ]
 adr007 = [{ name = "camelot-py", specifier = ">=2.3.0" }]
 dev = [
+    { name = "dvc", specifier = ">=3.68.0" },
     { name = "hypothesis", specifier = ">=6.178.0" },
     { name = "mypy", specifier = ">=2.4.1" },
+    { name = "pandas-stubs" },
+    { name = "pandera", extras = ["pandas"], specifier = ">=0.37.1" },
+    { name = "pdfplumber", specifier = ">=0.11.11" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.4" },
@@ -1379,7 +1387,7 @@ dev = [
 ]
 master = [
     { name = "dvc", specifier = ">=3.68.0" },
-    { name = "pandera", specifier = ">=0.37.1" },
+    { name = "pandera", extras = ["pandas"], specifier = ">=0.37.1" },
     { name = "pdfplumber", specifier = ">=0.11.11" },
 ]
 mutation = [{ name = "mutmut" }]
@@ -1632,6 +1640,18 @@ wheels = [
 ]
 
 [[package]]
+name = "pandas-stubs"
+version = "3.1.2.261202"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b0/31/dcfb313334a0f528a40ae33db05ddb2b5e5eb55002f2393418fb5dd3868a/pandas_stubs-3.1.2.261202.tar.gz", hash = "sha256:56bcb00b225e9226d7541b0db94f6644af1874a7b520624f038725e919f8eb49", size = 123201, upload-time = "2026-12-02T23:34:18.548Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bd/b7/dd19b78bd7425b317571f01b3beb154dfbe492b92b41dfac17863c989a34/pandas_stubs-3.1.2.261202-py3-none-any.whl", hash = "sha256:062b0a108edc34b058e05b0cd3a6a9ee5d61be2648574b7d9ab4ebf546dffec5", size = 182517, upload-time = "2026-12-02T23:34:17.422Z" },
+]
+
+[[package]]
 name = "pandera"
 version = "0.37.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1645,6 +1665,12 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/9f/5c/31b853fdb4507fe8e48873164cca0ee3e58a1db8cbce228ff5f538dec70a/pandera-0.37.1.tar.gz", hash = "sha256:5a3492bcbdace44ce08be260ac1deb3718ba4a77377240c173b366f57e40ceef", size = 1563845, upload-time = "2026-12-17T21:07:09.567Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4f/11/456a092d6757b12b6beb610359220ab53ac06f99dcca89a2e320e7b0cc94/pandera-0.37.1-py3-none-any.whl", hash = "sha256:bde6ddb3c808bf86185251f536a6df92871d63c57035b285a05a2c65c1114268", size = 643165, upload-time = "2026-12-17T21:07:07.764Z" },
+]
+
+[package.optional-dependencies]
+pandas = [
+    { name = "numpy" },
+    { name = "pandas" },
 ]
 
 [[package]]

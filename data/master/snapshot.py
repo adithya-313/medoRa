@@ -44,7 +44,8 @@ def table_as_csv(table: str, rows: list[Row]) -> str:
     text = io.StringIO()
     writer = csv.DictWriter(text, fieldnames=SHAPES[table].columns, lineterminator="\n")
     writer.writeheader()
-    writer.writerows(sorted(rows, key=lambda row: key_of(table, row)))
+    for row in sorted(rows, key=lambda row: key_of(table, row)):
+        writer.writerow(row)
     return text.getvalue()
 
 

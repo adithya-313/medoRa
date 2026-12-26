@@ -24,7 +24,8 @@ NLEM_CODE = re.compile(r"\d+(\.\d+)+")
 CARE_LEVELS = re.compile(r"[PST](,[PST])*")
 # Forms that begin the text of a dosage cell. Used to recognise the rest of a cell that continues on the next page.
 DOSAGE_START = re.compile(
-    r"(tablet|capsule|injection|oral|powder|drops|ointment|cream|gel|suppository|syrup|solution|lotion|inhalation)", re.I
+    r"(tablet|capsule|injection|oral|powder|drops|ointment|cream|gel|suppository|syrup|solution|lotion|inhalation)",
+    re.I,
 )
 # Sections of the national list whose medicines all belong to one class of the law. TO ADD ONE: section number and class.
 # The list has no section for narcotic and psychotropic drugs, so that class has no members yet (see data/README.md).
@@ -135,7 +136,9 @@ def read_strengths(salts: Sequence[str], strength_text: str, price_unit: str) ->
     if len(amounts) != len(salts):
         return None
     units = {"mg": "mg", "mcg": "mcg", "g": "g", "gm": "g", "iu": "IU"}
-    parts = [f"{salt} {number} {units[unit.lower()]}" for salt, (number, unit) in zip(salts, amounts, strict=True)]
+    parts = [
+        f"{salt} {number} {units[unit.lower()]}" for salt, (number, unit) in zip(salts, amounts, strict=True)
+    ]
     return form, LIST_SEPARATOR.join(parts)
 
 

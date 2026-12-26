@@ -96,13 +96,16 @@ class LetterGroupIndex:
             candidate of ADR-007.
     """
 
-    def __init__(self, texts: Sequence[str], sizes: Sequence[int] = (2, 3, 4), use_weights: bool = True) -> None:
+    def __init__(
+        self, texts: Sequence[str], sizes: Sequence[int] = (2, 3, 4), use_weights: bool = True
+    ) -> None:
         self.sizes = sizes
         self.use_weights = use_weights
         group_counts = [letter_groups(text, sizes) for text in texts]
         products_with_group = Counter(group for groups in group_counts for group in groups)
         self.weights = {
-            group: 1 + math.log((1 + len(texts)) / (1 + number)) for group, number in products_with_group.items()
+            group: 1 + math.log((1 + len(texts)) / (1 + number))
+            for group, number in products_with_group.items()
         }
         # For every letter group: in which products it occurs, and how much it counts there. A search then only touches
         # products that share at least one group with the text, instead of the whole catalogue.
@@ -177,7 +180,9 @@ class WordRules:
             }
         scores: list[tuple[float, int]] = []
         for position, words in enumerate(self.names):
-            total = sum(max((similar[word].get(known, 0.0) for known in words), default=0.0) for word in similar)
+            total = sum(
+                max((similar[word].get(known, 0.0) for known in words), default=0.0) for word in similar
+            )
             if total > 0:
                 # Twice the common words divided by all words of both names.
                 scores.append((2 * total / (len(similar) + len(words)), position))
@@ -217,7 +222,9 @@ def agreement(wanted: ParsedName, product: ParsedName) -> float:
     points = 0.0
     if wanted.strengths and product.strengths:
         # "telma h 40" may leave out the 12.5 of the product.
-        found = [any(amount.means_the_same(known) for known in product.strengths) for amount in wanted.strengths]
+        found = [
+            any(amount.means_the_same(known) for known in product.strengths) for amount in wanted.strengths
+        ]
         if all(found):
             points += STRENGTH_AGREES
         elif not any(found):
