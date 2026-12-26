@@ -1,40 +1,29 @@
 name: Source probe
-
-# Looks how the official files are built: file names, licence text, column names and a few lines. It keeps nothing.
 on:
-  workflow_dispatch:
   push:
-    paths:
-      - ".github/workflows/source-probe.yml"
-
+    branches: [feature/p4-master-data-pipeline]
+    paths: [".github/workflows/source-probe.yml"]
 permissions:
   contents: read
-
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - run: pip install -q pdfplumber
+      - run: sudo apt-get install -y -q poppler-utils >/dev/null; pip install -q pdfplumber
+      - run: |
+          curl -sSL -m 120 -o nppa.pdf https://dc.kerala.gov.in/wp-content/uploads/2026/06/NPPA-UPDATED-PRICE-LIST-AS-ON-27-05-2026.pdf
+          pdftotext -layout -f 2 -l 5 nppa.pdf - | grep -v "^\s*$" | sed 's/  \+/ ~ /g'
       - run: |
           curl -sSL -m 90 -o nlem.pdf https://qps.nhsrcindia.org/sites/default/files/2022-09/nlem2022.pdf
-          curl -sSL -m 120 -o nppa.pdf https://dc.kerala.gov.in/wp-content/uploads/2026/06/NPPA-UPDATED-PRICE-LIST-AS-ON-27-05-2026.pdf
           python - <<'PY'
-          import collections, pdfplumber
+          import pdfplumber
+          names=[]
           with pdfplumber.open("nlem.pdf") as pdf:
-              print("nlem pages", len(pdf.pages))
-              for number in (4, 5, 9, 85):
-                  for table in pdf.pages[number].extract_tables()[:3]:
-                      print(" page", number, "table")
-                      for row in table[:6]:
-                          print("   ", row)
-          with pdfplumber.open("nppa.pdf") as pdf:
-              widths = collections.Counter()
-              for number, page in enumerate(pdf.pages[:80]):
-                  for table in page.extract_tables():
-                      widths[len(table[0])] += 1
-                      last = table[-1]
-                      if number > 32:
-                          print(number, len(table[0]), last)
-              print(widths)
+              for n,p in enumerate(pdf.pages):
+                  for t in p.extract_tables():
+                      for r in t:
+                          if len(r)!=4 : print("W",n,len(r),r[:3]); continue
+                          if r[0] and r[1]: names.append(f"{r[0]}={r[1]}".replace("\n"," "))
+          print(len(names)); print(" ; ".join(names)[:14000])
           PY
