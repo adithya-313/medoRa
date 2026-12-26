@@ -8,7 +8,19 @@ from __future__ import annotations
 
 import html
 
-from showcase.phase0 import FAIL, NOT_RUN, PASS, UNAVAILABLE, CheckResult, Drift, Fact, Gate, Report, tail
+from showcase.phase0 import (
+    FAIL,
+    NOT_RUN,
+    PASS,
+    UNAVAILABLE,
+    CheckResult,
+    Drift,
+    Fact,
+    Gate,
+    Grid,
+    Report,
+    tail,
+)
 
 # Text explaining why each check cannot be faked. Static prose only; the page's numbers all come from live runs.
 HOW_VERIFIED = {
@@ -40,6 +52,8 @@ table{border-collapse:collapse;width:100%;background:#fff;margin:8px 0}
 th,td{border:1px solid #d5d9e0;padding:6px 8px;text-align:left;vertical-align:top;font-size:.9rem}
 th{background:#eef0f4}.red{color:#c62828;font-weight:600}
 pre{background:#10151f;color:#e6e9ef;padding:12px;overflow:auto;border-radius:6px;font-size:.8rem;white-space:pre-wrap}
+.grid{overflow-x:auto}.grid td{white-space:nowrap}.allowed{background:#d9f2e0;color:#0f5c26;font-weight:600}
+.denied{color:#6b7280}.wrong{background:#c62828;color:#fff;font-weight:700}
 code{background:#eef0f4;padding:1px 4px;border-radius:4px}
 """
 
@@ -146,6 +160,26 @@ def render_link(label: str, address: str) -> str:
     return f'<p><b>{esc(label)}:</b> <a href="{esc(address)}">{esc(address)}</a></p>'
 
 
+GRID_KINDS = ("", "allowed", "denied", "wrong")
+
+
+def render_grid(grid: Grid) -> str:
+    """Render a table of live results with coloured cells.
+
+    Raises:
+        ValueError: For an unknown kind of cell, or a row that does not fit the columns. A shifted row would show results
+            under the wrong heading.
+    """
+    header = "".join(f"<th>{esc(name)}</th>" for name in ["", *grid.columns])
+    rows: list[str] = []
+    for name, cells in grid.rows:
+        if len(cells) != len(grid.columns) or any(cell.kind not in GRID_KINDS for cell in cells):
+            raise ValueError(f"row {name!r} does not fit the table")
+        values = "".join(f'<td class="{cell.kind}">{esc(cell.text)}</td>' for cell in cells)
+        rows.append(f"<tr><th>{esc(name)}</th>{values}</tr>")
+    return f'<div class="grid"><table><tr>{header}</tr>{"".join(rows)}</table></div>'
+
+
 def render_check(check: CheckResult) -> str:
     """WHAT: Renders one check section: title and status, the claim, the command, exit code and seconds, the key
     numbers, notes, any drifts, and the last 30 lines of its real output.
@@ -165,11 +199,12 @@ def render_check(check: CheckResult) -> str:
     notes = "".join(f'<p class="red">{esc(note)}</p>' for note in check.notes)
     drifts = "".join(render_drift(drift) for drift in check.drifts)
     links = "".join(render_link(label, address) for label, address in check.links.items())
+    grid = "" if check.grid is None else render_grid(check.grid)
     exit_text = "none (did not finish)" if check.exit_code is None else str(check.exit_code)
     return (
         f"<h2>{esc(check.title)} {tag}</h2><p><b>Claim:</b> {esc(check.claim)}</p>"
         f"<p><b>Command:</b> <code>{esc(check.command)}</code> &nbsp; <b>exit code:</b> {esc(exit_text)} &nbsp; <b>seconds:</b> {check.seconds:.1f}</p>"
-        f"<table>{numbers}</table>{links}{notes}{drifts}<pre>{esc(tail(check.output))}</pre>"
+        f"<table>{numbers}</table>{links}{notes}{grid}{drifts}<pre>{esc(tail(check.output))}</pre>"
     )
 
 

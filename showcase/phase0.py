@@ -109,6 +109,27 @@ class Drift:
     differing_lines: list[tuple[str, str]]
 
 
+@dataclasses.dataclass(frozen=True)
+class GridCell:
+    """One result in a table.
+
+    Attributes:
+        text: What to show, for example "200".
+        kind: "allowed" (green), "denied" (grey), "wrong" (red) or "" for plain text.
+    """
+
+    text: str
+    kind: str = ""
+
+
+@dataclasses.dataclass(frozen=True)
+class Grid:
+    """A table of live results. Every row starts with its name."""
+
+    columns: list[str]
+    rows: list[tuple[str, list[GridCell]]]
+
+
 @dataclasses.dataclass
 class CheckResult:
     """The outcome of one live check, with everything the report shows for it."""
@@ -127,6 +148,8 @@ class CheckResult:
     # Phase 1 and later fill these in. Phase 0 keeps its explanations in render.HOW_VERIFIED and has no links.
     how_verified: str = ""
     links: dict[str, str] = dataclasses.field(default_factory=dict)
+    # Phase 3 and later: results that are easier to read as a table than as lines of output.
+    grid: Grid | None = None
 
 
 @dataclasses.dataclass

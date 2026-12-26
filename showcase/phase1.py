@@ -41,6 +41,7 @@ from showcase.phase0 import (
     CheckResult,
     CommandResult,
     Gate,
+    Grid,
     Report,
     Runner,
     SubprocessRunner,
@@ -119,6 +120,7 @@ class CheckRecorder:
         self.how_verified = how_verified
         self.numbers: dict[str, str] = {}
         self.links: dict[str, str] = {}
+        self.grid: Grid | None = None
         self.problems: list[str] = []
         self.commands: list[str] = []
         self.output_parts: list[str] = []
@@ -159,6 +161,7 @@ class CheckRecorder:
             seconds=self.seconds,
             how_verified=self.how_verified,
             links=self.links,
+            grid=self.grid,
         )
 
 
