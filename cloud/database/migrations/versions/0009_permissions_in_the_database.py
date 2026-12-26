@@ -50,8 +50,10 @@ FUNCTIONS = {
     """,
     # Every part of the consent is checked: this request, this pharmacy, this person, this shop, and still open.
     # clock_timestamp() is the real time. now() would stand still at the start of the transaction.
+    # PARALLEL SAFE matters for speed: one unmarked function in a rule would stop PostgreSQL from using several processor
+    # cores for the whole query.
     "has_active_consent()": """
-        CREATE FUNCTION has_active_consent() RETURNS boolean LANGUAGE sql VOLATILE
+        CREATE FUNCTION has_active_consent() RETURNS boolean LANGUAGE sql VOLATILE PARALLEL SAFE
         AS $$ SELECT EXISTS (
             SELECT 1 FROM access_requests
             WHERE request_id = nullif(current_setting('app.consent_id', true), '')::uuid
@@ -65,7 +67,7 @@ FUNCTIONS = {
     """,
     # The question every policy below asks. CASE guarantees that consent is only looked up where it is needed.
     "current_role_may(text)": """
-        CREATE FUNCTION current_role_may(wanted_action text) RETURNS boolean LANGUAGE sql VOLATILE
+        CREATE FUNCTION current_role_may(wanted_action text) RETURNS boolean LANGUAGE sql VOLATILE PARALLEL SAFE
         AS $$ SELECT EXISTS (
             SELECT 1 FROM role_permissions
             WHERE role = current_acting_role() AND action = wanted_action

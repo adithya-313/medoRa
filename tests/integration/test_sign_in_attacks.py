@@ -253,6 +253,18 @@ def test_somebody_with_two_jobs_must_choose(world: World) -> None:
         assert client.call("GET", f"/shops/{other.shop_id}").status_code == 404
 
 
+def test_strange_text_is_refused_or_cleaned_without_a_crash(world: World) -> None:
+    """A login without a usable name works; control characters in the profile are a clear 422."""
+    device = DeviceKey()
+    token = world.issuer.token("nameless", "desktop", device, name=" ", preferred_username=None)
+    answer = send(world, token, device.proof("GET", API_URL + "/me", token), path="/me")
+    assert answer.json()["name"] == "unnamed"
+    client = world.client("nameless", "desktop")
+    for text in ("a\x00b", "a\nb", " ", "x" * 101):
+        body = {"council_number": text}
+        assert client.call("PUT", "/me/pharmacist-profile", json=body).status_code == 422, text
+
+
 def test_a_new_login_has_no_rights(world: World) -> None:
     """Anybody may create a login at the provider. Without a job it opens nothing, in none of the apps."""
     for app, path in (("desktop", "/offline-passes"), ("owner", "/members"), ("admin", "/totals")):

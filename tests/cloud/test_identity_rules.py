@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -17,7 +18,7 @@ from hypothesis import strategies as st
 
 from cloud.identity.offline_pass import OfflineKeys, rotate_key
 from cloud.identity.settings import RequestLimits
-from cloud.identity.tokens import PublishedKeys
+from cloud.identity.tokens import PublishedKeys, readable_name
 from cloud.limits import RateLimiter, RequestLimitsMiddleware, address_group, json_depth
 from tools.testing.identity import FakeIssuer, call_app
 from tools.testing.oidc_login import one_time_code
@@ -112,7 +113,9 @@ def test_offline_keys_rotate_and_old_ones_disappear_when_nobody_needs_them(tmp_p
     published = OfflineKeys(folder).published()["keys"]
     assert [key["kid"] for key in published][:2] == [second, third]
     assert all("d" not in key for key in published)
-    assert all(path.stat().st_mode & 0o077 == 0 for path in folder.iterdir())
+    # Windows has no such permission bits; there the folder's own settings decide.
+    if os.name == "posix":
+        assert all(path.stat().st_mode & 0o077 == 0 for path in folder.iterdir())
     assert not list(folder.glob("*.new"))
 
 
@@ -219,6 +222,24 @@ def test_a_body_without_a_stated_size_is_counted_while_it_arrives() -> None:
     asyncio.run(middleware(scope, endless, remember))
     assert answers[0]["status"] == 413
     assert pieces_read == 11
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (" Asha Nair ", "Asha Nair"),
+        ("ആശ", "ആശ"),
+        ("അവന്\u200d", "അവന്\u200d"),
+        ("As\x00ha\n", "Asha"),
+        ("   ", ""),
+        (None, ""),
+        (5, ""),
+        ("x" * 500, "x" * 100),
+    ],
+)
+def test_names_from_tokens_are_cleaned(value: object, expected: str) -> None:
+    """Any name works, also in Malayalam; nothing invisible and nothing endless gets into the audit log."""
+    assert readable_name(value) == expected
 
 
 def test_one_time_codes_match_the_standard() -> None:

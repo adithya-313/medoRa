@@ -10,6 +10,7 @@ from uuid import UUID
 import psycopg
 import pytest
 
+from cloud.database.connection import ActingAs, connect_as_app, tenant_transaction
 from tests.support.pharmacy_world import World, add_batch, make_world, movement_body
 from tests.support.store_data import Pharmacy
 from tools.testing.identity import AppClient
@@ -78,6 +79,20 @@ def test_a_pharmacist_moves_and_no_shop_learns_about_the_other(world: World) -> 
         ).fetchall()
     # Leaving also ended the open shift.
     assert shift == [("KL-MOVE-1", True)]
+
+
+def test_a_former_shop_cannot_read_the_person_even_with_raw_sql(world: World, app_url: str) -> None:
+    """The staff list leaves out ended jobs. The database must also hide the person's row and profile by itself."""
+    owner = ActingAs("owner", world.client("owner", "owner").person_id())
+    _, job = new_pharmacist(world, "leaver", "KL-LEAVE-1", world.asha)
+    questions = (
+        "SELECT count(*) FROM people WHERE display_name = 'leaver'",
+        "SELECT count(*) FROM pharmacist_profiles WHERE council_number = 'KL-LEAVE-1'",
+    )
+    for is_visible in (True, False):
+        with connect_as_app(app_url) as app, tenant_transaction(app, world.asha.tenant_id, acting_as=owner):
+            assert [fetch_value(app, question) for question in questions] == [int(is_visible)] * 2
+        world.client("owner", "owner").call("DELETE", f"/members/{job}")
 
 
 def test_an_invitation_works_once_and_only_in_time(world: World) -> None:

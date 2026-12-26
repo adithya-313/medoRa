@@ -11,7 +11,6 @@ are offline at that moment keep working until their pass runs out.
 
 from __future__ import annotations
 
-import dataclasses
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,8 +24,9 @@ def main(arguments: list[str]) -> int:
     if len(arguments) != 1:
         print("Usage: python -m cloud.identity.rotate_offline_key <folder>")
         return 2
-    defaults = {field.name: field.default for field in dataclasses.fields(IdentitySettings)}
-    key_id, deleted = rotate_key(Path(arguments[0]), datetime.now(UTC), defaults["offline_pass_lifetime"])  # type: ignore[arg-type]
+    key_id, deleted = rotate_key(
+        Path(arguments[0]), datetime.now(UTC), IdentitySettings.offline_pass_lifetime
+    )
     print(f"new key: {key_id}; deleted: {', '.join(deleted) or 'none'}")
     return 0
 

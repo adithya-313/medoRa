@@ -20,7 +20,12 @@ from cloud.identity.people import pharmacy_jobs
 
 router = APIRouter()
 
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+# Ordinary text. Control characters (codes 0 to 31) are refused: PostgreSQL cannot store the first one, and the others
+# could hide something in a list the owner reads.
+Text = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=r"^[^\x00-\x1f\x7f]+$"),
+]
 Me = Annotated[SignedIn, Depends(only_signed_in)]
 
 

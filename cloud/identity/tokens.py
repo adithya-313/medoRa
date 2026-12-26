@@ -143,6 +143,21 @@ def find_signing_key(token: str, keys: KeySource) -> jwt.PyJWK:
     return key
 
 
+def readable_name(value: object) -> str:
+    """Clean a name from a token: no invisible control characters, no blanks around it, at most 100 characters.
+
+    People choose this text themselves at the identity provider. It is shown to owners and written into the audit log.
+    """
+    if not isinstance(value, str):
+        return ""
+    # Two invisible characters are kept, because Malayalam and other Indian scripts need them to join letters correctly.
+    letter_joiners = "\u200c\u200d"
+    printable = "".join(
+        character for character in value if character.isprintable() or character in letter_joiners
+    )
+    return printable.strip()[:100].strip()
+
+
 def verify_token(token: str, keys: KeySource, settings: IdentitySettings) -> VerifiedToken:
     """Check a token completely and return what it says.
 
@@ -184,7 +199,9 @@ def verify_token(token: str, keys: KeySource, settings: IdentitySettings) -> Ver
     return VerifiedToken(
         issuer=claims["iss"],
         subject=claims["sub"],
-        name=str(claims.get("name") or claims.get("preferred_username") or "unnamed"),
+        name=readable_name(claims.get("name"))
+        or readable_name(claims.get("preferred_username"))
+        or "unnamed",
         app=app,
         has_second_factor=bool(used_methods & settings.second_factor_methods),
         device_thumbprint=thumbprint,

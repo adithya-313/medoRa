@@ -212,6 +212,28 @@ def test_the_database_enforces_the_same_matrix_without_the_api(
             assert allowed == expected, (role, action, consent_id)
 
 
+def test_the_api_itself_refuses_a_movement_the_role_may_not_record(world: World) -> None:
+    """The route is open to a cashier because of sales. For a delivery the API must say no before the database does."""
+    answer = world.client("cashier", "desktop").call(
+        "POST", "/stock-movements", json=movement_body(world.asha)
+    )
+    assert answer.status_code == 403
+    assert answer.json()["detail"] == "your role does not allow stock.receive"
+
+
+def test_a_colleague_cannot_use_a_consent_even_with_raw_sql(
+    filled_world: World, connection: Connection
+) -> None:
+    """The API never finds other people's requests. The database must refuse as well if it is asked directly."""
+    world = filled_world
+    request_id = uuid.UUID(world.open_support_access("sentinel_admin", "owner", world.asha))
+    for name, expected in (("sentinel_admin", True), ("sentinel_support", False)):
+        person_id = world.client(name, "admin").person_id()
+        acting_as = ActingAs("sentinel_support", person_id, world.asha.shop_id, request_id)
+        with tenant_transaction(connection, world.asha.tenant_id, acting_as=acting_as):
+            assert database_allows(connection, world, "stock.read") is expected, name
+
+
 def test_without_a_role_the_database_gives_nothing(filled_world: World, connection: Connection) -> None:
     """A route that forgets to say who is acting sees and changes nothing at all."""
     world = filled_world
