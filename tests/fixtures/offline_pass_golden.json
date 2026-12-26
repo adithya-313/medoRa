@@ -1,0 +1,52 @@
+{
+  "issuer": "https://api.example",
+  "device_thumbprint": "golden-device",
+  "offline_pass_parts": [
+    "eyJhbGciOiJFUzI1NiIsImtpZCI6IjIwMjYxMjI3VDAyMzAwMFotMTJmZDczMTkiLCJ0eXAiOiJtZWRvcmEtb2ZmbGluZStqd3QifQ",
+    "eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDEiLCJuYW1lIjoiQXNoYSIsInRlbmFudF9pZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMiIsInNob3BfaWQiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDMiLCJtZW1iZXJzaGlwX2lkIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDA0Iiwicm9sZSI6ImNhc2hpZXIiLCJhY3Rpb25zIjpbImR1dHkucmVhZCIsInByb2R1Y3QucmVhZCIsInNhbGUucmVjb3JkIiwic3RvY2sucmVhZCJdLCJvbl9kdXR5Ijp7InBlcnNvbl9pZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwNSIsIm5hbWUiOiJCZWVuYSIsImNvdW5jaWxfbnVtYmVyIjoiS0wtR09MREVOLTEiLCJ1bnRpbCI6MTc5ODM2NzQwMH0sImNuZiI6eyJqa3QiOiJnb2xkZW4tZGV2aWNlIn0sImlzcyI6Imh0dHBzOi8vYXBpLmV4YW1wbGUiLCJhdWQiOiJtZWRvcmEtZGVza3RvcC1vZmZsaW5lIiwiaWF0IjoxNzk4MzM4NjAwLCJleHAiOjE3OTgzODE4MDB9",
+    "5jyZGzfQ6ipxwf1w8rVu8Ako55BwHK-HU3S_nh2iiX31yqTJT4lxtjCgQJf0ppJE-cOvRdVBqftl5LljpSjnqg"
+  ],
+  "access_token_like_parts": [
+    "eyJhbGciOiJFUzI1NiIsImtpZCI6IjIwMjYxMjI3VDAyMzAwMFotMTJmZDczMTkiLCJ0eXAiOiJKV1QifQ",
+    "eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDEiLCJuYW1lIjoiQXNoYSIsInRlbmFudF9pZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMiIsInNob3BfaWQiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDMiLCJtZW1iZXJzaGlwX2lkIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDA0Iiwicm9sZSI6ImNhc2hpZXIiLCJhY3Rpb25zIjpbImR1dHkucmVhZCIsInByb2R1Y3QucmVhZCIsInNhbGUucmVjb3JkIiwic3RvY2sucmVhZCJdLCJvbl9kdXR5Ijp7InBlcnNvbl9pZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwNSIsIm5hbWUiOiJCZWVuYSIsImNvdW5jaWxfbnVtYmVyIjoiS0wtR09MREVOLTEiLCJ1bnRpbCI6MTc5ODM2NzQwMH0sImNuZiI6eyJqa3QiOiJnb2xkZW4tZGV2aWNlIn0sImlzcyI6Imh0dHBzOi8vYXBpLmV4YW1wbGUiLCJhdWQiOiJtZWRvcmEtZGVza3RvcC1vZmZsaW5lIiwiaWF0IjoxNzk4MzM4NjAwLCJleHAiOjE3OTgzODE4MDB9",
+    "Kp5pD5IgIa_sseVaWRwU3F9dxbkGHZ5Ch0Xr3Hk9NimHB1nzBJiW7q6oP1t9rpXo7ON_xqVJSHvXhP0RwbyVhQ"
+  ],
+  "keys": [
+    {
+      "crv": "P-256",
+      "x": "BrajJneUn-5T7KPHKQOKmMDRtkWVq3-eQIOXGoBqDRw",
+      "kty": "EC",
+      "y": "jto3DQWs8QXPcBkLQrwsJSi_6FFtmfWzi93h93DXz0I",
+      "kid": "20261227T023000Z-12fd7319",
+      "alg": "ES256",
+      "use": "sig"
+    }
+  ],
+  "content": {
+    "sub": "00000000-0000-0000-0000-000000000001",
+    "name": "Asha",
+    "tenant_id": "00000000-0000-0000-0000-000000000002",
+    "shop_id": "00000000-0000-0000-0000-000000000003",
+    "membership_id": "00000000-0000-0000-0000-000000000004",
+    "role": "cashier",
+    "actions": [
+      "duty.read",
+      "product.read",
+      "sale.record",
+      "stock.read"
+    ],
+    "on_duty": {
+      "person_id": "00000000-0000-0000-0000-000000000005",
+      "name": "Beena",
+      "council_number": "KL-GOLDEN-1",
+      "until": 1798367400
+    },
+    "cnf": {
+      "jkt": "golden-device"
+    },
+    "iss": "https://api.example",
+    "aud": "medora-desktop-offline",
+    "iat": 1798338600,
+    "exp": 1798381800
+  }
+}
