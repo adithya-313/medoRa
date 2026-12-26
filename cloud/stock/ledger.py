@@ -87,13 +87,17 @@ class IdempotencyConflictError(Exception):
 
 
 def find_by_key(connection: Connection, idempotency_key: UUID) -> tuple[int, NewMovement]:
-    """Load the movement that was stored earlier under this key, together with its number."""
+    """Load the movement that was stored earlier under this key, together with its number.
+
+    Raises:
+        IdempotencyConflictError: If the key exists, but belongs to a shop this person may not see.
+    """
     row = connection.execute(
         f"SELECT movement_id, {MOVEMENT_COLUMNS} FROM stock_movements WHERE idempotency_key = %s",
         (idempotency_key,),
     ).fetchone()
     if row is None:
-        raise LookupError(f"no movement with key {idempotency_key}")
+        raise IdempotencyConflictError(f"key {idempotency_key} belongs to another movement")
     return row[0], NewMovement(*row[1:])
 
 
@@ -132,7 +136,9 @@ def record_movement(connection: Connection, tenant_id: UUID, movement: NewMoveme
     if row is None:
         # Nothing was inserted, so the key already exists. Is it the same movement again, or a different one?
         movement_id, stored = find_by_key(connection, movement.idempotency_key)
-        if stored != movement:
+        # The actor may differ: a till sends an unanswered movement again after a colleague has signed in. The entry keeps
+        # the name of the person who recorded it first.
+        if stored != dataclasses.replace(movement, actor=stored.actor):
             raise IdempotencyConflictError(f"key {movement.idempotency_key} belongs to another movement")
         return RecordedMovement(movement_id, already_recorded=True)
 

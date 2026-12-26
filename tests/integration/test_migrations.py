@@ -36,7 +36,7 @@ def test_up_down_up_gives_the_same_schema(empty_database_url: str) -> None:
 
 def test_every_single_step_can_be_undone(empty_database_url: str) -> None:
     """Going back one step always gives exactly the structure from before that step."""
-    revisions = ["0001", "0002", "0003", "0004", "0005", "0006"]
+    revisions = ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009"]
     snapshots: list[list[str]] = []
     for revision in revisions:
         upgrade(empty_database_url, revision)
@@ -87,7 +87,7 @@ def test_every_tenant_table_is_isolated(migrated_url: str) -> None:
             WHERE a.attname = 'tenant_id' AND c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace
             """
         ).fetchall()
-    assert len(rows) == 8
+    assert len(rows) == 12
     assert [name for name, isolated in rows if not isolated] == []
 
 

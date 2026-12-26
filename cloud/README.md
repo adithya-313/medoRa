@@ -24,9 +24,46 @@ The `RequestIdMiddleware` manages request context across asynchronous HTTP lifec
 - **Forwarding**: Outbound HTTP requests propagate the active request ID using `outgoing_headers()`, ensuring end-to-end tracing across internal services without overwriting explicit caller overrides.
 - **Lifecycle Cleanup**: The request ID context is stored in a Python `ContextVar` (`current_request_id`) and is strictly cleared (`current_request_id.reset(...)`) in a `finally` block after each request finishes.
 
-## Data routes (Phase 2)
+## Who may do what (Phase 3)
 
-`GET /products/{id}`, `GET /shops/{id}/stock`, `POST /stock-movements`, `GET /audit-log` and
-`GET /audit-log/verification` exist only when `create_app` receives a `DataAccess` with a sign-in check. There is no
-default: real sign-in is built in Phase 3, and until then the routes stay switched off. See
-[database/README.md](database/README.md) for how the data is protected.
+A request passes these steps. The files are listed in the order in which they are worth reading.
+
+```
+limits.py            too many, too large, too deeply nested?              429, 413, 422
+identity/tokens.py   signed by our Keycloak, for this API, not expired?   401
+identity/proofs.py   sent by the device the token belongs to, just now?   401
+identity/people.py   used before? who is the person, where do they work?  401, 403
+identity/access.py   second factor? does the matrix allow the action?     401, 403
+api/*_routes.py      the work itself, inside access.transaction()
+migration 0009       PostgreSQL checks the same matrix again              no rows, 403
+```
+
+- **The permission matrix** is the table `role_permissions`. The API and the database read the same rows. The agreed version
+  for people is in `tests/support/permission_matrix.py`; a test fails if the two differ.
+- **To add a route:** give it `Depends(Allow("some.action"))` and a line in `tests/support/permission_calls.py`.
+- **Tokens** are accepted only as `Authorization: DPoP <token>` together with a `DPoP: <proof>` header (RFC 9449). A plain
+  bearer token is refused.
+- **Several jobs:** an app sends `X-Medora-Membership` with one of the IDs from `GET /me`.
+- **Support access:** medoRa staff send `X-Medora-Consent` with the ID of a request the owner has approved. The rules are in
+  `identity/support_access.py`.
+- **Without internet:** `POST /offline-passes` gives the counter a signed pass (`identity/offline_pass.py`), which
+  `desktop/src/identity/offline_pass.ts` checks.
+- **Controlled drugs** (Schedule H1 and X) can only be sold while a pharmacist is on duty. The database writes that
+  pharmacist's shift into the sale.
+
+`create_app` offers these routes only when it receives a `DataAccess`. Without it only `/health` exists.
+
+### Setting up and changing secrets
+
+```bash
+uv run python -m cloud.identity.rotate_offline_key <folder>                          # first key, later a new one
+uv run python -m cloud.identity.provision pharmacy <admin database address> "<name>" "<shop>"
+uv run python -m cloud.identity.provision staff <admin database address> <person ID> sentinel_support
+```
+
+| secret | how to replace it | interruption |
+| --- | --- | --- |
+| Key for offline passes | `rotate_offline_key`; old keys are deleted when no pass needs them | none |
+| Keycloak's signing key | In Keycloak; the API finds the new key by itself within seconds | none |
+| The API's database password | Create a second login in the role `medora_app`, restart the API with it, drop the first login | none with two API processes |
+| Keycloak's database and administrator passwords | Environment of the Keycloak container, then restart it | logins wait for the restart |

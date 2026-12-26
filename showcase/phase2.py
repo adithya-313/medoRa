@@ -27,7 +27,7 @@ import psycopg
 
 from cloud.audit.chain import AuditEntry
 from cloud.audit.log import AuditFilter, read_page, verify_tenant_chain
-from cloud.database.connection import Connection, connect_as_app, tenant_transaction
+from cloud.database.connection import ActingAs, Connection, connect_as_app, tenant_transaction
 from cloud.database.migrate import downgrade, upgrade
 from cloud.database.schema_snapshot import take_snapshot
 from cloud.stock.ledger import current_stock
@@ -49,6 +49,8 @@ from tools.testing.tampering import TAMPERING_KINDS, tamper
 
 TEST_TIMEOUT_SECONDS = 600
 ATTACKS_PER_KIND = 25
+# Since Phase 3 the database also asks for a role. The owner is the one who may see all of the tables below.
+OWNER = ActingAs("owner")
 
 # Every table that belongs to a tenant, and the column that says to whom.
 TENANT_TABLES = {
@@ -199,7 +201,7 @@ def check_stock(demo: DemoDatabase) -> CheckResult:
     actual: dict[tuple[UUID, UUID], int] = {}
     with connect_as_app(demo.app_url) as app:
         for shop in demo.dataset.shops:
-            with tenant_transaction(app, shop.tenant_id):
+            with tenant_transaction(app, shop.tenant_id, acting_as=OWNER):
                 for level in current_stock(app, shop.shop_id):
                     actual[(shop.shop_id, level.batch_id)] = level.quantity
     expected = {key: quantity for key, quantity in calculate_expected_stock(demo.dataset).items() if quantity}
@@ -314,7 +316,7 @@ def check_isolation(demo: DemoDatabase) -> CheckResult:
                 split = (
                     f"SELECT count(*) FILTER (WHERE {column} = %s), count(*) FILTER (WHERE {column} <> %s) "
                 )
-                with tenant_transaction(app, tenant_id):
+                with tenant_transaction(app, tenant_id, acting_as=OWNER):
                     row = app.execute(f"{split} FROM {table}", (tenant_id, tenant_id)).fetchone()
                 real_row = admin.execute(f"{split} FROM {table}", (tenant_id, tenant_id)).fetchone()
                 if row is None or real_row is None:

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Iterable
+from datetime import datetime, time, timedelta, timezone
 from uuid import UUID, uuid5
 
 import psycopg
@@ -20,7 +21,7 @@ from cloud.audit.log import append_entry
 from cloud.database.connection import Connection, tenant_transaction
 from cloud.stock.ledger import MOVEMENT_COLUMNS, NewMovement
 from data.synthetic.catalogue import PRODUCTS, DemoProduct, demo_gtin
-from data.synthetic.generator import NAMESPACE, Dataset, SyntheticConfig, generate, product_id
+from data.synthetic.generator import INDIA_OFFSET, NAMESPACE, Dataset, SyntheticConfig, generate, product_id
 
 MANUFACTURER_LICENCE = "KL-DEMO-MFG-001"
 SUPPLIER_LICENCE = "KL-DEMO-WHL-001"
@@ -177,6 +178,33 @@ def load_stores(connection: Connection, dataset: Dataset) -> None:
     )
 
 
+def load_duty_shifts(connection: Connection, dataset: Dataset) -> None:
+    """Put one made-up pharmacist per shop on duty on every day with movements.
+
+    The database refuses to store the sale of a controlled drug (such as cefixime, Schedule H1) without a pharmacist on
+    duty at that moment. The shop is open from 8:00 to 21:00, so a shift from 7:30 to 21:15 covers every sale.
+    """
+    shifts: dict[tuple[UUID, object], tuple[object, ...]] = {}
+    people: dict[UUID, tuple[UUID, str]] = {}
+    for tenant_id, movement in dataset.movements:
+        shop_id = movement.shop_id
+        if shop_id not in people:
+            people[shop_id] = (demo_id(f"pharmacist {shop_id}"), f"Demo Pharmacist {len(people) + 1}")
+        person_id, name = people[shop_id]
+        day = movement.occurred_at.astimezone(timezone(INDIA_OFFSET)).date()
+        midnight = datetime.combine(day, time(), timezone(INDIA_OFFSET))
+        starts, ends = midnight + timedelta(hours=7, minutes=30), midnight + timedelta(hours=21, minutes=15)
+        council_number = f"KL-DEMO-{person_id.hex[:8].upper()}"
+        shifts[(shop_id, day)] = (tenant_id, shop_id, person_id, name, council_number, starts, ends)
+    copy_rows(connection, "people", "person_id, display_name", people.values())
+    copy_rows(
+        connection,
+        "duty_shifts",
+        "tenant_id, shop_id, person_id, pharmacist_name, council_number, started_at, ended_at",
+        shifts.values(),
+    )
+
+
 def device_unit_rows(dataset: Dataset) -> list[tuple[object, ...]]:
     """Give every delivered device a serial number.
 
@@ -238,6 +266,7 @@ def load(connection: Connection, dataset: Dataset) -> int:
         load_reference_lists(connection)
         load_products(connection)
         load_stores(connection, dataset)
+        load_duty_shifts(connection, dataset)
         copy_rows(
             connection,
             "device_units",

@@ -23,7 +23,7 @@ from cloud.stock.ledger import (
     record_transfer,
 )
 from tests.support.stock_reference import calculate_stock
-from tests.support.store_data import Pharmacy, add_pharmacy, add_product
+from tests.support.store_data import OWNER, Pharmacy, add_pharmacy, add_product
 from tools.testing.postgres import fetch_value
 
 pytestmark = pytest.mark.integration
@@ -112,7 +112,7 @@ def test_stock_equals_an_independent_calculation(
 
     Hypothesis invents 150 sequences and, if one fails, shortens it to the smallest one that still fails.
     """
-    with tenant_transaction(app, pharmacy.tenant_id), app.transaction(force_rollback=True):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER), app.transaction(force_rollback=True):
         movements: list[NewMovement] = []
         for event in events:
             movements.extend(apply_event(app, pharmacy, event))
@@ -151,7 +151,7 @@ def test_impossible_movements_are_refused(
     """Each movement breaks exactly one rule, and the database names that rule."""
     movement = pharmacy.movement(movement_type, quantity, **changes)
     with pytest.raises(psycopg.errors.CheckViolation) as error:
-        with tenant_transaction(app, pharmacy.tenant_id):
+        with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
             record_movement(app, pharmacy.tenant_id, movement)
     assert error.value.diag.constraint_name == broken_rule
 
@@ -160,7 +160,7 @@ def test_half_a_transfer_is_refused(app: Connection, pharmacy: Pharmacy) -> None
     """Stock that leaves one shop must arrive in the other; the check runs when the transaction ends."""
     half = pharmacy.movement("transferred", -5, transfer_id=uuid.uuid4())
     with pytest.raises(psycopg.errors.CheckViolation, match="does not add up to zero"):
-        with tenant_transaction(app, pharmacy.tenant_id):
+        with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
             record_movement(app, pharmacy.tenant_id, half)
 
 
@@ -170,7 +170,7 @@ def test_even_the_administrator_cannot_change_history_by_accident(
     app: Connection, migrated_url: str, pharmacy: Pharmacy, table: str, statement: str
 ) -> None:
     """The append-only triggers also stop accounts that are allowed to do everything."""
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         record_movement(app, pharmacy.tenant_id, pharmacy.movement())
     with psycopg.connect(migrated_url) as admin:
         with pytest.raises(psycopg.errors.RestrictViolation, match="only accepts new rows"):
@@ -181,10 +181,10 @@ def test_sending_a_movement_twice_stores_it_once(app: Connection, pharmacy: Phar
     """The second copy gets the same number back and adds neither stock nor an audit entry."""
     movement = pharmacy.movement("received", 7)
     count = "SELECT (SELECT count(*) FROM stock_movements) + (SELECT count(*) FROM audit_log)"
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         first = record_movement(app, pharmacy.tenant_id, movement)
         rows_after_first = fetch_value(app, count)
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         second = record_movement(app, pharmacy.tenant_id, movement)
         assert fetch_value(app, count) == rows_after_first
     assert (first.already_recorded, second.already_recorded) == (False, True)
@@ -194,9 +194,9 @@ def test_sending_a_movement_twice_stores_it_once(app: Connection, pharmacy: Phar
 def test_sending_a_transfer_twice_stores_it_once(app: Connection, pharmacy: Pharmacy) -> None:
     """Both halves of a repeated transfer are recognised."""
     outgoing = pharmacy.movement("transferred", -3)
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         first = record_transfer(app, pharmacy.tenant_id, outgoing, pharmacy.other_shop_id)
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         second = record_transfer(app, pharmacy.tenant_id, outgoing, pharmacy.other_shop_id)
     assert [half.movement_id for half in first] == [half.movement_id for half in second]
     assert all(half.already_recorded for half in second)
@@ -205,10 +205,10 @@ def test_sending_a_transfer_twice_stores_it_once(app: Connection, pharmacy: Phar
 def test_one_key_for_two_different_movements_is_an_error(app: Connection, pharmacy: Pharmacy) -> None:
     """Silently dropping the second one would lose stock, so it is reported."""
     movement = pharmacy.movement("received", 7)
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         record_movement(app, pharmacy.tenant_id, movement)
     with pytest.raises(IdempotencyConflictError):
-        with tenant_transaction(app, pharmacy.tenant_id):
+        with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
             record_movement(app, pharmacy.tenant_id, dataclasses.replace(movement, quantity=8))
 
 
@@ -224,7 +224,7 @@ def test_the_same_movement_from_two_connections_at_once_is_stored_once(
         """Wait for the others, then send."""
         with connect_as_app(app_url) as connection:
             barrier.wait(timeout=30)
-            with tenant_transaction(connection, pharmacy.tenant_id):
+            with tenant_transaction(connection, pharmacy.tenant_id, acting_as=OWNER):
                 recorded = record_movement(connection, pharmacy.tenant_id, movement)
             stored.append(not recorded.already_recorded)
 
@@ -238,7 +238,7 @@ def test_the_same_movement_from_two_connections_at_once_is_stored_once(
 
 def test_a_movement_and_its_audit_entry_are_saved_together(app: Connection, pharmacy: Pharmacy) -> None:
     """The entry names the movement, and if the transaction fails, both disappear."""
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         recorded = record_movement(app, pharmacy.tenant_id, pharmacy.movement("sold", -2, reference="BILL-1"))
         wanted = AuditFilter(entity_type="stock_movement", entity_id=str(recorded.movement_id))
         entries = read_page(app, wanted)
@@ -247,19 +247,19 @@ def test_a_movement_and_its_audit_entry_are_saved_together(app: Connection, phar
     assert '"reference": "BILL-1"' in entries[0].details
 
     count = "SELECT (SELECT count(*) FROM stock_movements), (SELECT count(*) FROM audit_log)"
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         before = app.execute(count).fetchone()
     with pytest.raises(RuntimeError, match="power cut"):
-        with tenant_transaction(app, pharmacy.tenant_id):
+        with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
             record_movement(app, pharmacy.tenant_id, pharmacy.movement())
             raise RuntimeError("power cut")
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         assert app.execute(count).fetchone() == before
 
 
 def test_wrong_use_is_refused_before_it_reaches_the_database(app: Connection, pharmacy: Pharmacy) -> None:
     """A time without a zone, and calls to record_transfer that do not describe a transfer."""
-    with tenant_transaction(app, pharmacy.tenant_id):
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         with pytest.raises(ValueError, match="time zone"):
             naive = pharmacy.movement(occurred_at=datetime(2026, 1, 1))
             record_movement(app, pharmacy.tenant_id, naive)

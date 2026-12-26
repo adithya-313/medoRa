@@ -5,7 +5,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint desktop owner admin",
-    "test:ts": "node --test desktop/src/experiments/assignment.test.ts"
+    "test:ts": "node --test desktop/src/experiments/assignment.test.ts desktop/src/identity/offline_pass.test.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

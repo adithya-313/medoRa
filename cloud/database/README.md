@@ -23,6 +23,9 @@ columns are described in [docs/database-schema.md](../../docs/database-schema.md
 | 0004 | tenant isolation and the role `medora_app` with its permissions |
 | 0005 | the audit log and its chain |
 | 0006 | the view `current_stock` (ADR-004) |
+| 0007 | people, jobs, invitations, medoRa's staff and the permission matrix |
+| 0008 | pharmacists on duty, support access, used request proofs |
+| 0009 | the permission matrix enforced by the database, and totals over many pharmacies |
 
 ```bash
 uv run python -m cloud.database.migrate upgrade postgresql://user:password@localhost/medora
@@ -33,7 +36,10 @@ uv run python -m cloud.database.migrate downgrade postgresql://user:password@loc
 
 - The API connects with a login that belongs to the role `medora_app`. `connect_as_app` refuses superusers and accounts
   that are allowed to skip isolation, because every pharmacy would be visible to them.
-- Work for a tenant happens inside `tenant_transaction(connection, tenant_id)`. Without it, no rows are visible.
+- Work for a tenant happens inside `tenant_transaction(connection, tenant_id, acting_as=...)`. Without a tenant or without a
+  role, no rows are visible. Routes use `access.transaction()`, which fills in both.
+- The settings that name tenant and role come from the API. The second check protects against mistakes in our program, not
+  against somebody who has stolen the API's database password.
 - Stock changes only through `cloud/stock/ledger.py`. It writes the movement and its audit entry together.
 - Money is stored in whole paise and never as a fraction. Times are stored with a time zone and shown in UTC.
 

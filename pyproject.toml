@@ -7,6 +7,7 @@ dependencies = [
     "fastapi>=0.162.5",
     "httpx>=0.28.1",
     "psycopg[binary]>=3.3.8",
+    "pyjwt[crypto]>=2.15.1",
     "pyyaml",
     "sqlalchemy>=2.1.8",
 ]
@@ -73,14 +74,16 @@ ignore_missing_imports = true
 # ADR-003: mutmut copies the project into mutants/ and runs pytest there. It does not copy pytest.ini by
 # itself, and without that copy pytest climbs to the repository's own pytest.ini, imports the original
 # (unmutated) code and never tests a mutant. bench/adr002 is copied because one assignment test compares
-# against the ADR-002 reference implementation.
+# against the ADR-002 reference implementation; tools/testing signs the proofs that the proof tests check.
 [tool.mutmut]
-also_copy = ["pytest.ini", "bench/adr002"]
+also_copy = ["pytest.ini", "bench/adr002", "tools/testing"]
 source_paths = [
     "cloud/audit/chain.py",
     "cloud/catalogue/gtin.py",
     "cloud/experiments/assignment.py",
     "cloud/experiments/analysis.py",
+    "cloud/identity/proofs.py",
+    "cloud/identity/rules.py",
     "tools/ci/test_change_gate.py",
 ]
 pytest_add_cli_args_test_selection = [
@@ -90,6 +93,7 @@ pytest_add_cli_args_test_selection = [
     "tests/cloud/test_gtin.py",
     "tests/cloud/test_experiment_assignment.py",
     "tests/cloud/test_experiment_analysis.py",
+    "tests/cloud/test_permission_and_proof_rules.py",
     "tests/ci/test_test_change_gate.py",
 ]
 
