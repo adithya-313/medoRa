@@ -16,7 +16,7 @@ from cloud.database.connection import (
     tenant_transaction,
 )
 from cloud.stock.ledger import record_movement
-from tests.support.store_data import Pharmacy, add_pharmacy, add_product
+from tests.support.store_data import OWNER, Pharmacy, add_pharmacy, add_product
 from tools.testing.postgres import fetch_value
 
 pytestmark = pytest.mark.integration
@@ -56,7 +56,7 @@ def pharmacies(migrated_url: str, app_url: str) -> tuple[Pharmacy, Pharmacy]:
             )
     with connect_as_app(app_url) as connection:
         for pharmacy in pair:
-            with tenant_transaction(connection, pharmacy.tenant_id):
+            with tenant_transaction(connection, pharmacy.tenant_id, acting_as=OWNER):
                 record_movement(connection, pharmacy.tenant_id, pharmacy.movement())
     return pair
 
@@ -74,7 +74,7 @@ def test_raw_sql_shows_only_own_rows(
 ) -> None:
     """A query without any WHERE finds own rows and nothing else, even when asking for the other tenant."""
     own, other = pharmacies
-    with tenant_transaction(app, own.tenant_id):
+    with tenant_transaction(app, own.tenant_id, acting_as=OWNER):
         rows = app.execute(f"SELECT DISTINCT tenant_id FROM {table}").fetchall()
         assert rows == [(own.tenant_id,)]
         asked = fetch_value(app, f"SELECT count(*) FROM {table} WHERE tenant_id = %s", (other.tenant_id,))
@@ -91,7 +91,7 @@ def test_the_tenant_is_forgotten_after_the_transaction(
     app: Connection, pharmacies: tuple[Pharmacy, Pharmacy]
 ) -> None:
     """A connection that is used again for the next customer does not carry the previous tenant with it."""
-    with tenant_transaction(app, pharmacies[0].tenant_id):
+    with tenant_transaction(app, pharmacies[0].tenant_id, acting_as=OWNER):
         assert fetch_value(app, "SELECT count(*) FROM shops") == 2
     assert fetch_value(app, "SELECT count(*) FROM shops") == 0
 
@@ -99,7 +99,7 @@ def test_the_tenant_is_forgotten_after_the_transaction(
 def test_private_products_are_private(app: Connection, pharmacies: tuple[Pharmacy, Pharmacy]) -> None:
     """Shared products are visible to both tenants, private ones only to their owner."""
     own, other = pharmacies
-    with tenant_transaction(app, own.tenant_id):
+    with tenant_transaction(app, own.tenant_id, acting_as=OWNER):
         rows = app.execute("SELECT product_id FROM products").fetchall()
     visible = {row[0] for row in rows}
     assert {own.shared_product_id, own.private_product_id} <= visible
@@ -112,7 +112,7 @@ def test_writing_for_another_tenant_is_refused(
     """Isolation also covers writing: a row with the other tenant's ID is refused."""
     own, other = pharmacies
     with pytest.raises(psycopg.errors.InsufficientPrivilege, match="row-level security"):
-        with tenant_transaction(app, own.tenant_id):
+        with tenant_transaction(app, own.tenant_id, acting_as=OWNER):
             record_movement(app, other.tenant_id, other.movement())
 
 
@@ -124,10 +124,10 @@ def test_own_rows_cannot_point_at_another_tenants_things(
     movements = [own.movement(shop_id=other.shop_id), own.movement(batch_id=other.shared_batch_id)]
     for movement in movements:
         with pytest.raises(psycopg.errors.ForeignKeyViolation):
-            with tenant_transaction(app, own.tenant_id):
+            with tenant_transaction(app, own.tenant_id, acting_as=OWNER):
                 record_movement(app, own.tenant_id, movement)
     with pytest.raises(psycopg.errors.ForeignKeyViolation, match="not available to this tenant"):
-        with tenant_transaction(app, own.tenant_id):
+        with tenant_transaction(app, own.tenant_id, acting_as=OWNER):
             app.execute(
                 "INSERT INTO batches (tenant_id, product_id, batch_number, supplier_id, purchase_price_paise, "
                 "mrp_paise) VALUES (%s, %s, 'X', %s, 1, 1)",
@@ -153,7 +153,7 @@ def test_the_app_has_no_permission_to_change_history(
 ) -> None:
     """The API's own login cannot edit the ledger, the audit log or shared data, nor get more rights."""
     with pytest.raises((psycopg.errors.InsufficientPrivilege, psycopg.errors.InvalidParameterValue)):
-        with tenant_transaction(app, pharmacies[0].tenant_id):
+        with tenant_transaction(app, pharmacies[0].tenant_id, acting_as=OWNER):
             app.execute(statement)
 
 

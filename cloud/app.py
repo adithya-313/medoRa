@@ -2,12 +2,37 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 
 from fastapi import FastAPI
 
-from cloud.api.data_routes import DataAccess, router
+from cloud.api import data_routes, identity_routes, support_routes
+from cloud.identity.access import IdentityService
+from cloud.identity.offline_pass import OfflineKeys
+from cloud.identity.settings import IdentitySettings, RequestLimits
+from cloud.identity.tokens import KeySource
+from cloud.limits import RateLimiter, RequestLimitsMiddleware
 from cloud.request_logging import RequestIdMiddleware
+
+
+@dataclasses.dataclass(frozen=True)
+class DataAccess:
+    """What the routes with real data need.
+
+    Attributes:
+        database_url: Address with a low-privilege login (see cloud/database/connection.py).
+        settings: The identity provider and this API's public address.
+        keys: The identity provider's public keys, normally PublishedKeys(<jwks_uri>).
+        offline_keys: The keys that sign offline passes.
+        limits: How many and how large requests may be.
+    """
+
+    database_url: str
+    settings: IdentitySettings
+    keys: KeySource
+    offline_keys: OfflineKeys
+    limits: RequestLimits = RequestLimits()
 
 
 def create_app(service_name: str, data_access: DataAccess | None = None) -> FastAPI:
@@ -15,13 +40,15 @@ def create_app(service_name: str, data_access: DataAccess | None = None) -> Fast
 
     Args:
         service_name: Service name for the application instance.
-        data_access: Database address and sign-in check for the stock, product and audit routes. Without it those
-            routes do not exist, so forgetting the sign-in check can never expose data.
+        data_access: Database address and everything the sign-in check needs. Without it only /health exists, so
+            forgetting the sign-in check can never expose data.
 
     Returns:
         Configured FastAPI application instance.
     """
     app = FastAPI(title=service_name)
+    # The part added last runs first: every request gets its ID before it is checked, so refused ones can be found too.
+    app.add_middleware(RequestLimitsMiddleware, limits=data_access.limits if data_access else RequestLimits())
     app.add_middleware(RequestIdMiddleware)
 
     logger = logging.getLogger(f"cloud.{service_name}")
@@ -32,6 +59,14 @@ def create_app(service_name: str, data_access: DataAccess | None = None) -> Fast
         return {"status": "ok"}
 
     if data_access is not None:
-        app.state.data_access = data_access
-        app.include_router(router)
+        app.state.identity = IdentityService(
+            database_url=data_access.database_url,
+            settings=data_access.settings,
+            keys=data_access.keys,
+            limits=data_access.limits,
+            people_limiter=RateLimiter(data_access.limits.requests_per_person),
+        )
+        app.state.offline_keys = data_access.offline_keys
+        for routes in (data_routes, identity_routes, support_routes):
+            app.include_router(routes.router)
     return app

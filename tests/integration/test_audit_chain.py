@@ -21,6 +21,7 @@ from cloud.audit.log import (
 )
 from cloud.database.connection import Connection, connect_as_app, tenant_transaction
 from cloud.request_logging import current_request_id
+from tests.support.store_data import OWNER
 from tools.testing.postgres import fetch_value
 from tools.testing.tampering import TAMPERING_KINDS, tamper
 
@@ -47,7 +48,7 @@ def app(app_url: str) -> Generator[Connection, None, None]:
 def tenant(migrated_url: str, app_url: str) -> UUID:
     """A tenant with 60 audit entries, some with Malayalam text, quotes and line breaks."""
     tenant_id = new_tenant(migrated_url)
-    with connect_as_app(app_url) as connection, tenant_transaction(connection, tenant_id):
+    with connect_as_app(app_url) as connection, tenant_transaction(connection, tenant_id, acting_as=OWNER):
         for number in range(CHAIN_LENGTH):
             details = {"number": number, "note": 'പാരസെറ്റമോൾ "500"\nline 2'}
             append_entry(
@@ -58,7 +59,7 @@ def tenant(migrated_url: str, app_url: str) -> UUID:
 
 def verify(connection: Connection, tenant_id: UUID) -> ChainReport:
     """Check the chain in a transaction of its own."""
-    with tenant_transaction(connection, tenant_id, frozen_view=True):
+    with tenant_transaction(connection, tenant_id, frozen_view=True, acting_as=OWNER):
         return verify_tenant_chain(connection, tenant_id)
 
 
@@ -101,7 +102,7 @@ def test_a_completely_rewritten_chain_is_found_with_an_outside_copy(migrated_url
     """
     tenant_id = new_tenant(migrated_url)
     with connect_as_app(app_url) as connection:
-        with tenant_transaction(connection, tenant_id):
+        with tenant_transaction(connection, tenant_id, acting_as=OWNER):
             for number in range(5):
                 append_entry(connection, "real", "a", "b", str(number), {})
             outside_copy = {5: read_head(connection).entry_hash}
@@ -130,7 +131,7 @@ def test_entries_added_at_the_same_time_never_fork_the_chain(app_url: str, migra
         try:
             with connect_as_app(app_url) as connection:
                 for _ in range(25):
-                    with tenant_transaction(connection, tenant_id):
+                    with tenant_transaction(connection, tenant_id, acting_as=OWNER):
                         append_entry(connection, "till", "a", "b", "c", {})
         except BaseException as error:
             errors.append(error)
@@ -154,7 +155,7 @@ def test_checking_while_others_write_gives_no_false_alarm(app_url: str, migrated
         """Add entries until told to stop."""
         with connect_as_app(app_url) as connection:
             while not stop.is_set():
-                with tenant_transaction(connection, tenant_id):
+                with tenant_transaction(connection, tenant_id, acting_as=OWNER):
                     append_entry(connection, "till", "a", "b", "c", {})
 
     writer = threading.Thread(target=keep_adding)
@@ -171,13 +172,16 @@ def test_checking_while_others_write_gives_no_false_alarm(app_url: str, migrated
 
 def test_verifying_needs_a_frozen_view(app: Connection, tenant: UUID) -> None:
     """The caller is told about the missing option instead of getting false alarms now and then."""
-    with tenant_transaction(app, tenant), pytest.raises(RuntimeError, match="frozen_view=True"):
+    with (
+        tenant_transaction(app, tenant, acting_as=OWNER),
+        pytest.raises(RuntimeError, match="frozen_view=True"),
+    ):
         verify_tenant_chain(app, tenant)
 
 
 def test_pages_and_filters(app: Connection, tenant: UUID) -> None:
     """Walking through all pages shows every entry once, newest first; filters combine."""
-    with tenant_transaction(app, tenant):
+    with tenant_transaction(app, tenant, acting_as=OWNER):
         seen: list[int] = []
         before = None
         while page := read_page(app, AuditFilter(), before, limit=25):
@@ -198,9 +202,9 @@ def test_entries_remember_the_request_that_caused_them(app: Connection, migrated
     tenant_id = new_tenant(migrated_url)
     token = current_request_id.set("req-42")
     try:
-        with tenant_transaction(app, tenant_id):
+        with tenant_transaction(app, tenant_id, acting_as=OWNER):
             append_entry(app, "a", "b", "c", "d", {})
     finally:
         current_request_id.reset(token)
-    with tenant_transaction(app, tenant_id):
+    with tenant_transaction(app, tenant_id, acting_as=OWNER):
         assert [entry.request_id for entry in read_whole_chain(app)] == ["req-42"]

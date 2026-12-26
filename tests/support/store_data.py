@@ -7,10 +7,12 @@ import uuid
 from datetime import UTC, datetime
 from uuid import UUID
 
-from cloud.database.connection import Connection
+from cloud.database.connection import ActingAs, Connection
 from cloud.stock.ledger import NewMovement
 from tools.testing.postgres import fetch_value
 
+# The ledger, audit and isolation tests are not about roles, so they act as the role that may do everything there.
+OWNER = ActingAs("owner")
 NOON = datetime(2026, 1, 15, 12, 0, tzinfo=UTC)
 
 

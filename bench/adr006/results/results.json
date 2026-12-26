@@ -1,0 +1,110 @@
+{
+  "keycloak": {
+    "image": "quay.io/keycloak/keycloak:26.8.4",
+    "machine": "GitHub Actions, ubuntu-latest",
+    "setup_calls": 3,
+    "H1": {
+      "passed": true,
+      "seen": "claims: acr, amr, aud, auth_time, azp, email, email_verified, exp, family_name, given_name, iat, iss, jti, name, preferred_username, realm_access, resource_access, scope, sid, sub, typ"
+    },
+    "H2": {
+      "passed": true,
+      "seen": "200, 400"
+    },
+    "H3": {
+      "passed": true,
+      "seen": "cnf: {'jkt': 'sa2-wzTV1HlP9G1so2mAw0vpYoDsI9LBVPJMZH02N5A', 'kc-jkt-type': 'DPoP'}"
+    },
+    "H4": {
+      "passed": true,
+      "seen": "password: {'amr': ['pwd'], 'acr': '1'}, with code: {'amr': ['otp', 'pwd'], 'acr': '1'}"
+    },
+    "M5": {
+      "passed": true,
+      "seen": "scope: openid email profile offline_access"
+    },
+    "H5": {
+      "passed": true,
+      "seen": "started from the official image with only PostgreSQL"
+    },
+    "memory_mib": 648.9,
+    "evidence": "https://github.com/adithya-313/medoRa/actions/runs/51995990012"
+  },
+  "zitadel": {
+    "image": "ghcr.io/zitadel/zitadel:v4.19.4",
+    "machine": "GitHub Actions, ubuntu-latest",
+    "setup_calls": 8,
+    "H1": {
+      "passed": true,
+      "seen": "claims: aud, client_id, exp, iat, iss, jti, nbf, sub"
+    },
+    "H2": {
+      "passed": true,
+      "seen": "200, 400"
+    },
+    "H3": {
+      "passed": false,
+      "seen": "cnf: None"
+    },
+    "H4": {
+      "passed": false,
+      "seen": "password: {}, with code: {}"
+    },
+    "M5": {
+      "passed": true,
+      "seen": "scope: None"
+    },
+    "H5": {
+      "passed": true,
+      "seen": "started from the official image with only PostgreSQL"
+    },
+    "memory_mib": 129.8,
+    "evidence": "https://github.com/adithya-313/medoRa/actions/runs/51995990012"
+  },
+  "supabase": {
+    "image": "supabase/gotrue:v2.196.0",
+    "machine": "GitHub Actions, ubuntu-latest",
+    "setup_calls": 4,
+    "H1": {
+      "passed": true,
+      "seen": "claims: aal, amr, app_metadata, aud, client_id, email, exp, iat, is_anonymous, iss, phone, role, scope, session_id, sub, user_metadata"
+    },
+    "H2": {
+      "passed": false,
+      "seen": "200, 200"
+    },
+    "H3": {
+      "passed": false,
+      "seen": "cnf: None"
+    },
+    "H4": {
+      "passed": false,
+      "seen": "password: {'amr': ['oauth_provider/authorization_code'], 'aal': 'aal1'}, with code: {'amr': ['oauth_provider/authorization_code'], 'aal': 'aal1'}"
+    },
+    "M5": {
+      "passed": true,
+      "seen": "scope: None"
+    },
+    "H5": {
+      "passed": true,
+      "seen": "started from the official image with only PostgreSQL"
+    },
+    "memory_mib": 14.9,
+    "evidence": "https://github.com/adithya-313/medoRa/actions/runs/51995990012"
+  },
+  "decision": {
+    "winner": "keycloak",
+    "failed_rules": {
+      "keycloak": [],
+      "zitadel": [
+        "H3",
+        "H4"
+      ],
+      "supabase": [
+        "H2",
+        "H3",
+        "H4"
+      ]
+    }
+  }
+}
