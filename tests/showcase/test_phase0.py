@@ -414,5 +414,5 @@ def test_command_exit_code_is_one_when_a_gate_fails(tmp_path: Path, monkeypatch:
         monkeypatch.setattr(showcase_main, "run_phase0", lambda repo_root, report=report: report)
         assert showcase_main.main(["run", "--phase", "0"]) == expected
         assert (tmp_path / "showcase" / "out" / "phase-0.html").is_file()
-    assert showcase_main.main(["run", "--phase", "5"]) == 2
+    assert showcase_main.main(["run", "--phase", "99"]) == 2
     assert len(CHECKERS) == 4

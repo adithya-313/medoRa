@@ -216,3 +216,17 @@ def test_a_business_bill_with_its_e_invoice(world: World, cashier: AppClient) ->
     # The product of the test has a four-digit tariff number, which the portal would refuse.
     assert (answer.status_code, answer.json()["detail"]["code"]) == (422, "document")
     assert "6 digits" in answer.json()["detail"]["message"]
+
+
+def test_a_bill_is_only_visible_in_its_own_shop(world: World, cashier: AppClient) -> None:
+    """The owner sells in the sister shop. The cashier of the first shop gets the same answer as for no bill at all."""
+    owner = world.client("owner", "desktop")
+    sister = world.asha.other_shop_id
+    delivery = movement_body(world.asha, shop_id=str(sister))
+    assert owner.call("POST", "/stock-movements", json=delivery).status_code == 201
+    sold = owner.call("POST", f"/shops/{sister}/bills", json=bill_for(world, 10, {"cash": 1_500}))
+    assert sold.status_code == 201, sold.text
+    path = f"/bills/{sold.json()['bill_id']}"
+    assert owner.call("GET", path).status_code == 200
+    assert cashier.call("GET", path).status_code == 404
+    assert cashier.call("GET", f"{path}/e-invoice").status_code == 404

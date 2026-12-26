@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import dataclasses
 import random
+import threading
+import time
 import uuid
 from collections import Counter
 from collections.abc import Callable
@@ -463,6 +465,33 @@ def test_many_counters_cannot_exceed_the_limit_together(own_shop: BillingShop) -
     with ThreadPoolExecutor(20) as counters:
         assert list(counters.map(attempt, products)).count(True) == 5
     assert owed(own_shop, customer) == 52_500
+
+
+def test_the_limit_also_holds_for_a_writer_who_does_not_lock(shop: BillingShop) -> None:
+    """The database's own check locks the customer itself. Two raw entries at the same time: the second one is refused."""
+    product, _ = shop.add_batch(10)
+    customer = make_customer(shop, 1_000)
+    sold = sell(shop, shop.bill(WantedLine(product, 10), payments={"cash": 10_500}))
+    both_ready = threading.Barrier(2)
+
+    def write(_: int) -> bool:
+        with connect_as_app(shop.app_url) as connection:
+            try:
+                with shop.work(connection):
+                    both_ready.wait(timeout=30)
+                    connection.execute(
+                        "INSERT INTO credit_entries (tenant_id, customer_id, kind, amount_paise, bill_id, actor, "
+                        "idempotency_key) VALUES (%s, %s, 'sale', 1000, %s, 'x', gen_random_uuid())",
+                        (shop.pharmacy.tenant_id, customer, sold.bill_id),
+                    )
+                    time.sleep(0.3)  # keeps the transaction open, so that the other one must meet it
+            except psycopg.errors.CheckViolation:
+                return False
+        return True
+
+    with ThreadPoolExecutor(2) as writers:
+        assert sorted(writers.map(write, range(2))) == [False, True]
+    assert owed(shop, customer) == 1_000
 
 
 def test_account_events_that_do_not_fit(shop: BillingShop) -> None:

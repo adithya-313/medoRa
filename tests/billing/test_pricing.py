@@ -11,7 +11,9 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from cloud.billing.pricing import (
+    MAX_LINE,
     MAX_LINES,
+    MAX_PACK_PRICE,
     Cart,
     CartLine,
     PricedLine,
@@ -144,6 +146,8 @@ def test_the_written_files_are_up_to_date() -> None:
         (Cart((line(units=-1),)), "units"),
         (Cart((line(pack=0),)), "units"),
         (Cart((line(price=-1),)), "price"),
+        (Cart((line(mrp_paise=-1),)), "price"),
+        (Cart((line(mrp_paise=MAX_PACK_PRICE + 1),)), "price"),
         (Cart((line(units=1_000_000, pack=1),)), "price"),
         (Cart((line(rate=10_001),)), "gst_rate"),
         (Cart((line(discount_basis_points=10_001),)), "discount"),
@@ -159,6 +163,22 @@ def test_impossible_carts_are_refused(cart: Cart, code: str) -> None:
     with pytest.raises(PricingError) as caught:
         price_cart(cart)
     assert caught.value.code == code
+
+
+def test_the_limits_themselves_are_allowed() -> None:
+    """₹10 lakh for a pack, ₹1 crore for a line, a million units, 500 lines, everything for free."""
+    lakhs = line(units=10, pack=1, price=MAX_PACK_PRICE, rate=0)
+    assert price_cart(Cart((lakhs,))).total_paise == MAX_LINE
+    assert price_cart(Cart((line(units=1_000_000, pack=1_000_000, price=100),))).total_paise == 100
+    assert price_cart(Cart((line(),) * MAX_LINES)).total_paise == MAX_LINES * 10_500
+    assert price_cart(Cart((line(discount_basis_points=10_000),))).payable_paise == 0
+    assert price_cart(Cart((line(rate=10_000),), bill_discount_paise=10_500)).payable_paise == 0
+
+
+def test_errors_say_what_is_wrong() -> None:
+    """The text reaches the counter through the API."""
+    with pytest.raises(PricingError, match="must be positive whole numbers"):
+        price_cart(Cart((line(units=0),)))
 
 
 def test_a_discount_may_bring_a_high_price_below_the_mrp() -> None:

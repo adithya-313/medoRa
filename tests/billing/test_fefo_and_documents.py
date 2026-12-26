@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from datetime import date
+from typing import Any
 
 import pytest
 from hypothesis import given
@@ -128,6 +130,8 @@ def test_gstin() -> None:
     """A published example is valid; every single changed character is noticed."""
     good = "27AAPFU0939F1ZV"
     assert is_valid_gstin(good)
+    # An I in a doubled place counts 2 x 18 = 36, which is "10" with 36 digits and therefore adds 1 + 0.
+    assert is_valid_gstin("27AIPFU0939F1ZE")
     for position in range(15):
         for other in "0Z7K":
             changed = good[:position] + other + good[position + 1 :]
@@ -165,31 +169,80 @@ ITEM = InvoiceItem("Syringe", "90183100", 10, "piece", 500, "B1", JUNE)
 
 
 def test_the_e_invoice_has_the_fields_of_the_form() -> None:
-    """Names, date format and sums of INV-01; the portal recalculates the same sums."""
+    """The complete file for one line, name by name: the portal refuses a single wrong name.
+
+    10 x 10.00 = 100.00; 10% off = 90.00; 5% IGST = 4.50; 94.50, paid as 95.
+    """
     line = CartLine(10, 1, 1_000, 1_200, 500, 1000)
     bill = price_cart(Cart((line,), price_includes_tax=False, is_inter_state=True))
     invoice = build_e_invoice("K1/2627/000001", TODAY, SELLER, BUYER, [ITEM], bill)
-    assert invoice["DocDtls"] == {"Typ": "INV", "No": "K1/2627/000001", "Dt": "27/12/2026"}
-    assert invoice["SellerDtls"]["Stcd"] == "32" and invoice["BuyerDtls"]["Pos"] == "29"
-    entry = invoice["ItemList"][0]
-    # 10 x 10.00 = 100.00; 10% off = 90.00; 5% IGST = 4.50; 94.50, paid as 95.
-    assert (entry["Qty"], entry["Unit"], entry["UnitPrice"], entry["TotAmt"]) == (10, "PCS", 10.0, 100.0)
-    assert (entry["Discount"], entry["AssAmt"], entry["IgstAmt"], entry["TotItemVal"]) == (
-        10.0,
-        90.0,
-        4.5,
-        94.5,
-    )
-    assert entry["BchDtls"] == {"Nm": "B1", "ExpDt": "30/06/2027"}
-    assert invoice["ValDtls"] == {
-        "AssVal": 90.0,
-        "CgstVal": 0.0,
-        "SgstVal": 0.0,
-        "IgstVal": 4.5,
-        "RndOffAmt": 0.5,
-        "TotInvVal": 95.0,
+    assert invoice == {
+        "Version": "1.1",
+        "TranDtls": {"TaxSch": "GST", "SupTyp": "B2B", "RegRev": "N", "IgstOnIntra": "N"},
+        "DocDtls": {"Typ": "INV", "No": "K1/2627/000001", "Dt": "27/12/2026"},
+        "SellerDtls": {
+            "Gstin": "32AAPFU0939F1Z4",
+            "LglNm": "Asha Medicals",
+            "Addr1": "MG Road 1",
+            "Loc": "Punalur",
+            "Pin": 691305,
+            "Stcd": "32",
+        },
+        "BuyerDtls": {
+            "Gstin": "29AAGCB7383J1Z4",
+            "LglNm": "Clinic Two",
+            "Addr1": "Church Street 5",
+            "Loc": "Bengaluru",
+            "Pin": 560001,
+            "Stcd": "29",
+            "Pos": "29",
+        },
+        "ItemList": [
+            {
+                "SlNo": "1",
+                "PrdDesc": "Syringe",
+                "IsServc": "N",
+                "HsnCd": "90183100",
+                "Qty": 10,
+                "Unit": "PCS",
+                "UnitPrice": 10.0,
+                "TotAmt": 100.0,
+                "Discount": 10.0,
+                "AssAmt": 90.0,
+                "GstRt": 5.0,
+                "IgstAmt": 4.5,
+                "CgstAmt": 0.0,
+                "SgstAmt": 0.0,
+                "TotItemVal": 94.5,
+                "BchDtls": {"Nm": "B1", "ExpDt": "30/06/2027"},
+            }
+        ],
+        "ValDtls": {
+            "AssVal": 90.0,
+            "CgstVal": 0.0,
+            "SgstVal": 0.0,
+            "IgstVal": 4.5,
+            "RndOffAmt": 0.5,
+            "TotInvVal": 95.0,
+        },
     }
     json.dumps(invoice)
+
+
+def test_long_names_unknown_units_and_goods_without_expiry() -> None:
+    """The portal's limits: 300 characters for a name, 20 for a batch; an unknown unit is counted in NOS."""
+    item = InvoiceItem("x" * 301, "901831", 3, "sachet", 1800, "b" * 21, None)
+    bill = price_cart(Cart((CartLine(3, 1, 11_800, 11_800, 1800),), is_inter_state=False))
+    invoice = build_e_invoice("K1/2627/000001", TODAY, SELLER, SELLER, [item], bill)
+    entry = invoice["ItemList"][0]
+    assert (len(entry["PrdDesc"]), entry["Unit"], entry["BchDtls"]) == (300, "NOS", {"Nm": "b" * 20})
+    # 3 x 118.00 = 354.00, of which 27.00 + 27.00 tax; 300.00 / 3 = 100.00 each.
+    assert (entry["UnitPrice"], entry["AssAmt"], entry["GstRt"]) == (100.0, 300.0, 18.0)
+    assert (
+        invoice["ValDtls"]["CgstVal"],
+        invoice["ValDtls"]["SgstVal"],
+        invoice["ValDtls"]["TotInvVal"],
+    ) == (27.0, 27.0, 354.0)
 
 
 def test_the_e_invoice_of_a_price_with_tax_inside() -> None:
@@ -203,21 +256,31 @@ def test_the_e_invoice_of_a_price_with_tax_inside() -> None:
 
 
 def test_wrong_details_are_refused_here_and_not_by_the_portal() -> None:
-    """Tax number, PIN code, short names, short tariff numbers, missing items."""
+    """Tax number, PIN code, short and long texts, short tariff numbers, missing items; the limits themselves are allowed."""
     bill = price_cart(Cart((CartLine(1, 1, 100, 100, 500),)))
 
-    def build(seller: Party = SELLER, items: list[InvoiceItem] | None = None) -> None:
-        build_e_invoice("K1/2627/000001", TODAY, seller, BUYER, [ITEM] if items is None else items, bill)
+    def build(items: list[InvoiceItem] | None = None, **seller: Any) -> None:
+        party = dataclasses.replace(SELLER, **seller)
+        build_e_invoice("K1/2627/000001", TODAY, party, BUYER, [ITEM] if items is None else items, bill)
 
-    build()
-    for seller in (
-        Party("32AAPFU0939F1ZZ", "Asha Medicals", "MG Road 1", "Punalur", 691305),
-        Party(SELLER.gstin, "Asha Medicals", "MG Road 1", "Punalur", 69130),
-        Party(SELLER.gstin, "A", "MG Road 1", "Punalur", 691305),
-    ):
-        with pytest.raises(DocumentError):
-            build(seller)
-    short = InvoiceItem("Syringe", "9018", 10, "piece", 500, "B1", None)
-    for items in ([], [short]):
-        with pytest.raises(DocumentError):
-            build(items=items)
+    allowed: list[dict[str, Any]] = [
+        {"pin_code": 100_000},
+        {"pin_code": 999_999},
+        {"legal_name": "abc"},
+        {"address": "a" * 100},
+    ]
+    for good in allowed:
+        build(**good)
+    refused: list[tuple[dict[str, Any], str]] = [
+        ({"gstin": "32AAPFU0939F1ZZ"}, "not a valid GSTIN"),
+        ({"pin_code": 99_999}, "six digits"),
+        ({"pin_code": 1_000_000}, "six digits"),
+        ({"legal_name": " ab "}, "the name of"),
+        ({"address": "a" * 101}, "the address of"),
+        ({"place": ""}, "the place of"),
+        ({"items": []}, "needs its item"),
+        ({"items": [dataclasses.replace(ITEM, hsn_code="90183")]}, "6 digits"),
+    ]
+    for bad, message in refused:
+        with pytest.raises(DocumentError, match=message):
+            build(**bad)
