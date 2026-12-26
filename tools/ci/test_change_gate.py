@@ -1,14 +1,15 @@
 """Test-change gate for CI.
 
 Inspects changes from git diff --name-status and identifies test or CI gate modifications
-that require explicit human review.
+that need extra checking. CI (.github/workflows/ci.yml) then also runs the mutation gate, which fails if the
+tests no longer notice enough deliberate bugs. "Review" in this file means that automatic check.
 """
 
 from __future__ import annotations
 
 import sys
 
-# Changing any of these files could switch a safety check off, so every kind of change needs a human.
+# Changing any of these files could switch a safety check off, so every kind of change needs the extra check.
 GUARDED_FILES = frozenset(
     {
         "pytest.ini",
@@ -71,7 +72,7 @@ def parse_name_status(text: str) -> list[tuple[str, str]]:
 
 
 def requires_review(status: str, path: str) -> bool:
-    """Decide whether one changed file needs a human to look at it.
+    """Decide whether one changed file needs the extra check.
 
     There are two kinds of protected file:
     - Guards: the CI workflows and the files in GUARDED_FILES. They decide which checks run and how strict
@@ -84,7 +85,7 @@ def requires_review(status: str, path: str) -> bool:
         path: The file's path from the repository root, written with forward slashes.
 
     Returns:
-        True if a human must review the change, False if it can pass on its own.
+        True if the extra check must run, False if the change can pass on its own.
     """
     if path in GUARDED_FILES:
         return True
@@ -96,7 +97,7 @@ def requires_review(status: str, path: str) -> bool:
 
 
 def decide(changes: list[tuple[str, str]]) -> list[str]:
-    """List every changed path in a pull request that needs human review.
+    """List every changed path in a pull request that needs the extra check.
 
     Each change is judged on its own by requires_review, so the order of the files never matters. A path is
     reported once even if it appears twice.
