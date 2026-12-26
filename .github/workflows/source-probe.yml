@@ -17,22 +17,24 @@ jobs:
     steps:
       - run: pip install -q pdfplumber
       - run: |
-          curl -sSL -m 60 -o page.html https://www.nrces.in/services/national-releases
-          grep -oiE 'href="[^"]*(flat|cdci|drugcodes|\.zip)[^"]*"' page.html | sort -u | head -20
-          grep -iE -A3 'Get Common Drug Codes' page.html | head -30
-      - run: |
+          curl -sSL -m 90 -o nlem.pdf https://qps.nhsrcindia.org/sites/default/files/2022-09/nlem2022.pdf
           curl -sSL -m 120 -o nppa.pdf https://dc.kerala.gov.in/wp-content/uploads/2026/06/NPPA-UPDATED-PRICE-LIST-AS-ON-27-05-2026.pdf
-          curl -sSL -m 60 -o nlem.pdf https://thehealthmaster.com/wp-content/uploads/2022/11/S.O.-5249E-dt-11-11-2022-National-List-of-Essential-Medicines-2022-EC-Act-1955.pdf
           python - <<'PY'
-          import pdfplumber
-          for name, pages in (("nppa.pdf", (0, 1, -1)), ("nlem.pdf", (60, 61, 62, -1))):
-              with pdfplumber.open(name) as pdf:
-                  print(name, "pages", len(pdf.pages))
-                  for number in pages:
-                      page = pdf.pages[number]
-                      tables = page.extract_tables()
-                      print(" page", number, "chars", len(page.chars), "tables", [len(t) for t in tables])
-                      for table in tables[:2]:
-                          for row in table[:7]:
-                              print("   ", row)
+          import collections, pdfplumber
+          with pdfplumber.open("nlem.pdf") as pdf:
+              print("nlem pages", len(pdf.pages))
+              for number in (4, 5, 9, 85):
+                  for table in pdf.pages[number].extract_tables()[:3]:
+                      print(" page", number, "table")
+                      for row in table[:6]:
+                          print("   ", row)
+          with pdfplumber.open("nppa.pdf") as pdf:
+              widths = collections.Counter()
+              for number, page in enumerate(pdf.pages[:80]):
+                  for table in page.extract_tables():
+                      widths[len(table[0])] += 1
+                      last = table[-1]
+                      if number > 32:
+                          print(number, len(table[0]), last)
+              print(widths)
           PY
