@@ -10,6 +10,7 @@ import abc
 import json
 import re
 import secrets
+import socket
 import subprocess
 import time
 from html import unescape
@@ -43,6 +44,18 @@ def docker(*arguments: str) -> str:
     if done.returncode != 0:
         raise RuntimeError(f"docker {arguments[0]} failed: {done.stderr[-800:]}")
     return done.stdout.strip()
+
+
+def find_free_port() -> int:
+    """Ask the operating system for a port that no other program uses.
+
+    A fixed number can already belong to another project on the same computer. Port 0 means "any free one". The port is
+    released again at once, so that Docker can take it.
+    """
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port: int = probe.getsockname()[1]
+    return port
 
 
 def remove_containers(*names: str) -> None:
@@ -94,10 +107,10 @@ class Provider(abc.ABC):
 
     name: str
     image: str
-    port: int
 
     def __init__(self) -> None:
         """Nothing is started yet."""
+        self.port = find_free_port()
         self.client_id = ""
         self.setup_calls = 0
         self.http = httpx.Client(timeout=30)
@@ -177,7 +190,7 @@ class Provider(abc.ABC):
 class Keycloak(Provider):
     """Keycloak: everything is described in one JSON file that is read at the start."""
 
-    name, image, port = "keycloak", "quay.io/keycloak/keycloak:26.8.4", 18080
+    name, image = "keycloak", "quay.io/keycloak/keycloak:26.8.4"
     realm_file = Path("bench/adr006/keycloak-realm.json")
 
     def start(self) -> None:
@@ -249,7 +262,7 @@ def submit_keycloak_form(
 class Zitadel(Provider):
     """Zitadel: prepared through its API. Its session API replaces the separate login website for the spike."""
 
-    name, image, port = "zitadel", "ghcr.io/zitadel/zitadel:v4.19.4", 18081
+    name, image = "zitadel", "ghcr.io/zitadel/zitadel:v4.19.4"
 
     volume = "medora-adr006-zitadel-keys"
 
@@ -358,7 +371,7 @@ class Zitadel(Provider):
 class Supabase(Provider):
     """Supabase Auth on its own. It has no login page; the app builds one from its API, as the spike does here."""
 
-    name, image, port = "supabase", "supabase/gotrue:v2.196.0", 18082
+    name, image = "supabase", "supabase/gotrue:v2.196.0"
     shared_secret = "only-for-the-spike-0123456789-0123456789"
 
     def start(self) -> None:
