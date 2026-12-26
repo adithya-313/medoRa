@@ -106,7 +106,6 @@ def check_proof(
             options={
                 "require": ["jti", "htm", "htu", "iat", "ath"],
                 "verify_iat": False,
-                "verify_exp": False,
             },
         )
     except jwt.PyJWTError as error:
