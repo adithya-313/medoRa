@@ -1,0 +1,7 @@
+# Checked by hand: these five "secrets" are names of legal documents, such as h1-original-2013, which stood after the word "key".
+# The files now say "name". Old commits are never rewritten, so exactly these five places are listed here.
+47d8b39382c3a7d8fba7bc95ad6717c21ccaa913:data/master/curated/documents.yaml:generic-api-key:29
+47d8b39382c3a7d8fba7bc95ad6717c21ccaa913:data/master/curated/documents.yaml:generic-api-key:37
+47d8b39382c3a7d8fba7bc95ad6717c21ccaa913:data/master/curated/documents.yaml:generic-api-key:45
+47d8b39382c3a7d8fba7bc95ad6717c21ccaa913:data/master/curated/documents.yaml:generic-api-key:53
+47d8b39382c3a7d8fba7bc95ad6717c21ccaa913:data/master/curated/documents.yaml:generic-api-key:61

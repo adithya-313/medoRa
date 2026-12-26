@@ -27,10 +27,10 @@ FILES = {
     "gst_rates": ("gst_rates.yaml", "rates"),
     "category_templates": ("category_templates.yaml", "templates"),
 }
-# Columns that have a shorter name in the YAML files. "key" means something else in each file, so it is listed per table.
+# Columns that have a shorter name in the YAML files.
 SHORT_NAMES = {
-    "documents": {"document_key": "key"},
-    "gst_rates": {"rate_key": "key", "hsn_code": "hsn"},
+    "documents": {"document_key": "name"},
+    "gst_rates": {"rate_key": "name", "hsn_code": "hsn"},
     "category_templates": {"rate_key": "gst", "is_discreet": "discreet"},
 }
 TEMPLATE_DOCUMENT = "medora-templates"
