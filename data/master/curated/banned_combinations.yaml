@@ -1,0 +1,106 @@
+# Fixed-dose combinations whose sale is forbidden (Section 26A of the Drugs and Cosmetics Act).
+#
+# printed_name is the text of the gazette. salts are the same ingredients under medoRa's names (salts.yaml). A product is
+# flagged if it contains exactly these ingredients, whatever their strength: a ban names the combination, not the brand.
+#
+# names_every_salt is false where the gazette is not exact ("Herbal"). Such a ban cannot be checked by a program, so
+# products that contain at least the named ingredients are marked "check by hand" instead of "banned".
+#
+# GAP: the older bans (156 in August 2024, 14 in June 2023, and those before) are not in this file yet.
+bans:
+  - notification: S.O. 3068(E)
+    printed_name: Acetyl Salicylic Acid + Ethoheptazine
+    salts: [Acetylsalicylic acid, Ethoheptazine]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3069(E)
+    printed_name: Aloe vera + Jojoba oil + Wheat germ oil + Tea tree oil
+    salts: [Aloe vera, Jojoba oil, Wheat germ oil, Tea tree oil]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3070(E)
+    printed_name: Amoxicillin + Serratiopeptidase + Lactobacillus Sporogenes
+    salts: [Amoxicillin, Serratiopeptidase, Lactobacillus sporogenes]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3071(E)
+    printed_name: Dicyclomine + Paracetamol + Clidinium Bromide + Chlordiazepoxide
+    salts: [Dicyclomine, Paracetamol, Clidinium bromide, Chlordiazepoxide]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3072(E)
+    printed_name: Amoxicillin + Serratiopeptidase
+    salts: [Amoxicillin, Serratiopeptidase]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3073(E)
+    printed_name: Aloe Extract + Allantoin + Alphatocopherol Acetate + D-Penthenol + Vitamin A
+    salts: [Aloe vera, Allantoin, Vitamin E, Panthenol, Vitamin A]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3074(E)
+    printed_name: Aloe Extract + Vitamin E + Dimethicone + Glycerine
+    salts: [Aloe vera, Vitamin E, Dimethicone, Glycerine]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3075(E)
+    printed_name: Aloe Vera + Jojoba Oil + Vitamin E
+    salts: [Aloe vera, Jojoba oil, Vitamin E]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3076(E)
+    printed_name: Aloe vera + Orange oil
+    salts: [Aloe vera, Orange oil]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3077(E)
+    printed_name: Aloe vera + Vitamin E + Herbal
+    salts: [Aloe vera, Vitamin E]
+    names_every_salt: false
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3078(E)
+    printed_name: Dicyclomine + Paracetamol + Clidinium Bromide
+    salts: [Dicyclomine, Paracetamol, Clidinium bromide]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3079(E)
+    printed_name: Paracetamol + Lignocaine
+    salts: [Paracetamol, Lignocaine]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3080(E)
+    printed_name: Gliclazide + Chromium Picolinate
+    salts: [Gliclazide, Chromium picolinate]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3081(E)
+    printed_name: Amoxicillin + Cloxacillin + Lactic acid bacillus + Serratiopeptidase
+    salts: [Amoxicillin, Cloxacillin, Lactobacillus sporogenes, Serratiopeptidase]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3082(E)
+    printed_name: Cefadroxyl + Probenecid
+    salts: [Cefadroxil, Probenecid]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15
+  - notification: S.O. 3083(E)
+    printed_name: Cefuroxime + Serratiopeptidase
+    salts: [Cefuroxime, Serratiopeptidase]
+    names_every_salt: true
+    document: fdc-ban-2026
+    starts_on: 2026-06-15

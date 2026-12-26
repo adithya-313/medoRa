@@ -1,0 +1,132 @@
+# Every document a fact was taken from. "is_official_copy: false" means that we read the text on another website, because the
+# official one could not be opened. Such facts should be compared with the official text before real use.
+documents:
+  - name: fdc-ban-2026
+    source_key: gazette
+    source_url: https://egazette.gov.in/WriteReadData/2026/273649.pdf
+    notification_or_edition: S.O. 3068(E) to S.O. 3083(E), 11 June 2026
+    published_on: 2026-06-15
+    effective_date: 2026-06-15
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: true
+  - name: h1-alcohol-2026
+    source_key: gazette
+    source_url: https://egazette.gov.in/WriteReadData/2026/274311.pdf
+    notification_or_edition: G.S.R. 607(E), Drugs (Tenth Amendment) Rules, 2026
+    published_on: 2026-07-09
+    # "after the 6 months of publication": published on 9 July 2026, so from 9 January 2027.
+    effective_date: 2027-01-09
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: true
+  - name: h1-original-2013
+    source_key: gazette
+    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    notification_or_edition: G.S.R. 588(E), 30 August 2013
+    published_on: 2013-08-30
+    effective_date: 2014-03-01
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: false
+  - name: h1-oxytocin-2018
+    source_key: gazette
+    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    notification_or_edition: G.S.R. 795(E), 21 August 2018
+    published_on: 2018-08-21
+    effective_date: 2018-08-21
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: false
+  - name: h1-tapentadol-2021
+    source_key: gazette
+    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    notification_or_edition: G.S.R. 258(E), 7 April 2021
+    published_on: 2021-04-07
+    effective_date: 2021-04-07
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: false
+  - name: h1-antivirals-2024
+    source_key: gazette
+    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    notification_or_edition: G.S.R. 95(E), 5 February 2024
+    published_on: 2024-02-05
+    effective_date: 2024-02-05
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: false
+  - name: h1-pregabalin-2026
+    source_key: gazette
+    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    notification_or_edition: G.S.R. 377(E), 13 May 2026
+    published_on: 2026-05-20
+    effective_date: 2026-11-16
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: false
+  - name: h2-categories-2027
+    source_key: gazette
+    source_url: https://aopl.tech/blog/schedule-h2-qr-code-2026-vaccines-antimicrobials-narcotics-and-cancer-drugs
+    notification_or_edition: G.S.R. 506(E), Drugs (Seventh Amendment) Rules, 2026
+    published_on: 2026-06-22
+    effective_date: 2027-07-01
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: false
+  - name: h2-code-2022
+    source_key: gazette
+    source_url: https://aopl.tech/blog/schedule-h2-qr-code-2026-vaccines-antimicrobials-narcotics-and-cancer-drugs
+    notification_or_edition: G.S.R. 823(E), 17 November 2022
+    published_on: 2022-11-17
+    effective_date: 2023-08-01
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: false
+  - name: h2-code-excipients-2025
+    source_key: gazette
+    source_url: https://aopl.tech/blog/schedule-h2-qr-code-2026-vaccines-antimicrobials-narcotics-and-cancer-drugs
+    notification_or_edition: G.S.R. 554(E), 18 August 2025
+    published_on: 2025-08-18
+    effective_date: 2026-03-01
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: false
+  - name: nlem-2022
+    source_key: nlem
+    source_url: https://qps.nhsrcindia.org/sites/default/files/2022-09/nlem2022.pdf
+    notification_or_edition: NLEM 2022
+    published_on: 2022-09-13
+    effective_date: 2022-09-13
+    retrieved_at: 2026-12-27T03:00:00+05:30
+    is_official_copy: true
+  - name: gst-rates-2025
+    source_key: gst
+    source_url: https://taxguru.in/goods-and-service-tax/govt-notifies-revised-gst-rates-wide-array-goods-wef-22nd-sep-2025.html
+    notification_or_edition: Notification 9/2025-Central Tax (Rate), 17 September 2025
+    published_on: 2025-09-17
+    effective_date: 2025-09-22
+    retrieved_at: 2026-12-27T03:30:00+05:30
+    is_official_copy: false
+  - name: gst-exempt-2025
+    source_key: gst
+    source_url: https://bcasonline.org/wp-content/uploads/2025/09/No.-10-2025-Central-Tax-Rate.pdf
+    notification_or_edition: Notification 10/2025-Central Tax (Rate), 17 September 2025
+    published_on: 2025-09-17
+    effective_date: 2025-09-22
+    retrieved_at: 2026-12-27T03:30:00+05:30
+    is_official_copy: true
+  - name: device-classes-2019
+    source_key: cdsco
+    source_url: https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadNewsFiles/classificationofmd.pdf
+    notification_or_edition: Classification of newly notified medical devices, 15 May 2019
+    published_on: 2019-05-15
+    effective_date: 2019-05-15
+    retrieved_at: 2026-12-27T03:30:00+05:30
+    is_official_copy: true
+  - name: device-classes-2017
+    source_key: cdsco
+    source_url: https://www.cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadPublic_NoticesFiles/notice29_6_2017_55.pdf
+    notification_or_edition: Draft list of medical devices with their risk class, 29 June 2017
+    published_on: 2017-06-29
+    effective_date: 2017-06-29
+    retrieved_at: 2026-12-27T03:30:00+05:30
+    is_official_copy: true
+  - name: medora-templates
+    source_key: medora
+    source_url: https://github.com/adithya-313/medoRa
+    notification_or_edition: Category templates, version 1
+    published_on: 2026-12-27
+    effective_date: 2026-12-27
+    retrieved_at: 2026-12-27T03:30:00+05:30
+    is_official_copy: true

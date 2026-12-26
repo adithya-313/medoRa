@@ -36,7 +36,7 @@ def test_up_down_up_gives_the_same_schema(empty_database_url: str) -> None:
 
 def test_every_single_step_can_be_undone(empty_database_url: str) -> None:
     """Going back one step always gives exactly the structure from before that step."""
-    revisions = ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009"]
+    revisions = ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010"]
     snapshots: list[list[str]] = []
     for revision in revisions:
         upgrade(empty_database_url, revision)
@@ -98,10 +98,18 @@ def test_money_is_whole_paise_and_times_have_a_time_zone(migrated_url: str) -> N
             "SELECT table_name || '.' || column_name, data_type FROM information_schema.columns "
             "WHERE table_schema = 'public'"
         ).fetchall()
-    money = sorted((name, kind) for name, kind in columns if re.search("price|mrp|paise|cost|amount", name))
+    # Only the column's own name counts: a table called price_ceilings also has columns that are not money.
+    money = sorted(
+        (name, kind)
+        for name, kind in columns
+        if re.search("price|mrp|paise|cost|amount", name.partition(".")[2])
+    )
     assert money == [
         ("batches.mrp_paise", "bigint"),
         ("batches.purchase_price_paise", "bigint"),
+        ("jan_aushadhi_products.mrp_paise", "bigint"),
+        ("price_ceilings.price_paise", "bigint"),
+        ("price_ceilings.price_unit", "text"),  # what the price is for, such as "1 Tablet"
         ("product_compositions.per_amount", "numeric"),  # an amount of liquid, not of money
     ]
     assert [name for name, kind in columns if kind in ("timestamp without time zone", "money", "real")] == []

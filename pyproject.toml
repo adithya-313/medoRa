@@ -14,12 +14,14 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    { include-group = "master" },
     "hypothesis>=6.178.0",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "ruff>=0.17.4",
     "testcontainers>=4.15.0",
+    "pandas-stubs",
     "types-pyyaml>=6.0.12.20261103",
 ]
 adr002 = [
@@ -33,6 +35,15 @@ adr003 = [
     { include-group = "mutation" },
     "cosmic-ray",
     "pytest-gremlins",
+]
+# Building the master data (data/master). The API itself does not need these packages.
+master = [
+    "dvc>=3.68.0",
+    "pandera[pandas]>=0.37.1",
+    "pdfplumber>=0.11.11",
+]
+adr007 = [
+    "camelot-py>=2.3.0",
 ]
 
 # Alembic creates and changes every database table (see cloud/database/README.md).
@@ -68,7 +79,7 @@ warn_return_any = true
 strict_equality = true
 
 [[tool.mypy.overrides]]
-module = ["UnleashClient.*", "growthbook.*"]
+module = ["UnleashClient.*", "growthbook.*", "camelot.*", "sentence_transformers.*"]
 ignore_missing_imports = true
 
 # ADR-003: mutmut copies the project into mutants/ and runs pytest there. It does not copy pytest.ini by

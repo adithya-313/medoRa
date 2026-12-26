@@ -330,6 +330,7 @@ def test_all_runs_every_phase_and_fails_if_one_fails(
     monkeypatch.setattr(showcase_main, "run_phase1", lambda repo_root: report_for(1, True))
     monkeypatch.setattr(showcase_main, "run_phase2", lambda repo_root: report_for(2, True))
     monkeypatch.setattr(showcase_main, "run_phase3", lambda repo_root: report_for(3, True))
+    monkeypatch.setattr(showcase_main, "run_phase4", lambda repo_root: report_for(4, True))
     assert showcase_main.main(["run", "--phase", "1"]) == 0
     assert not Path("showcase/out/phase-0.html").exists()
     assert showcase_main.main(["run", "--all"]) == 1
@@ -338,3 +339,4 @@ def test_all_runs_every_phase_and_fails_if_one_fails(
     assert "PHASE 1: PASS" in Path("showcase/out/phase-1.html").read_text(encoding="utf-8")
     assert "PHASE 2: PASS" in Path("showcase/out/phase-2.html").read_text(encoding="utf-8")
     assert "PHASE 3: PASS" in Path("showcase/out/phase-3.html").read_text(encoding="utf-8")
+    assert "PHASE 4: PASS" in Path("showcase/out/phase-4.html").read_text(encoding="utf-8")

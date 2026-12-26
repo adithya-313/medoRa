@@ -25,6 +25,8 @@ from data.synthetic.generator import INDIA_OFFSET, NAMESPACE, Dataset, Synthetic
 
 MANUFACTURER_LICENCE = "KL-DEMO-MFG-001"
 SUPPLIER_LICENCE = "KL-DEMO-WHL-001"
+# The document of all made-up products and salts. It says honestly that they are made up.
+DOCUMENT = "synthetic-data"
 ROUTINE_MOVEMENTS = ("received", "sold")
 AUDIT_ENTRIES_PER_TRANSACTION = 500
 
@@ -42,8 +44,50 @@ def copy_rows(connection: Connection, table: str, columns: str, rows: Iterable[t
                 copy.write_row(row)
 
 
+def load_document(connection: Connection) -> None:
+    """Add the licence entry and the document for the made-up catalogue."""
+    page = "https://github.com/adithya-313/medoRa"
+    copy_rows(
+        connection,
+        "catalogue_sources",
+        "source_key, title, publisher, terms, terms_url, may_load, may_redistribute, legal_review",
+        [
+            (
+                "synthetic",
+                "Made-up demo data",
+                "medoRa",
+                "Not real, for tests only",
+                page,
+                True,
+                True,
+                "not_needed",
+            )
+        ],
+    )
+    first_day = "2026-01-01"
+    copy_rows(
+        connection,
+        "source_documents",
+        "document_key, source_key, source_url, notification_or_edition, published_on, effective_date, retrieved_at, "
+        "is_official_copy",
+        [
+            (
+                DOCUMENT,
+                "synthetic",
+                page,
+                "data/synthetic",
+                first_day,
+                first_day,
+                f"{first_day}T00:00:00Z",
+                True,
+            )
+        ],
+    )
+
+
 def load_reference_lists(connection: Connection) -> None:
     """Fill categories, the manufacturer and the salts."""
+    load_document(connection)
     top_names = sorted({product.category[0] for product in PRODUCTS})
     copy_rows(
         connection,
@@ -68,7 +112,12 @@ def load_reference_lists(connection: Connection) -> None:
         [(demo_id("manufacturer"), "Malabar Demo Works", MANUFACTURER_LICENCE)],
     )
     salt_names = sorted({salt.name for product in PRODUCTS for salt in product.salts})
-    copy_rows(connection, "salts", "salt_id, name", [(demo_id(f"salt {name}"), name) for name in salt_names])
+    copy_rows(
+        connection,
+        "salts",
+        "salt_id, name, document_key",
+        [(demo_id(f"salt {name}"), name, DOCUMENT) for name in salt_names],
+    )
 
 
 def product_row(number: int, product: DemoProduct) -> tuple[object, ...]:
@@ -88,6 +137,7 @@ def product_row(number: int, product: DemoProduct) -> tuple[object, ...]:
         product.units_per_pack,
         product.minimum_age_years,
         product.is_discreet,
+        DOCUMENT,
     )
 
 
@@ -97,7 +147,7 @@ def load_products(connection: Connection) -> None:
         connection,
         "products",
         "product_id, name, product_type, category_id, manufacturer_id, gtin, hsn_code, gst_rate_basis_points, "
-        "regulatory_class, storage_class, base_unit, units_per_pack, minimum_age_years, is_discreet",
+        "regulatory_class, storage_class, base_unit, units_per_pack, minimum_age_years, is_discreet, document_key",
         [product_row(number, product) for number, product in enumerate(PRODUCTS)],
     )
     compositions: list[tuple[object, ...]] = []
