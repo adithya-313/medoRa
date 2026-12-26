@@ -82,7 +82,7 @@ def check_second_factor(provider: Provider) -> tuple[bool, str]:
     seen: list[dict[str, Any]] = []
     for second_factor in (False, True):
         claims = verified_claims(provider, provider.login(second_factor=second_factor)["access_token"])
-        methods = {name: claims[name] for name in ("amr", "acr", "aal") if name in claims}
+        methods: dict[str, Any] = {name: claims[name] for name in ("amr", "acr", "aal") if name in claims}
         # Supabase notes the time next to each method. Times always differ, so they would prove nothing.
         if isinstance(methods.get("amr"), list):
             methods["amr"] = sorted(

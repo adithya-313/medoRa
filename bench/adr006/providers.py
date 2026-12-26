@@ -172,18 +172,17 @@ class Keycloak(Provider):
     realm_file = Path("bench/adr006/keycloak-realm.json")
 
     def start(self) -> None:
-        """Start in production mode with PostgreSQL; the realm file is copied in and imported."""
+        """Start in production mode with PostgreSQL; the realm file is made visible inside and imported."""
         run_sql("CREATE DATABASE keycloak")
         remove_containers(self.container)
         docker(
-            "create", "--name", self.container, "--network", NETWORK, "-p", f"{self.port}:8080",
+            "run", "-d", "--name", self.container, "--network", NETWORK, "-p", f"{self.port}:8080",
             "-e", "KC_BOOTSTRAP_ADMIN_USERNAME=admin", "-e", f"KC_BOOTSTRAP_ADMIN_PASSWORD={PASSWORD}",
             "-e", "KC_DB=postgres", "-e", f"KC_DB_URL=jdbc:postgresql://{DATABASE_CONTAINER}/keycloak",
             "-e", "KC_DB_USERNAME=postgres", "-e", "KC_DB_PASSWORD=postgres",
+            "-v", f"{self.realm_file.resolve()}:/opt/keycloak/data/import/medora-realm.json:ro",
             self.image, "start", "--http-enabled=true", f"--hostname={self.base}", "--import-realm",
         )  # fmt: skip
-        docker("cp", str(self.realm_file), f"{self.container}:/opt/keycloak/data/import/medora-realm.json")
-        docker("start", self.container)
         self.wait_until_ready("/realms/medora/.well-known/openid-configuration")
 
     def prepare(self) -> None:
@@ -273,6 +272,8 @@ class Zitadel(Provider):
             "start-from-init", "--masterkey", "MasterkeyNeedsToHave32Characters",
         )  # fmt: skip
         self.wait_until_ready("/debug/ready")
+        # "ready" comes a moment before the management API answers. This address needs that API, too.
+        self.wait_until_ready("/management/v1/healthz")
 
     def prepare(self) -> None:
         """Create a project, the app and both people."""
@@ -350,7 +351,8 @@ class Supabase(Provider):
         run_sql("ALTER ROLE supabase_auth_admin SET search_path = auth")
         for role in ("anon", "authenticated", "service_role"):
             run_sql(f"CREATE ROLE {role}")
-        signing_key = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(ec.generate_private_key(ec.SECP256R1())))
+        self.signing_key = ec.generate_private_key(ec.SECP256R1())
+        signing_key = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(self.signing_key))
         signing_key |= {"kid": "spike", "alg": "ES256", "use": "sig", "key_ops": ["sign", "verify"]}
         settings = {
             "GOTRUE_API_HOST": "0.0.0.0",
@@ -393,7 +395,8 @@ class Supabase(Provider):
     def prepare(self) -> None:
         """Create both people and the app with an administrator token."""
         claims = {"role": "service_role", "aud": "authenticated", "exp": int(time.time()) + 3600}
-        admin = {"Authorization": f"Bearer {jwt.encode(claims, self.shared_secret, algorithm='HS256')}"}
+        token = jwt.encode(claims, self.signing_key, algorithm="ES256", headers={"kid": "spike"})
+        admin = {"Authorization": f"Bearer {token}"}
         for username in ("plain", "strong"):
             person = {"email": f"{username}@example.com", "password": PASSWORD, "email_confirm": True}
             self.call("POST", "/admin/users", headers=admin, json=person)
