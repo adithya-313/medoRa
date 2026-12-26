@@ -275,16 +275,40 @@ class ProductMatcher:
         nearest = heapq.nsmallest(
             CANDIDATES, self.similarity(wanted), key=lambda scored: (-scored[0], scored[1])
         )
-        candidates: list[Candidate] = []
+        ranked: list[tuple[float, int]] = []
         for similarity, position in nearest:
-            product, name = self.products[position]
             points = agreement(wanted, self.parsed[position]) if self.checks_details else 0.0
-            candidates.append(Candidate(product, name, similarity + points))
-        candidates.sort(key=lambda candidate: -candidate.score)
-        return MatchResult(tuple(candidates[:limit]), self.is_sure(wanted, candidates))
+            ranked.append((similarity + points, position))
+        ranked.sort(key=lambda scored: -scored[0])
+        candidates = tuple(
+            Candidate(self.products[position][0], self.products[position][1], score)
+            for score, position in ranked[:limit]
+        )
+        return MatchResult(candidates, self.is_sure(wanted, ranked))
 
-    def is_sure(self, wanted: ParsedName, candidates: Sequence[Candidate]) -> bool:
-        """Decide whether the first candidate may be used without asking a person."""
-        if not candidates or candidates[0].score < SURE_SCORE:
+    def is_sure(self, wanted: ParsedName, ranked: Sequence[tuple[float, int]]) -> bool:
+        """Decide whether the first candidate may be used without asking a person.
+
+        Five reasons to ask: nothing is similar enough; the second is nearly as good; the dosage form contradicts ("dettol
+        liquid" and a soap); the text names a strength that the best product does not have ("pan 80"); or it names none
+        although this brand exists in several ("glycomet").
+
+        Args:
+            wanted: The text, taken apart.
+            ranked: (score, position in the catalogue), best first.
+        """
+        if not ranked or ranked[0][0] < SURE_SCORE:
             return False
-        return len(candidates) == 1 or candidates[0].score - candidates[1].score >= SURE_LEAD
+        if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < SURE_LEAD:
+            return False
+        best = self.parsed[ranked[0][1]]
+        if wanted.form and best.form and wanted.form != best.form:
+            return False
+        if wanted.strengths:
+            return all(
+                any(amount.means_the_same(known) for known in best.strengths) for amount in wanted.strengths
+            )
+        same_brand = [
+            self.parsed[position] for _, position in ranked if self.parsed[position].words == best.words
+        ]
+        return all(other.strengths == best.strengths for other in same_brand)

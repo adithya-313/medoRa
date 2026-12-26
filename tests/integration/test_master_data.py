@@ -49,13 +49,14 @@ def test_every_loaded_row_leads_to_a_document_and_a_licence(admin: Connection) -
     tables_with_facts = admin.execute(
         "SELECT table_name FROM information_schema.columns WHERE column_name = 'document_key' AND table_schema = 'public'"
     ).fetchall()
-    assert len(tables_with_facts) == 13
+    assert len(tables_with_facts) == 12
     for (table,) in tables_with_facts:
         # A pharmacy's own products are the only rows that may lack a document; here none exist.
         orphans = fetch_value(
             admin,
-            f"SELECT count(*) FROM {table} fact LEFT JOIN source_documents USING (document_key) "
-            "LEFT JOIN catalogue_sources source USING (source_key) WHERE source.terms IS NULL",
+            f"SELECT count(*) FROM {table} fact "
+            "LEFT JOIN source_documents document ON document.document_key = fact.document_key "
+            "LEFT JOIN catalogue_sources source ON source.source_key = document.source_key WHERE source.terms IS NULL",
         )
         assert orphans == 0, table
     assert fetch_value(admin, "SELECT count(*) FROM salts") > 50

@@ -98,7 +98,12 @@ def test_money_is_whole_paise_and_times_have_a_time_zone(migrated_url: str) -> N
             "SELECT table_name || '.' || column_name, data_type FROM information_schema.columns "
             "WHERE table_schema = 'public'"
         ).fetchall()
-    money = sorted((name, kind) for name, kind in columns if re.search("price|mrp|paise|cost|amount", name))
+    # Only the column's own name counts: a table called price_ceilings also has columns that are not money.
+    money = sorted(
+        (name, kind)
+        for name, kind in columns
+        if re.search("price|mrp|paise|cost|amount", name.partition(".")[2])
+    )
     assert money == [
         ("batches.mrp_paise", "bigint"),
         ("batches.purchase_price_paise", "bigint"),

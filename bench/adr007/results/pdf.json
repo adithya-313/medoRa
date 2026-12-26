@@ -1,0 +1,12 @@
+{
+  "pdfplumber": {
+    "checked": 100,
+    "right_rows": 100,
+    "right_prices": 100
+  },
+  "camelot": {
+    "checked": 100,
+    "right_rows": 98,
+    "right_prices": 100
+  }
+}

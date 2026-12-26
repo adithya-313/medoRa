@@ -187,7 +187,12 @@ def main() -> None:
         result = measure(make_similarity, options.machine)
         print(name, result)
         if options.write:
-            update_json(RESULTS_PATH, [name], result)
+            # The decision was made on the results already in the file. A new run with today's matcher, which has one more
+            # safety rule, gets its own name; from the laptop only the search time is added to the old ones.
+            if options.machine is None:
+                update_json(RESULTS_PATH, [f"{name}_final"], result)
+            else:
+                update_json(RESULTS_PATH, [name, "p95_ms"], result["p95_ms"])
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import csv
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 
 from data.master.curated import spelling_key
@@ -48,16 +48,18 @@ def one_line(text: str) -> str:
     return " ".join(text.split())
 
 
-def read_pdf_tables(path: Path) -> list[list[list[str | None]]]:
-    """Get all tables of a PDF file in reading order (ADR-007, part 2 decided for this library)."""
+def read_pdf_tables(path: Path) -> Iterator[list[list[str | None]]]:
+    """Get the tables of a PDF file one after the other (ADR-007, part 2 decided for this library).
+
+    yield hands out one table at a time and waits. When the reader has enough, the rest of the file is never opened: the
+    first list of the price file ends on page 38 of 1,003.
+    """
     import pdfplumber  # slow to import, and only needed for this step
 
-    tables: list[list[list[str | None]]] = []
     with pdfplumber.open(path) as pdf:
         for page in pdf.pages:
-            tables += page.extract_tables()
-            page.close()  # gives the memory back; the price list has 1,003 pages
-    return tables
+            yield from page.extract_tables()
+            page.close()  # gives the memory of this page back
 
 
 def paise(text: str) -> int:

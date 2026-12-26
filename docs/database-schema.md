@@ -61,6 +61,28 @@ History of every important action. Entries are linked, so tampering is noticed
 | previous_hash | bytea | yes | Fingerprint of the entry before this one |
 | entry_hash | bytea | yes | Fingerprint of this entry, which includes previous_hash |
 
+## banned_combination_salts
+
+The salts of a forbidden combination
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| notification | text | yes |  |
+| salt_id | uuid | yes |  |
+
+## banned_combinations
+
+Fixed-dose combinations that may not be sold (Section 26A)
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| notification | text | yes | Number of the notification |
+| printed_name | text | yes | The combination as printed in the gazette |
+| names_every_salt | boolean | yes | False: the text is not exact, so a person has to check |
+| starts_on | date | yes | First day of the ban |
+| ends_on | date |  | First day without the ban; empty: still banned |
+| document_key | text | yes | The document that says so |
+
 ## batches
 
 One delivery batch of one product. Expiry, price and origin belong to the batch
@@ -82,6 +104,31 @@ One delivery batch of one product. Expiry, price and origin belong to the batch
 | mrp_paise | bigint | yes | Maximum retail price of one pack, in paise |
 | created_at | timestamp with time zone | yes |  |
 
+## catalogue_snapshots
+
+Which snapshot of the master data was loaded when; the newest one is in force
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| snapshot_sha256 | text | yes | Fingerprint of all files of the snapshot |
+| loaded_at | timestamp with time zone | yes |  |
+| row_counts | jsonb | yes | Rows per table |
+
+## catalogue_sources
+
+Licence register: one row per source of facts, with its terms
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| source_key | text | yes | Short name, such as nppa |
+| title | text | yes |  |
+| publisher | text | yes |  |
+| terms | text | yes | What the publisher allows, in our words |
+| terms_url | text | yes | Where the terms can be read |
+| may_load | boolean | yes | May medoRa store data from it |
+| may_redistribute | boolean | yes | May medoRa hand the full list on |
+| legal_review | text | yes | not_needed, pending or done |
+
 ## categories
 
 Category tree, for example Medicines > Fever and pain
@@ -91,6 +138,20 @@ Category tree, for example Medicines > Fever and pain
 | category_id | uuid | yes | One node of the category tree |
 | parent_id | uuid |  | The category above this one; empty for a top category |
 | name | text | yes |  |
+
+## category_templates
+
+What a new product inherits from its category
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| category_id | uuid | yes |  |
+| product_type | text | yes |  |
+| rate_key | text | yes |  |
+| licence_kind | text | yes | drug, ayush, food, cosmetic, medical_device or none |
+| device_class | text |  | Risk class A (low) to D (high); empty: not known or no device |
+| is_discreet | boolean | yes | Neutral name on customer screens |
+| document_key | text | yes | The document that says so |
 
 ## current_stock
 
@@ -133,6 +194,27 @@ Which pharmacist was responsible in which shop, and when
 | started_at | timestamp with time zone | yes | On duty from |
 | ended_at | timestamp with time zone |  | Off duty; empty: still on duty, at most 14 hours |
 
+## essential_medicine_salts
+
+The salts of an essential medicine
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| nlem_code | text | yes |  |
+| salt_id | uuid | yes |  |
+
+## essential_medicines
+
+National List of Essential Medicines
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| nlem_code | text | yes | Number in the national list, such as 6.2.1.1 |
+| name | text | yes |  |
+| care_levels | text | yes | P primary, S secondary, T tertiary |
+| dosage_forms | text | yes | Forms and strengths as printed |
+| document_key | text | yes | The document that says so |
+
 ## experiments
 
 Experiments that compare variants between shops
@@ -170,6 +252,19 @@ On/off switches for features, for everyone or for one shop
 | created_at | timestamp with time zone | yes |  |
 | updated_at | timestamp with time zone | yes |  |
 
+## gst_rates
+
+GST rates of the goods a medical store sells
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| rate_key | text | yes | Short name, such as medicines |
+| hsn_code | text | yes | Beginning of the tariff number |
+| rate_basis_points | integer | yes | 500 means 5% |
+| entry | text | yes | Schedule and serial number in the notification |
+| covers | text | yes | What it is for |
+| document_key | text | yes | The document that says so |
+
 ## invitations
 
 Open and used invitations. Accepting one is the only way to get a job in a pharmacy
@@ -186,6 +281,19 @@ Open and used invitations. Accepting one is the only way to get a job in a pharm
 | created_at | timestamp with time zone | yes | When it was made |
 | expires_at | timestamp with time zone | yes | Useless from then on |
 | accepted_at | timestamp with time zone |  | When it was used; it works only once |
+
+## jan_aushadhi_products
+
+Cheaper government-shop medicines, for comparison
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| drug_code | text | yes | Number in the Jan Aushadhi list |
+| generic_name | text | yes |  |
+| unit_size | text | yes |  |
+| mrp_paise | bigint | yes | Printed price of the pack |
+| group_name | text |  | Therapeutic group |
+| document_key | text | yes | The document that says so |
 
 ## manufacturers
 
@@ -211,6 +319,16 @@ Who works where, in which role. Ended jobs stay as history
 | shop_id | uuid |  | The only shop this person may see; empty: all shops |
 | started_at | timestamp with time zone | yes | First day |
 | ended_at | timestamp with time zone |  | Access ended; empty: still active |
+
+## pack_code_fields
+
+What the QR code or barcode on a Schedule H2 pack must contain
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| position | smallint | yes | Order in the rule |
+| field_name | text | yes | What must be stored in the code |
+| document_key | text | yes | The document that says so |
 
 ## people
 
@@ -254,6 +372,31 @@ medoRa's own staff and government viewers. Changed only by an administrator, not
 | scope | text | yes | Always platform |
 | started_at | timestamp with time zone | yes | First day |
 | ended_at | timestamp with time zone |  | Access ended; empty: still active |
+
+## price_ceiling_salts
+
+Salts and strengths of a price ceiling
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| ceiling_key | text | yes |  |
+| salt_id | uuid | yes |  |
+| strength | numeric(12,4) | yes |  |
+| strength_unit | text | yes |  |
+
+## price_ceilings
+
+Government price ceilings (NPPA)
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| ceiling_key | text | yes | Row number in the official list |
+| medicine | text | yes | Name as printed |
+| strength_text | text | yes | Form and strength as printed |
+| price_unit | text | yes | What the price is for, such as 1 Tablet |
+| price_paise | bigint | yes | Highest price per unit without GST |
+| dosage_form | text |  | Only filled if form, salts and strengths could be read safely |
+| document_key | text | yes | The document that says so |
 
 ## product_compositions
 
@@ -303,6 +446,9 @@ Everything a store can sell, with its tax, legal and storage rules
 | is_discreet | boolean | yes | True: show a neutral name on customer screens, messages and parcels |
 | is_active | boolean | yes |  |
 | created_at | timestamp with time zone | yes |  |
+| document_key | text |  | Where the product's facts come from |
+| dosage_form | text |  | tablet, capsule, ...; empty: not known or no medicine |
+| alcohol_percent | numeric(4,1) |  | Alcohol by volume in oral liquids; empty: not known |
 
 ## role_permissions
 
@@ -327,6 +473,25 @@ Rows of the permission matrix
 | needs_second_factor | boolean | yes | True: a password alone is not enough |
 | description | text | yes |  |
 
+## salt_classes
+
+Groups of salts that a law treats alike, such as antimicrobials
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| salt_id | uuid | yes |  |
+| drug_class | text | yes |  |
+| document_key | text | yes | The document that says so |
+
+## salt_spellings
+
+Other spellings of a salt. One spelling belongs to exactly one salt
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| spelling | text | yes | Small letters, single spaces, no punctuation |
+| salt_id | uuid | yes |  |
+
 ## salts
 
 Active ingredients (called salts in Indian pharmacies), for example Paracetamol
@@ -335,6 +500,24 @@ Active ingredients (called salts in Indian pharmacies), for example Paracetamol
 | --- | --- | --- | --- |
 | salt_id | uuid | yes | One active ingredient |
 | name | text | yes |  |
+| document_key | text | yes | The document in which this salt is named |
+
+## schedule_rules
+
+Which medicines fall under a legal schedule, and from which day
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| rule_key | text | yes | Made from flag, subject and start |
+| flag | text | yes | schedule_h1, or qr_code for packs that must carry a code (Schedule H2) |
+| salt_id | uuid |  |  |
+| drug_class | text |  |  |
+| more_than_alcohol_percent | numeric(4,1) |  | Alcohol content by volume |
+| more_than_pack_ml | integer |  | Pack size of the oral liquid |
+| not_for_topical | boolean | yes | True: creams and gels are exempt |
+| starts_on | date | yes | First day of the rule |
+| ends_on | date |  | First day without the rule; empty: still in force |
+| document_key | text | yes | The document that says so |
 
 ## shops
 
@@ -348,6 +531,23 @@ Stores of a tenant. Stock is counted per shop
 | drug_licence_number | text |  | Retail drug licence of this store |
 | gstin | character varying(15) |  | GST registration number, 15 characters |
 | created_at | timestamp with time zone | yes |  |
+
+## source_documents
+
+Every document a fact was taken from
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| document_key | text | yes | Short name, such as nlem-2022 |
+| source_key | text | yes |  |
+| may_load | boolean | yes | Always true |
+| source_url | text | yes | Where we read it |
+| notification_or_edition | text | yes | Notification number or edition |
+| published_on | date | yes | Day of publication |
+| effective_date | date | yes | First day on which it applies |
+| retrieved_at | timestamp with time zone | yes | When we read it |
+| is_official_copy | boolean | yes | False: read on another website, still to be compared with the official text |
+| content_sha256 | text |  | Fingerprint of the downloaded file; empty if read by hand |
 
 ## stock_movements
 

@@ -17,9 +17,10 @@ from showcase.phase0 import Report, exit_code_for, run_phase0
 from showcase.phase1 import run_phase1
 from showcase.phase2 import run_phase2
 from showcase.phase3 import run_phase3
+from showcase.phase4 import run_phase4
 from showcase.render import render_report
 
-SUPPORTED_PHASES = [0, 1, 2, 3]
+SUPPORTED_PHASES = [0, 1, 2, 3, 4]
 OUTPUT_FOLDER = Path("showcase/out")
 
 
@@ -33,6 +34,8 @@ def runner_for(phase: int) -> Callable[[Path], Report]:
         return run_phase2
     if phase == 3:
         return run_phase3
+    if phase == 4:
+        return run_phase4
     raise ValueError(f"phase {phase} has no showcase")
 
 
