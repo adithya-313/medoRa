@@ -1,0 +1,40 @@
+# GST rates of what a medical store sells, in force since 22 September 2025.
+#
+# rate_basis_points: total GST in hundredths of a percent. 500 = 5% (half goes to the centre, half to the state).
+# hsn: the beginning of the tariff number. The longest entry that fits a product's number wins, but one number can have two
+# rates (3304: talcum powder 5%, sunscreen 18%). Therefore a product's rate is chosen through its category
+# (category_templates.yaml), never from the number alone.
+# entry: schedule and serial number in the notification, so that everybody can look it up.
+rates:
+  - {key: medicines, hsn: "3004", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 226 and 234", covers: "Drugs and medicines in retail packs, also Ayurvedic, Unani, Siddha and homoeopathic ones"}
+  - {key: listed-medicines, hsn: "3004", rate_basis_points: 0, document: gst-exempt-2025, entry: "113 and Annexure I", covers: "The life-saving medicines listed in Annexure I"}
+  - {key: vaccines, hsn: "3002", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 231", covers: "Vaccines, antisera and similar products"}
+  - {key: oral-rehydration-salts, hsn: "3004", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 225", covers: "Insulin and oral rehydration salts"}
+  - {key: dressings, hsn: "3005", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 235", covers: "Wadding, gauze, bandages, plasters"}
+  - {key: contraceptives, hsn: "3006", rate_basis_points: 0, document: gst-exempt-2025, entry: "115", covers: "All types of contraceptives"}
+  - {key: condoms, hsn: "4014", rate_basis_points: 0, document: gst-exempt-2025, entry: "120", covers: "Condoms and contraceptives"}
+  - {key: rubber-articles, hsn: "4014", rate_basis_points: 1800, document: gst-rates-2025, entry: "Schedule II, 4014", covers: "Hot water bottles, ice bags and similar rubber articles"}
+  - {key: feeding-bottle-nipples, hsn: "4014", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 274", covers: "Nipples of feeding bottles"}
+  - {key: feeding-bottles, hsn: "3926", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 265", covers: "Feeding bottles"}
+  - {key: medical-gloves, hsn: "4015", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 275", covers: "Surgical and examination gloves"}
+  - {key: test-kits, hsn: "3822", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 263", covers: "Diagnostic kits and reagents"}
+  - {key: food-supplements, hsn: "2106", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 144 and 145", covers: "Diabetic foods and other food preparations"}
+  - {key: baby-food, hsn: "1901", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 118", covers: "Food preparations of flour, malt extract or milk"}
+  - {key: talcum-powder, hsn: "3304", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 244", covers: "Talcum powder and face powder"}
+  - {key: skin-care, hsn: "3304", rate_basis_points: 1800, document: gst-rates-2025, entry: "Schedule II, 61", covers: "Skin care other than medicines, make-up, sunscreen"}
+  - {key: hair-oil-shampoo, hsn: "3305", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 245", covers: "Hair oil and shampoo"}
+  - {key: toothpaste, hsn: "3306", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 246 to 248", covers: "Toothpaste, tooth powder, dental floss"}
+  - {key: shaving, hsn: "3307", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 249", covers: "Shaving cream, shaving lotion, aftershave"}
+  - {key: deodorants, hsn: "3307", rate_basis_points: 1800, document: gst-rates-2025, entry: "Schedule II, 3307", covers: "Deodorants, bath preparations, hair removers"}
+  - {key: soap, hsn: "3401", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 251", covers: "Toilet soap"}
+  - {key: disinfectants, hsn: "3808", rate_basis_points: 1800, document: gst-rates-2025, entry: "Schedule II, 95", covers: "Disinfectants, insect repellents and similar products"}
+  - {key: nicotine-replacement, hsn: "2404", rate_basis_points: 1800, document: gst-rates-2025, entry: "Schedule II, 2404 91 00", covers: "Nicotine products that help to stop smoking"}
+  - {key: toothbrushes, hsn: "9603", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 504", covers: "Toothbrushes"}
+  - {key: sanitary-pads, hsn: "9619", rate_basis_points: 0, document: gst-exempt-2025, entry: "165", covers: "Sanitary towels, napkins and tampons"}
+  - {key: diapers, hsn: "9619", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 507", covers: "Diapers for babies and adults"}
+  - {key: medical-instruments, hsn: "9018", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 483", covers: "Medical instruments, such as blood pressure monitors and syringes"}
+  - {key: breathing-devices, hsn: "9019", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 484", covers: "Massage and breathing apparatus, such as nebulisers"}
+  - {key: orthopaedic, hsn: "9021", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 9021", covers: "Crutches, surgical belts and other orthopaedic appliances"}
+  - {key: hearing-aids, hsn: "9021", rate_basis_points: 0, document: gst-exempt-2025, entry: "160", covers: "Hearing aids"}
+  - {key: thermometers, hsn: "9025", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, 9025", covers: "Thermometers for medical use"}
+  - {key: glucose-meters, hsn: "9027", rate_basis_points: 500, document: gst-rates-2025, entry: "Schedule I, glucometer and test strips", covers: "Blood glucose meters and test strips"}

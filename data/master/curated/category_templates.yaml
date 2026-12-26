@@ -1,0 +1,41 @@
+# What a new product inherits from its category, so that nobody has to look up tax and rules for every single item.
+#
+# gst:          a key from gst_rates.yaml. It also gives the tariff number (HSN).
+# licence_kind: which law the product falls under: drug, ayush, food (FSSAI), cosmetic, medical_device or none.
+# device_class: risk class A (low) to D (high) for medical devices; "document" says where the class is written.
+# discreet:     true: neutral name on customer screens, messages and parcels.
+templates:
+  - {name: Prescription medicines, parent: Medicines, product_type: rx, gst: medicines, licence_kind: drug, discreet: false}
+  - {name: Medicines without prescription, parent: Medicines, product_type: otc, gst: medicines, licence_kind: drug, discreet: false}
+  - {name: Oral rehydration, parent: Medicines, product_type: otc, gst: oral-rehydration-salts, licence_kind: drug, discreet: false}
+  - {name: Vaccines, parent: Medicines, product_type: cold_chain, gst: vaccines, licence_kind: drug, discreet: false}
+  - {name: Insulin, parent: Medicines, product_type: cold_chain, gst: oral-rehydration-salts, licence_kind: drug, discreet: false}
+  - {name: Ayurveda and homoeopathy, parent: Medicines, product_type: ayush, gst: medicines, licence_kind: ayush, discreet: false}
+  - {name: Contraceptive pills, parent: Medicines, product_type: rx, gst: contraceptives, licence_kind: drug, discreet: true}
+  - {name: Vitamins and supplements, parent: Wellness, product_type: wellness, gst: food-supplements, licence_kind: food, discreet: false}
+  - {name: Baby food, parent: Wellness, product_type: wellness, gst: baby-food, licence_kind: food, discreet: false}
+  - {name: Stop smoking, parent: Wellness, product_type: wellness, gst: nicotine-replacement, licence_kind: drug, discreet: false}
+  - {name: Dressings, parent: First aid, product_type: wellness, gst: dressings, licence_kind: medical_device, device_class: A, document: device-classes-2017, discreet: false}
+  - {name: Disinfectants, parent: First aid, product_type: wellness, gst: disinfectants, licence_kind: drug, discreet: false}
+  - {name: Gloves, parent: First aid, product_type: wellness, gst: medical-gloves, licence_kind: medical_device, discreet: false}
+  - {name: Hot water bottles, parent: First aid, product_type: wellness, gst: rubber-articles, licence_kind: none, discreet: false}
+  - {name: Soap, parent: Personal care, product_type: personal_care, gst: soap, licence_kind: cosmetic, discreet: false}
+  - {name: Hair care, parent: Personal care, product_type: personal_care, gst: hair-oil-shampoo, licence_kind: cosmetic, discreet: false}
+  - {name: Skin care, parent: Personal care, product_type: personal_care, gst: skin-care, licence_kind: cosmetic, discreet: false}
+  - {name: Talcum powder, parent: Personal care, product_type: personal_care, gst: talcum-powder, licence_kind: cosmetic, discreet: false}
+  - {name: Deodorants, parent: Personal care, product_type: personal_care, gst: deodorants, licence_kind: cosmetic, discreet: false}
+  - {name: Shaving, parent: Personal care, product_type: personal_care, gst: shaving, licence_kind: cosmetic, discreet: false}
+  - {name: Toothpaste, parent: Personal care, product_type: personal_care, gst: toothpaste, licence_kind: cosmetic, discreet: false}
+  - {name: Toothbrushes, parent: Personal care, product_type: personal_care, gst: toothbrushes, licence_kind: none, discreet: false}
+  - {name: Sanitary pads, parent: Personal care, product_type: personal_care, gst: sanitary-pads, licence_kind: none, discreet: true}
+  - {name: Baby diapers, parent: Personal care, product_type: personal_care, gst: diapers, licence_kind: none, discreet: false}
+  - {name: Adult diapers, parent: Personal care, product_type: personal_care, gst: diapers, licence_kind: none, discreet: true}
+  - {name: Feeding bottles, parent: Personal care, product_type: personal_care, gst: feeding-bottles, licence_kind: none, discreet: false}
+  - {name: Condoms, parent: Sexual wellness, product_type: sexual_wellness, gst: condoms, licence_kind: medical_device, device_class: C, document: device-classes-2017, discreet: true}
+  - {name: Pregnancy tests, parent: Sexual wellness, product_type: sexual_wellness, gst: test-kits, licence_kind: medical_device, discreet: true}
+  - {name: Thermometers, parent: Devices, product_type: device, gst: thermometers, licence_kind: medical_device, device_class: B, document: device-classes-2019, discreet: false}
+  - {name: Blood pressure monitors, parent: Devices, product_type: device, gst: medical-instruments, licence_kind: medical_device, device_class: B, document: device-classes-2019, discreet: false}
+  - {name: Glucose meters, parent: Devices, product_type: device, gst: glucose-meters, licence_kind: medical_device, device_class: C, document: device-classes-2019, discreet: false}
+  - {name: Nebulisers, parent: Devices, product_type: device, gst: breathing-devices, licence_kind: medical_device, device_class: C, document: device-classes-2019, discreet: false}
+  - {name: Hearing aids, parent: Devices, product_type: device, gst: hearing-aids, licence_kind: medical_device, discreet: true}
+  - {name: Crutches and belts, parent: Devices, product_type: device, gst: orthopaedic, licence_kind: medical_device, discreet: false}

@@ -1,0 +1,68 @@
+# Rules that put a medicine under a legal schedule, each with the day it starts.
+#
+# This file is why no code changes when the law changes: the database compares the date of a sale with starts_on and ends_on.
+# TO ADD A RULE: add the document to documents.yaml, then a line here. TO END A RULE: fill in ends_on (first day without it).
+#
+# flag:      schedule_h1 (prescription and register), qr_code (Schedule H2: the pack must carry a code)
+# salt:      the rule covers every medicine that contains this active ingredient
+# drug_class: the rule covers every medicine whose ingredient belongs to this class (salts.yaml)
+# more_than_alcohol_percent and more_than_pack_ml: the rule covers oral liquids above both values
+# not_for_topical: creams and other outside use are not covered. Eye, ear and nose drops are covered.
+rules:
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Alprazolam, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Balofloxacin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Buprenorphine, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Capreomycin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cefdinir, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cefditoren, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cefepime, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cefetamet, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cefixime, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cefoperazone, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cefotaxime, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cefpirome, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cefpodoxime, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Ceftazidime, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Ceftibuten, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Ceftizoxime, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Ceftriaxone, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Chlordiazepoxide, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Clofazimine, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Codeine, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Cycloserine, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Diazepam, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Diphenoxylate, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Doripenem, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Ertapenem, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Ethambutol, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Ethionamide, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Faropenem, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Gemifloxacin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Imipenem, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Isoniazid, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Levofloxacin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Meropenem, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Midazolam, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Moxifloxacin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Nitrazepam, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Pentazocine, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Prulifloxacin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Pyrazinamide, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Rifabutin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Rifampicin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Sodium para-aminosalicylate, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Sparfloxacin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Thiacetazone, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Tramadol, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Zolpidem, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-oxytocin-2018, starts_on: 2018-08-21, salt: Oxytocin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-tapentadol-2021, starts_on: 2021-04-07, salt: Tapentadol, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-antivirals-2024, starts_on: 2024-02-05, salt: Oseltamivir, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-antivirals-2024, starts_on: 2024-02-05, salt: Zanamivir, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-pregabalin-2026, starts_on: 2026-11-16, salt: Pregabalin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-alcohol-2026, starts_on: 2027-01-09, more_than_alcohol_percent: 12, more_than_pack_ml: 30, not_for_topical: true}
+  - {flag: qr_code, document: h2-categories-2027, starts_on: 2027-07-01, drug_class: vaccine, not_for_topical: false}
+  - {flag: qr_code, document: h2-categories-2027, starts_on: 2027-07-01, drug_class: narcotic_psychotropic, not_for_topical: false}
+  - {flag: qr_code, document: h2-categories-2027, starts_on: 2027-07-01, drug_class: anticancer, not_for_topical: false}
+  # The plan expected all four groups in July 2027. The notification gives antimicrobials one more year.
+  - {flag: qr_code, document: h2-categories-2027, starts_on: 2028-07-01, drug_class: antimicrobial, not_for_topical: false}

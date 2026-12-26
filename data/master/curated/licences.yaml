@@ -1,0 +1,91 @@
+# The licence register: one entry per source, with its terms.
+#
+# may_load:          may medoRa read the source into its own database?
+# may_redistribute:  may medoRa hand the whole list on, for example in this public repository?
+# legal_review:      not_needed, pending or done. Nobody with legal training has looked at this file yet, so everything that is
+#                    not plainly allowed says "pending", and full lists with "pending" are never committed or published.
+#
+# TO ADD A SOURCE: add it here first. A document whose source is missing here cannot be loaded.
+licences:
+  - source_key: gazette
+    title: Gazette of India, notifications of the central government
+    publisher: Government of India
+    terms: Text of the law itself, published for everybody to follow. Single rules and names are quoted here, not whole issues.
+    terms_url: https://egazette.gov.in/
+    may_load: true
+    may_redistribute: false
+    legal_review: pending
+  - source_key: pib
+    title: Press Information Bureau releases
+    publisher: Press Information Bureau, Government of India
+    terms: May be reproduced free of charge without prior approval, accurately and with the source named. Not for third-party material.
+    terms_url: https://pib.gov.in/Content/102_2_Copyright-Policy.aspx
+    may_load: true
+    may_redistribute: true
+    legal_review: not_needed
+  - source_key: cdsco
+    title: Central Drugs Standard Control Organisation website
+    publisher: CDSCO, Ministry of Health and Family Welfare
+    terms: The website's contents may not be reproduced partially or fully without permission from CDSCO.
+    terms_url: https://cdsco.gov.in/opencms/opencms/en/Copyright-Policy/
+    may_load: true
+    may_redistribute: false
+    legal_review: pending
+  - source_key: nppa
+    title: Ceiling prices of scheduled formulations
+    publisher: National Pharmaceutical Pricing Authority; list republished by the Drugs Control Department of Kerala
+    terms: The prices are gazette orders. No reuse terms were found on the page of the Kerala department.
+    terms_url: https://dc.kerala.gov.in/
+    may_load: true
+    may_redistribute: false
+    legal_review: pending
+  - source_key: nlem
+    title: National List of Essential Medicines 2022
+    publisher: Ministry of Health and Family Welfare; copy of the National Health Systems Resource Centre
+    terms: No licence is stated in the document.
+    terms_url: https://qps.nhsrcindia.org/sites/default/files/2022-09/nlem2022.pdf
+    may_load: true
+    may_redistribute: false
+    legal_review: pending
+  - source_key: janaushadhi
+    title: Jan Aushadhi product list
+    publisher: Pharmaceuticals and Medical Devices Bureau of India
+    terms: No reuse terms were found. Only read from a file that the owner has downloaded.
+    terms_url: https://janaushadhi.gov.in/
+    may_load: true
+    may_redistribute: false
+    legal_review: pending
+  - source_key: cdci
+    title: Common Drug Codes for India, flat files
+    publisher: National Resource Centre for EHR Standards, C-DAC
+    terms: >-
+      According to projects that use it, CC BY 4.0 with reuse limited to India. The licence file is inside the package, which is
+      handed out after filling in a form. Not read by us yet, so nothing is loaded.
+    terms_url: https://www.nrces.in/services/national-releases
+    may_load: false
+    may_redistribute: false
+    legal_review: pending
+  - source_key: abdm
+    title: ABDM Drug Registry
+    publisher: National Health Authority
+    terms: Needs credentials from the National Health Authority. No public description of the interface was found.
+    terms_url: https://drugregistry.abdm.gov.in
+    may_load: false
+    may_redistribute: false
+    legal_review: pending
+  - source_key: gst
+    title: GST rate notifications
+    publisher: Ministry of Finance, Government of India
+    terms: Gazette notifications. Rates and tariff headings are quoted, not the whole notification.
+    terms_url: https://cbic-gst.gov.in/
+    may_load: true
+    may_redistribute: false
+    legal_review: pending
+  - source_key: medora
+    title: medoRa's own work
+    publisher: medoRa
+    terms: Written for this project.
+    terms_url: https://github.com/adithya-313/medoRa
+    may_load: true
+    may_redistribute: true
+    legal_review: not_needed

@@ -1,0 +1,229 @@
+# Active ingredients (salts) with their other spellings.
+#
+# "document" is the text in which the ingredient appears. aliases are spellings that mean the same ingredient: some are printed
+# in that document ("Cefadroxyl"), the others are common names that medoRa has added ("Aspirin").
+# TO ADD A SPELLING: add it to aliases. One spelling may belong to one ingredient only; the build stops otherwise.
+#
+# antimicrobial: true puts the ingredient into the class that Schedule H2 covers from July 2028. It means a medicine against
+# bacteria, tuberculosis or viruses. This is medoRa's own classification; the ingestion job compares it with the sections of the
+# national list (NLEM 2022) and reports every difference.
+salts:
+  - name: Acetylsalicylic acid
+    document: fdc-ban-2026
+    aliases: [Aspirin, Acetyl salicylic acid, ASA]
+  - name: Allantoin
+    document: fdc-ban-2026
+  - name: Aloe vera
+    document: fdc-ban-2026
+    aliases: [Aloe extract, Aloe vera extract]
+  - name: Alprazolam
+    document: h1-original-2013
+  - name: Amoxicillin
+    document: fdc-ban-2026
+    aliases: [Amoxycillin, Amoxicillin trihydrate]
+    antimicrobial: true
+  - name: Balofloxacin
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Buprenorphine
+    document: h1-original-2013
+  - name: Capreomycin
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cefadroxil
+    document: fdc-ban-2026
+    aliases: [Cefadroxyl]
+    antimicrobial: true
+  - name: Cefdinir
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cefditoren
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cefepime
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cefetamet
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cefixime
+    document: h1-original-2013
+    aliases: [Cefixime trihydrate]
+    antimicrobial: true
+  - name: Cefoperazone
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cefotaxime
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cefpirome
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cefpodoxime
+    document: h1-original-2013
+    aliases: [Cefpodoxime proxetil]
+    antimicrobial: true
+  - name: Ceftazidime
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Ceftibuten
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Ceftizoxime
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Ceftriaxone
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cefuroxime
+    document: fdc-ban-2026
+    aliases: [Cefuroxime axetil]
+    antimicrobial: true
+  - name: Chlordiazepoxide
+    document: fdc-ban-2026
+  - name: Chromium picolinate
+    document: fdc-ban-2026
+    aliases: [Chromium]
+  - name: Clidinium bromide
+    document: fdc-ban-2026
+    aliases: [Clidinium]
+  - name: Clofazimine
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Cloxacillin
+    document: fdc-ban-2026
+    antimicrobial: true
+  - name: Codeine
+    document: h1-original-2013
+    aliases: [Codeine phosphate]
+  - name: Cycloserine
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Diazepam
+    document: h1-original-2013
+  - name: Dicyclomine
+    document: fdc-ban-2026
+    aliases: [Dicycloverine, Dicyclomine hydrochloride]
+  - name: Dimethicone
+    document: fdc-ban-2026
+    aliases: [Dimeticone]
+  - name: Diphenoxylate
+    document: h1-original-2013
+  - name: Doripenem
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Ertapenem
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Ethambutol
+    document: h1-original-2013
+    aliases: [Ethambutol hydrochloride]
+    antimicrobial: true
+  - name: Ethionamide
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Ethoheptazine
+    document: fdc-ban-2026
+  - name: Faropenem
+    document: h1-original-2013
+    aliases: [Feropenem]
+    antimicrobial: true
+  - name: Gemifloxacin
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Gliclazide
+    document: fdc-ban-2026
+  - name: Glycerine
+    document: fdc-ban-2026
+    aliases: [Glycerin, Glycerol]
+  - name: Imipenem
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Isoniazid
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Jojoba oil
+    document: fdc-ban-2026
+  - name: Lactobacillus sporogenes
+    document: fdc-ban-2026
+    aliases: [Lactic acid bacillus, Bacillus coagulans]
+  - name: Levofloxacin
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Lignocaine
+    document: fdc-ban-2026
+    aliases: [Lidocaine]
+  - name: Meropenem
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Midazolam
+    document: h1-original-2013
+  - name: Moxifloxacin
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Nitrazepam
+    document: h1-original-2013
+  - name: Orange oil
+    document: fdc-ban-2026
+  - name: Oseltamivir
+    document: h1-antivirals-2024
+    aliases: [Oseltamivir phosphate]
+    antimicrobial: true
+  - name: Oxytocin
+    document: h1-oxytocin-2018
+  - name: Panthenol
+    document: fdc-ban-2026
+    aliases: [D-Penthenol, D-Panthenol, Dexpanthenol]
+  - name: Paracetamol
+    document: fdc-ban-2026
+    aliases: [Acetaminophen, PCM]
+  - name: Pentazocine
+    document: h1-original-2013
+  - name: Pregabalin
+    document: h1-pregabalin-2026
+  - name: Probenecid
+    document: fdc-ban-2026
+  - name: Prulifloxacin
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Pyrazinamide
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Rifabutin
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Rifampicin
+    document: h1-original-2013
+    aliases: [Rifampin]
+    antimicrobial: true
+  - name: Serratiopeptidase
+    document: fdc-ban-2026
+  - name: Sodium para-aminosalicylate
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Sparfloxacin
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Tapentadol
+    document: h1-tapentadol-2021
+  - name: Tea tree oil
+    document: fdc-ban-2026
+  - name: Thiacetazone
+    document: h1-original-2013
+    antimicrobial: true
+  - name: Tramadol
+    document: h1-original-2013
+    aliases: [Tramadol hydrochloride]
+  - name: Vitamin A
+    document: fdc-ban-2026
+  - name: Vitamin E
+    document: fdc-ban-2026
+    aliases: [Alphatocopherol acetate, Alpha tocopherol acetate, Tocopheryl acetate, Tocopherol]
+  - name: Wheat germ oil
+    document: fdc-ban-2026
+  - name: Zanamivir
+    document: h1-antivirals-2024
+    antimicrobial: true
+  - name: Zolpidem
+    document: h1-original-2013
+    aliases: [Zolpidem tartrate]

@@ -34,6 +34,14 @@ adr003 = [
     "cosmic-ray",
     "pytest-gremlins",
 ]
+master = [
+    "dvc>=3.68.0",
+    "pandera>=0.37.1",
+    "pdfplumber>=0.11.11",
+]
+adr007 = [
+    "camelot-py>=2.3.0",
+]
 
 # Alembic creates and changes every database table (see cloud/database/README.md).
 [tool.alembic]

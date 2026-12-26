@@ -1,0 +1,94 @@
+row,medicine,strength,unit,price_rupees
+16,Acetylsalicylic acid,Tablet 100 mg,1 Tablet,0.21
+17,Acetylsalicylic acid,Tablet 350mg,1 Tablet,0.39
+18,Acetylsalicylic acid,Tablet 75 mg,1 Tablet,0.39
+19,Acetylsalicylic acid,Tablet 150 mg,1 Tablet,0.51
+20,Actinomycin D,Powder for Injection 0.5mg,1 Vial,338.98
+21,Acyclovir,Tablet 400mg,1 Tablet,13.99
+22,Acyclovir,Tablet 200mg,1 Tablet,7.79
+23,Acyclovir,Powder for Injection 250 mg,1 Vial,436.64
+24,Acyclovir,Powder for Injection 500 mg,1 Vial,541.14
+25,Acyclovir,Tablet 800mg,1 Tablet,38.57
+26,Acyclovir,Ointment 3%,1 GM,11.95
+27,Acyclovir,Oral liquid 400mg/5mL (p),1 ML,1.39
+28,Adenosine,Injection 3mg/mL,1 ML,95.09
+29,Adrenaline,Injection 1mg/mL,1 ML,12.52
+30,Albendazole,Oral liquid 200mg/5mL(p),1 ML,1.83
+31,Albendazole,Tablet 400mg,1 Tablet,7.21
+32,Albendazole,Chewable Tablet 400mg,1 Tablet,8.32
+33,All-trans Retinoic Acid,Capsule 10 mg,1 Capsule,104.29
+34,Allopurinol,Tablet 300mg,1 Tablet,5.77
+35,Allopurinol,Tablet 100mg,1 Tablet,1.93
+36,Alprostadil,Injection 0.5mg/mL,1 ML,6253.38
+37,Amikacin,Injection 250mg/mL,1 ML,55.47
+38,Amiodarone,Tablet 200mg,1 Tablet,11.79
+39,Amiodarone,Tablet 100mg,1 Tablet,6.29
+40,Amiodarone,Injection 50mg/mL,1 ML,21.64
+41,Amitriptyline,Tablet 50mg,1 Tablet,6.13
+42,Amitriptyline,Tablet 75mg,1 Tablet,5.58
+43,Amitriptyline,Tablet 25mg,1 Tablet,2.55
+44,Amitriptyline,Tablet 10mg,1 Tablet,2.45
+45,Amlodipine,Tablet 2.5mg,1 Tablet,1.83
+46,Amlodipine,Tablet 5mg,1 Tablet,2.56
+47,Amlodipine,Tablet 10mg,1 Tablet,5.58
+48,Amoxicillin,Capsule 250mg,1 Capsule,2.50
+49,Amoxicillin,Capsule 500mg,1 Capsule,7.54
+50,Amoxicillin,Oral liquid 250 mg/5 mL (p),1 ML,1.60
+51,Amoxicillin,Powder for Injection 250 mg,1 Vial,25.38
+52,Amoxicillin,Powder for Injection 500 mg,1 Vial,55.96
+53,Amoxicillin,Oral liquid 125 mg/5 mL (p),1 ML,1.05
+54,Amoxicillin (A) + Clavulanic acid (B),Powder for Injection 500mg (A) + 100mg (B),1 Vial,103.78
+55,Amoxicillin (A) + Clavulanic acid (B),Dry Syrup 125mg (A) + 31.25 (B)/5mL(p),1 ML,2.10
+56,Amoxicillin (A) + Clavulanic acid (B),Powder for Injection 1 g (A) +200mg (B),1 Vial,145.06
+57,Amoxicillin (A) + Clavulanic acid (B),Tablet 500 mg (A) + 125 mg (B),1 Tablet,18.74
+58,Amoxicillin (A) + Clavulanic acid (B),Oral liquid 200 mg (A) + 28.5mg(B)/5 mL(p),1 ML,2.07
+59,Amphotericin B,Amphotericin B(conventional) - Injection 50mg/vial,1 Vial,232.86
+60,Amphotericin B Lipid,Injection 50mg/ vial,1 Vial,1933.08
+61,Amphotericin B Liposomal,Injection 50mg/ vial,1 Vial,6807.87
+62,Ampicillin,Powder for Injection 500 mg,1 Vial,14.59
+63,Ampicillin,Powder for Injection 1 gm,1 Vial,25.51
+64,Anti-D immunoglobulin,Injection 300mcg,Each Pack,2721.28
+65,Anti-D Immunoglobulin,Injection 150mcg,Each Vial,2121.14
+66,Anti-rabies immunoglobulin,Injection 150 IU/ml,1 ML,3182.21
+67,Anti-rabies immunoglobulin,Injection 300 IU/ml,1 ML,112.19
+68,Anti-tetanus immunoglobulin,As licensed (250IU),1 Vial,1274.68
+69,Anti-tetanus immunoglobulin,As licensed (500IU),1 Vial,1920.79
+70,Anti-tetanus immunoglobulin,As licensed (1000IU),1 Vial,2748.64
+71,Arsenic Trioxide,Injection 1mg/ml,1 ML,31.27
+72,Artemether (A) + Lumefantrine(B),Tablet 40 mg (A) + 240 mg (B),1 Tablet,18.47
+73,Artemether (A) + Lumefantrine(B),Tablet 80mg(A)+480mg(B),1 Tablet,26.12
+74,Artemether (A) + Lumefantrine(B),Tablet 20 mg (A) + 120 mg (B),1 Tablet,12.95
+75,Artesunate,Powder for Injection 60 mg,1 Vial,250.61
+76,Artesunate,Powder for Injection 120mg,1 Vial,465.35
+77,Artesunate (A) + Sulphadoxine - Pyrimethamine (B),Combi pack (A+B) 1 Tablet 50mg (A) + 1 Tablet (500mg+ 25mg) (B),1 Combi Pack,23.09
+78,Artesunate (A) + Sulphadoxine - Pyrimethamine (B),1 Tablet 100 mg(A) + 1 Tablet (750 mg+ 37.5mg) (B),Combi pack,37.60
+79,Artesunate (A) + Sulphadoxine - Pyrimethamine (B),1 Tablet 150 mg(A) + 2 Tablet (500 mg+ 25 mg) (B),Combi pack,51.05
+80,Artesunate (A) + Sulphadoxine - Pyrimethamine (B),1 Tablet 200 mg(A) + 2 Tablet (750 mg+ 37.5mg) (B),Combi pack,46.54
+81,Artesunate (A) + Sulphadoxine - Pyrimethamine (B),1 Tablet 25 mg(A) + 1 Tablet (250 mg+ 12.5 mg) (B),Combi pack,25.07
+82,Ascorbic acid (Vitamin C),Tablet 100mg,1 Tablet,0.24
+83,Ascorbic acid (Vitamin C),Tablet 500mg,1 Tablet,1.58
+84,Atazanavir (A) +Ritonavir(B),Tablet 300mg(A) + Tablet 100mg(B),1 Tablet,102.23
+85,Atorvastatin,Tablet 40mg,1 Tablet,19.77
+86,Atorvastatin,Tablet 20mg,1 Tablet,12.86
+87,Atorvastatin,Tablet 80mg,1 Tablet,41.56
+88,Atorvastatin,Tablet 10mg,1 Tablet,5.09
+89,Atracurium,Injection 10 mg/ml,1 ML,17.39
+90,Atropine,Drops 1%,1 ML,4.04
+91,Atropine,Ointment 1%,1 GM,4.82
+92,Atropine,Injection 0.6mg/mL,1 ML,7.03
+93,Azathioprine,Tablet 50mg,1 Tablet,11.53
+94,Azathioprine,Tablet 25mg(p),1 Tablet,7.42
+95,Azithromycin,Powder for Injection 500mg,1 Vial,209.63
+96,Azithromycin,Tablet 500mg,1 Tablet,24.14
+97,Azithromycin,Oral liquid 200 mg/5 mL (p),1 ML,3.49
+98,Azithromycin,Capsule250mg,1 Capsule,10.87
+99,Azithromycin,Tablet 1000mg,1 Tablet,59.17
+100,Azithromycin,Capsule 500mg,1 Capsule,19.49
+101,Azithromycin,Tablet 250mg,1 Tablet,11.95
+102,Baclofen,Tablet 20mg,1 Tablet,16.67
+103,Baclofen,Tablet 10mg,1 Tablet,12.19
+104,Baclofen,Tablet 5mg,1 Tablet,6.52
+105,BCG vaccine,As licensed,Each dose (0.10 ML),8.20
+106,Bendamustine hydrochloride,Injection 100 mg/vial,1 Vial,5065.58
+107,Benzathine benzylpenicillin,Powder for Injection 12 lac units,1 Vial,20.28
+108,Benzathine benzylpenicillin,Powder for Injection 6 lac units,1 Vial,13.42

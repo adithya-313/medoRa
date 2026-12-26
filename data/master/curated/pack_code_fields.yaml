@@ -1,0 +1,12 @@
+# What the QR code or barcode on a Schedule H2 pack must contain: Rule 96(7) of the Drugs Rules.
+# The rule names the content but no file format. The GS1 numbers (01), (10) and (17) are common, not required.
+fields:
+  - {position: 1, field_name: Unique product identification code, document: h2-code-2022}
+  - {position: 2, field_name: Proper and generic name of the drug, document: h2-code-2022}
+  - {position: 3, field_name: Brand name, document: h2-code-2022}
+  - {position: 4, field_name: Name and address of the manufacturer, document: h2-code-2022}
+  - {position: 5, field_name: Batch number, document: h2-code-2022}
+  - {position: 6, field_name: Date of manufacturing, document: h2-code-2022}
+  - {position: 7, field_name: Date of expiry, document: h2-code-2022}
+  - {position: 8, field_name: Manufacturing licence number, document: h2-code-2022}
+  - {position: 9, field_name: Excipients, document: h2-code-excipients-2025}
