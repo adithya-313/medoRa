@@ -52,35 +52,66 @@ CALLS = [
     Call("DELETE", "/access-requests/{request_id}", "consent.decide", 404),
     Call("POST", "/support/access-requests", "access.request", 201, "access request"),
     Call("GET", "/totals", "aggregate.read", 200),
+    Call("POST", "/shops/{shop_id}/bills", "sale.record", 422, "bill for nobody"),
+    Call("POST", "/shops/{shop_id}/bills", "batch.override", 422, "bill with chosen batch"),
+    Call("GET", "/bills/{bill_id}", "bill.read", 404),
+    Call("GET", "/bills/{bill_id}/e-invoice", "bill.read", 404),
+    Call("POST", "/bills/{bill_id}/returns", "sale.return", 404, "return"),
+    Call("POST", "/customers", "customer.write", 201, "customer"),
+    Call("GET", "/customers/{customer_id}", "customer.read", 404),
+    Call("POST", "/customers/{customer_id}/payments", "credit.collect", 422, "payment"),
+    Call("POST", "/customers/{customer_id}/corrections", "credit.set_limit", 422, "correction"),
+    Call("PUT", "/customers/{customer_id}/credit-limit", "credit.set_limit", 422, "limit"),
+    Call("PUT", "/shops/{shop_id}/tax-details", "shop.manage", 422, "wrong tax number"),
 ]
 PUBLIC_ROUTES = {("GET", "/health")}
 
 
+def bill_body(**line: object) -> dict[str, object]:
+    """A bill with an unknown product: who may sell gets as far as "no such product", and nothing is stored."""
+    wanted = {"product_id": str(uuid.uuid4()), "units": 1, **line}
+    return {"idempotency_key": str(uuid.uuid4()), "lines": [wanted], "payments": {"cash": 100}}
+
+
 def body_of(name: str, world: World) -> dict[str, object]:
-    """Build the JSON for a call."""
-    shop = world.asha
-    match name:
-        case "sold":
-            return movement_body(shop, movement_type="sold", quantity=-1)
-        case "received":
-            return movement_body(shop)
-        case "adjusted":
-            return movement_body(shop, movement_type="adjusted", quantity=1, reason="count")
-        case "profile":
-            return {"council_number": f"KL-{uuid.uuid4().hex[:8]}"}
-        case "wrong code":
-            return {"code": "wrong"}
-        case "invitation":
-            return {"role": "auditor"}
-        case "decision":
-            return {"approve": True}
-        case _:
-            return {
-                "tenant_id": str(shop.tenant_id),
-                "shop_id": str(shop.shop_id),
-                "reason": "grid",
-                "minutes": 5,
-            }
+    """Build the JSON for a call. Every call gets new keys and codes."""
+    shop, key = world.asha, str(uuid.uuid4())
+    tax_details = {
+        "gstin": "x",
+        "legal_name": "x",
+        "address": "MG Road 1",
+        "place": "Punalur",
+        "pin_code": 691305,
+    }
+    bodies: dict[str, dict[str, object]] = {
+        "sold": movement_body(shop, movement_type="sold", quantity=-1),
+        "received": movement_body(shop),
+        "adjusted": movement_body(shop, movement_type="adjusted", quantity=1, reason="count"),
+        "profile": {"council_number": f"KL-{uuid.uuid4().hex[:8]}"},
+        "wrong code": {"code": "wrong"},
+        "invitation": {"role": "auditor"},
+        "decision": {"approve": True},
+        "access request": {
+            "tenant_id": str(shop.tenant_id),
+            "shop_id": str(shop.shop_id),
+            "reason": "grid",
+            "minutes": 5,
+        },
+        "bill for nobody": bill_body(),
+        "bill with chosen batch": bill_body(batch_id=str(shop.shared_batch_id), override_reason="x"),
+        "return": {
+            "idempotency_key": key,
+            "lines": [{"line_number": 1, "units": 1}],
+            "reason": "x",
+            "goes_back_to_stock": True,
+        },
+        "customer": {"name": "Grid"},
+        "payment": {"idempotency_key": key, "amount_paise": 100, "method": "cash"},
+        "correction": {"idempotency_key": key, "amount_paise": 100, "reason": "x"},
+        "limit": {"credit_limit_paise": 100},
+        "wrong tax number": {**tax_details, "sends_e_invoices": False},
+    }
+    return bodies[name]
 
 
 def make_call(world: World, client: AppClient, call: Call) -> int:
@@ -90,6 +121,8 @@ def make_call(world: World, client: AppClient, call: Call) -> int:
         product_id=world.asha.shared_product_id,
         membership_id=uuid.uuid4(),
         request_id=uuid.uuid4(),
+        bill_id=uuid.uuid4(),
+        customer_id=uuid.uuid4(),
     )
     body = None if call.body is None else body_of(call.body, world)
     return client.call(call.method, path, json=body).status_code

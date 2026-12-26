@@ -29,6 +29,7 @@ class World:
         asha: First pharmacy.
         binu: Second pharmacy.
         controlled_product_id: A shared Schedule H1 product.
+        customer_id, bill_id: Only filled by tests that need a customer and a bill of the first pharmacy.
     """
 
     api: FastAPI
@@ -37,6 +38,8 @@ class World:
     asha: Pharmacy
     binu: Pharmacy
     controlled_product_id: UUID
+    customer_id: str | None = None
+    bill_id: str | None = None
 
     def client(self, subject: str, app: str, methods: tuple[str, ...] = ("pwd", "otp")) -> AppClient:
         """Sign somebody in on a new device."""

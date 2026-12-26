@@ -104,6 +104,87 @@ One delivery batch of one product. Expiry, price and origin belong to the batch
 | mrp_paise | bigint | yes | Maximum retail price of one pack, in paise |
 | created_at | timestamp with time zone | yes |  |
 
+## bill_counters
+
+The last number given out per shop, kind of document and financial year
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| kind | text | yes | sale or return |
+| financial_year | text | yes | 2627 for April 2026 to March 2027 |
+| last_serial | integer | yes | Number of the newest bill |
+
+## bill_lines
+
+What was sold or came back, one row per product and batch
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| bill_id | uuid | yes |  |
+| kind | text | yes | Same as the bill's |
+| line_number | smallint | yes |  |
+| product_id | uuid | yes |  |
+| batch_id | uuid | yes |  |
+| units | integer | yes | Base units; negative in a return |
+| units_per_pack | integer | yes |  |
+| pack_price_paise | bigint | yes | Price asked for one pack |
+| mrp_paise | bigint | yes | Maximum retail price of one pack on that day |
+| gst_rate_basis_points | integer | yes | Rate on that day; 500 means 5% |
+| hsn_code | character varying(8) | yes |  |
+| gross_paise | bigint | yes | Before discounts |
+| discount_paise | bigint | yes | Line discount and share of the bill's discount |
+| taxable_paise | bigint | yes | Value on which the tax is calculated |
+| cgst_paise | bigint | yes | Tax of the central government |
+| sgst_paise | bigint | yes | Tax of the state |
+| igst_paise | bigint | yes | Tax for a sale to another state |
+| total_paise | bigint | yes | taxable + cgst + sgst + igst |
+| override_reason | text |  | Why a pharmacist chose another batch than the first to expire |
+| returned_line | smallint |  | For a return: line number on the original bill |
+
+## bill_payments
+
+How a bill was paid. Several ways can be mixed
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| bill_id | uuid | yes |  |
+| kind | text | yes | Same as the bill's |
+| method | text | yes | cash, upi, card, or credit (udhaar) |
+| amount_paise | bigint | yes | Negative when money is handed back |
+
+## bills
+
+Bills and credit notes. Never changed after they were written
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| bill_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| kind | text | yes | sale, or return for a credit note. A return has negative amounts |
+| financial_year | text | yes | Filled in by the database |
+| serial | integer | yes | 1, 2, 3, ... without gaps; filled in by the database |
+| number | text | yes | What is printed, such as S1/2627/000123; filled in by the database |
+| original_bill_id | uuid |  | For a return: the bill it belongs to |
+| reason | text |  | For a return: why |
+| customer_id | uuid |  | Empty for an anonymous customer |
+| buyer_gstin | character varying(15) |  | Filled for a sale to a business, as it was on that day |
+| price_includes_tax | boolean | yes |  |
+| is_inter_state | boolean | yes | True: IGST instead of CGST and SGST |
+| rounds_to_rupee | boolean | yes |  |
+| total_paise | bigint | yes | Sum of the lines |
+| round_off_paise | bigint | yes | Added to reach whole rupees |
+| payable_paise | bigint | yes | What is paid or, for a return, handed back (negative) |
+| billed_at | timestamp with time zone | yes | Decides day and financial year |
+| actor | text | yes | Who made it |
+| idempotency_key | uuid | yes | Chosen by the counter; one key, one bill |
+| request_sha256 | text | yes | Fingerprint of the request, to recognise a key that is used for something else |
+| created_at | timestamp with time zone | yes |  |
+
 ## catalogue_snapshots
 
 Which snapshot of the master data was loaded when; the newest one is in force
@@ -153,6 +234,24 @@ What a new product inherits from its category
 | is_discreet | boolean | yes | Neutral name on customer screens |
 | document_key | text | yes | The document that says so |
 
+## credit_entries
+
+Udhaar: what customers owe. The sum of a customer's rows is the debt
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| entry_id | bigint | yes |  |
+| customer_id | uuid | yes |  |
+| kind | text | yes | sale: owes more; payment and return: owes less; correction: either |
+| amount_paise | bigint | yes | Positive: the customer owes more |
+| bill_id | uuid |  | For sale and return |
+| method | text |  | For payment: cash, upi or card |
+| reason | text |  | For correction: why |
+| actor | text | yes |  |
+| occurred_at | timestamp with time zone | yes |  |
+| idempotency_key | uuid | yes |  |
+
 ## current_stock
 
 Stock per shop and batch: the sum of all its movements
@@ -164,6 +263,23 @@ Stock per shop and batch: the sum of all its movements
 | product_id | uuid |  |  |
 | batch_id | uuid |  |  |
 | quantity | bigint |  |  |
+
+## customers
+
+Customers of a pharmacy who want credit or a business bill. Everybody else stays anonymous
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| customer_id | uuid | yes |  |
+| name | text | yes |  |
+| phone | text |  |  |
+| gstin | character varying(15) |  | Only for businesses |
+| address | text |  | Building and street |
+| place | text |  | Town or village |
+| pin_code | integer |  | Six digits |
+| credit_limit_paise | bigint | yes | Highest amount the customer may owe; 0: no credit |
+| created_at | timestamp with time zone | yes |  |
 
 ## device_units
 
@@ -531,6 +647,12 @@ Stores of a tenant. Stock is counted per shop
 | drug_licence_number | text |  | Retail drug licence of this store |
 | gstin | character varying(15) |  | GST registration number, 15 characters |
 | created_at | timestamp with time zone | yes |  |
+| bill_prefix | text | yes | First part of every bill number; different for each shop |
+| legal_name | text |  | Name of the business as in the tax registration |
+| address | text |  | Building and street |
+| place | text |  | Town or village |
+| pin_code | integer |  | Six digits |
+| sends_e_invoices | boolean | yes | True if the yearly turnover was above 5 crore rupees |
 
 ## source_documents
 
@@ -548,6 +670,16 @@ Every document a fact was taken from
 | retrieved_at | timestamp with time zone | yes | When we read it |
 | is_official_copy | boolean | yes | False: read on another website, still to be compared with the official text |
 | content_sha256 | text |  | Fingerprint of the downloaded file; empty if read by hand |
+
+## stock_guards
+
+One row per product and shop that a sale locks before it looks at the stock. Holds no numbers
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| product_id | uuid | yes |  |
 
 ## stock_movements
 

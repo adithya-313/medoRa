@@ -28,6 +28,7 @@ declare module "node:test" {
 
 declare module "node:assert/strict" {
   export function strictEqual<T>(actual: unknown, expected: T, message?: string | Error): void;
+  export function deepStrictEqual(actual: unknown, expected: unknown, message?: string | Error): void;
   export function notStrictEqual<T>(actual: unknown, expected: T, message?: string | Error): void;
   export function throws(fn: () => unknown, expected?: RegExp | ((err: unknown) => boolean), message?: string): void;
   export function ok(value: unknown, message?: string | Error): void;

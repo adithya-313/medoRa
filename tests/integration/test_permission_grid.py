@@ -118,6 +118,8 @@ def test_nobody_gets_in_without_signing_in(world: World, call: Call) -> None:
         product_id=uuid.uuid4(),
         membership_id=uuid.uuid4(),
         request_id=uuid.uuid4(),
+        bill_id=uuid.uuid4(),
+        customer_id=uuid.uuid4(),
     )
     headers = {"X-Tenant-ID": str(world.asha.tenant_id)}
     assert call_app(world.api, call.method, path, headers).status_code == 401
@@ -143,6 +145,20 @@ SQL_FOR_ACTION = {
     "access.request": "INSERT INTO access_requests (tenant_id, shop_id, requested_by, requester_name, reason, minutes) "
     "VALUES (current_tenant_id(), %(shop)s, current_person_id(), 'x', 'x', 5)",
     "aggregate.read": "SELECT 1 + count(*) FROM pharmacy_totals()",
+    "bill.read": "SELECT count(*) FROM bills",
+    "sale.return": "INSERT INTO bills (tenant_id, shop_id, kind, original_bill_id, reason, price_includes_tax, "
+    "is_inter_state, rounds_to_rupee, total_paise, round_off_paise, payable_paise, billed_at, actor, idempotency_key, "
+    "request_sha256) VALUES (current_tenant_id(), %(shop)s, 'return', %(bill)s, 'x', true, false, true, 0, 0, 0, now(), "
+    "'x', gen_random_uuid(), 'x')",
+    "batch.override": "INSERT INTO bill_lines SELECT tenant_id, bill_id, kind, 99, product_id, batch_id, units, "
+    "units_per_pack, pack_price_paise, mrp_paise, gst_rate_basis_points, hsn_code, gross_paise, discount_paise, "
+    "taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, 'x' FROM bill_lines WHERE bill_id = %(bill)s",
+    "customer.read": "SELECT count(*) FROM customers",
+    "customer.write": "INSERT INTO customers (tenant_id, name) VALUES (current_tenant_id(), 'x')",
+    "credit.collect": "INSERT INTO credit_entries (tenant_id, customer_id, kind, amount_paise, method, actor, "
+    "idempotency_key) VALUES (current_tenant_id(), %(customer)s, 'payment', -1, 'cash', 'x', gen_random_uuid())",
+    "credit.set_limit": "SELECT set_credit_limit(%(customer)s, 100)::int",
+    "shop.manage": "UPDATE shops SET place = 'x' WHERE shop_id = %(shop)s",
 }
 INSERT_MOVEMENT = (
     "INSERT INTO stock_movements (tenant_id, shop_id, product_id, batch_id, movement_type, quantity, reason, actor, "
@@ -158,6 +174,8 @@ def database_allows(connection: Connection, world: World, action: str) -> bool:
         "shop": world.asha.shop_id,
         "product": world.asha.shared_product_id,
         "batch": world.asha.shared_batch_id,
+        "bill": world.bill_id,
+        "customer": world.customer_id,
     }
     if statement in ("sold", "received", "adjusted"):
         values |= {"kind": statement, "quantity": -1 if statement == "sold" else 1}
@@ -181,6 +199,13 @@ def filled_world(world: World) -> World:
     assert pharmacist.call("POST", f"/shops/{world.asha.shop_id}/duty").status_code == 201
     assert pharmacist.call("DELETE", f"/shops/{world.asha.shop_id}/duty").status_code == 200
     world.open_support_access("sentinel_admin", "owner", world.asha)
+    counter = world.client("cashier", "desktop")
+    world.customer_id = counter.call("POST", "/customers", json={"name": "Grid"}).json()["customer_id"]
+    line = {"product_id": str(world.asha.shared_product_id), "units": 10}
+    body = {"idempotency_key": str(uuid.uuid4()), "lines": [line], "payments": {"cash": 1500}}
+    sold = counter.call("POST", f"/shops/{world.asha.shop_id}/bills", json=body)
+    assert sold.status_code == 201, sold.text
+    world.bill_id = sold.json()["bill_id"]
     return world
 
 
