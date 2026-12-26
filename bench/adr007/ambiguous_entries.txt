@@ -1,0 +1,61 @@
+# Entries that fit several products of labelled_entries.txt. The right answer is to ask.
+dolo
+calpol
+crocin
+pan
+pantocid
+razo
+aciloc
+augmentin
+augmentin duo
+clavam
+moxikind cv
+mox
+novamox
+azithral
+azee
+taxim o
+zifi
+ceftum
+ciplox tab
+levoflox
+flagyl
+telma
+telma h tab
+amlong
+losar
+met xl
+concor
+atorva
+rosuvas
+ecosprin
+ecosprin av
+clopilet
+dytor
+aldactone
+glycomet
+glycomet gp
+glycomet trio
+janumet
+januvia
+amaryl
+amaryl m
+thyronorm
+eltroxin
+allegra
+benadryl
+budecort
+foracort
+brufen
+emeset
+electral sachets
+digene gel 200ml
+volini gel
+vicks vaporub
+dettol liquid
+lactogen
+ensure 400g
+pampers pants
+colgate
+johnson baby
+betadine
