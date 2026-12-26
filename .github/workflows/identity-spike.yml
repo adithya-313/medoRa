@@ -1,0 +1,29 @@
+name: Identity spike
+
+# Runs the three candidates of ADR-006 for real and prints what happened. Only started by hand, or when the spike itself
+# changes: it downloads several large images. Times from this machine are not used (docs/adr/ADR-006-criteria.md).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "bench/adr006/**"
+      - ".github/workflows/identity-spike.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        candidate: [keycloak, zitadel, supabase]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run --frozen python -m bench.adr006.run_benchmark spike ${{ matrix.candidate }} "GitHub Actions, ubuntu-latest"
