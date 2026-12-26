@@ -1,0 +1,46 @@
+name: Master data
+
+# Reads the official lists once a week, so that a moved file or a changed layout is noticed here and not in a shop.
+# Nothing is published: the lists are downloaded for the run, checked, counted and thrown away (see licences.yaml).
+on:
+  schedule:
+    - cron: "17 21 * * 6" # Saturday 21:17 UTC = Sunday 02:47 in India
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/master-data.yml"
+      - "data/master/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Download, read and check the official lists
+        run: |
+          mkdir "$RUNNER_TEMP/files"
+          uv run --frozen python -c "
+          from pathlib import Path
+          from data.master.__main__ import NATIONAL_LIST, PRICE_LIST, download
+          for official in (PRICE_LIST, NATIONAL_LIST):
+              print(download(official, Path('$RUNNER_TEMP/files')))
+          "
+          for folder in first second; do
+            uv run --frozen python -m data.master build --out "$RUNNER_TEMP/$folder" \
+              --prices "$RUNNER_TEMP/files/nppa-2026.pdf" --nlem "$RUNNER_TEMP/files/nlem-2022.pdf"
+          done
+      - name: The same files must give the same snapshot
+        run: cmp "$RUNNER_TEMP/first/manifest.json" "$RUNNER_TEMP/second/manifest.json"
+      - name: What the official lists add to the hand-checked facts
+        run: |
+          uv run --frozen python -m data.master build --out "$RUNNER_TEMP/curated" > /dev/null
+          uv run --frozen python -m data.master compare "$RUNNER_TEMP/curated" "$RUNNER_TEMP/first" | cut -d' ' -f1,2 | sort | uniq -c
+          cut -d, -f1-4 "$RUNNER_TEMP/first/price_ceilings.csv" | grep -E "^0(026|054|357|828|847|900)" || true
