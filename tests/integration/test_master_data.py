@@ -475,13 +475,11 @@ def test_going_back_one_step_keeps_the_careful_answer(empty_database_url: str, c
         load_tables(connection, curated, "7" * 64)
     downgrade(empty_database_url, "0011")
     with psycopg.connect(empty_database_url) as connection:
-        kinds = dict(
-            connection.execute(
-                "SELECT names_every_salt, count(*) FROM banned_combinations GROUP BY 1"
-            ).fetchall()
-        )
+        rows = connection.execute(
+            "SELECT names_every_salt, count(*) FROM banned_combinations GROUP BY 1"
+        ).fetchall()
     # The old table cannot hold a ban for the form "other", so that one is left out until the next load.
     kept = [row for row in curated["banned_combinations"] if row["only_form"] != "other"]
     exact = sum(1 for row in kept if row["covers"] == "exact")
-    assert kinds == {True: exact, False: len(kept) - exact}
+    assert dict(rows) == {True: exact, False: len(kept) - exact}
     upgrade(empty_database_url, "0012")
