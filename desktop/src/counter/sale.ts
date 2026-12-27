@@ -66,6 +66,8 @@ export type PreparedSale = {
   /** True: the patient gets the advice about antibiotics. */
   hasAntibiotic: boolean;
   priced: PricedBill;
+  /** The core compares it with its own table, so that a screen with old or missing rules cannot sell. */
+  rulesAsked: number;
 };
 
 /** The counter's data does not fit the cart. `code` is the same word as in Python. */
@@ -163,5 +165,6 @@ export function prepareSale(data: SaleData, sale: Sale, history: History = NO_HI
     ),
     hasAntibiotic: lines.some((line) => legalStateOn(line.product, day).is_antibiotic),
     priced,
+    rulesAsked: data.rules.length,
   };
 }

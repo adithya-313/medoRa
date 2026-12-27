@@ -1,0 +1,23 @@
+//! The core of the counter app: everything that touches the disk, the printer or a secret.
+//!
+//! What may be sold, and for how much, is decided in TypeScript (desktop/src/counter), the same way as in the cloud. This program stores
+//! the result, and it refuses a bill that cannot be right: more units than there are, wrong sums, a blocked rule, a missing prescription.
+//!
+//! | file         | what it does                                                        |
+//! |--------------|---------------------------------------------------------------------|
+//! | `store.rs`   | the local database: products, stock, search, bills                  |
+//! | `bill.rs`    | the checks before a bill is stored                                  |
+//! | `vault.rs`   | encrypts what belongs to patients                                   |
+//! | `device.rs`  | keeps the key safe on this computer (Windows)                       |
+//! | `backup.rs`  | copies the database to a second drive, and back                     |
+//! | `printer.rs` | sends bytes to a receipt printer                                    |
+//!
+//! Read next: `store.rs`.
+
+pub mod backup;
+pub mod bill;
+pub mod device;
+pub mod error;
+pub mod printer;
+pub mod store;
+pub mod vault;

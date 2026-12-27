@@ -15,6 +15,7 @@ declare module "node:crypto" {
 
 declare module "node:fs" {
   export function readFileSync(path: string, encoding: string): string;
+  export function writeFileSync(path: string, text: string): void;
 }
 
 declare module "node:path" {
@@ -41,3 +42,8 @@ declare namespace NodeJS {
 }
 
 declare const process: NodeJS.Process;
+
+interface ImportMeta {
+  /** True in the file that Node was started with. */
+  readonly main: boolean;
+}
