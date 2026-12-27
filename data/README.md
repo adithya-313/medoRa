@@ -16,6 +16,7 @@ official PDFs  ---/     (pandera)        (DVC)                              (a p
 | --- | --- |
 | `curated/` | hand-checked facts, one YAML file per subject; `licences.yaml` is the licence register |
 | `official.py` | reads the price list (NPPA), the national list (NLEM) and the Jan Aushadhi list |
+| `brands.py` | reads the government's list of medicine brands (CDCI) and the ingredients of each brand |
 | `quality.py` | the rules that data must pass; one broken rule stops everything |
 | `snapshot.py`, `difference.py` | same facts give the same fingerprint; what changed between two snapshots |
 | `loader.py` | puts a snapshot into force, completely or not at all |
@@ -30,13 +31,18 @@ uv run python -m data.master load new postgresql://user:password@localhost/medor
 first day. No program changes. Then run the three commands above, and
 `uv run python -m data.master build --out data/master/snapshots/curated && uv run dvc add data/master/snapshots/curated`.
 
+**Medicine brands.** Download the "Flat Files Package" from https://www.nrces.in/services/national-releases (it asks only for the
+letters in a picture) and add `--brands FILE.zip` to `build`. The release of 15 December 2026 has 94,587 brands; for 94,449 of them
+all ingredients and strengths could be read. The others are loaded too, and `brand_flags()` answers `composition_unknown` for them.
+
 **What may be public.** The repository is public, so it holds only the hand-checked facts. Full official lists are read when needed
 and never committed, because their publishers have not allowed copies (`curated/licences.yaml`).
 
 ### Not there yet
 
-- **Medicine brands.** Both official lists of brands need the owner: the ABDM Drug Registry needs access from the National Health
-  Authority, and the drug codes of C-DAC need somebody to accept their licence. Until then there is no list of brands.
+- **Prices, pack sizes and tax rates of brands.** The list of brands has none. They come from the shop's own purchases.
+- **SNOMED CT licence.** The brand list contains SNOMED CT terms. Register for the affiliate licence (free in India) at
+  https://mlds.ihtsdotools.org before medoRa goes live.
 - **Older bans.** Only the 16 bans of June 2026 are in. The 156 of August 2024 and earlier ones are missing, so "not flagged" does
   not mean "allowed".
 - **Narcotic and psychotropic medicines** as a class for Schedule H2: no official list of members was read yet.

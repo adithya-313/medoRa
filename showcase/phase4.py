@@ -104,8 +104,8 @@ def check_provenance(
         "Where every fact comes from",
         "Every row in the catalogue leads to a document with address, edition and dates, and to its licence.",
         "The table counts the rows per source in the database. v1 is shown for comparison: its list had 253,973 products, "
-        "but Phase 0 found no usable source for any of them. medoRa has no list of brands yet, because both official ones "
-        "need the owner's registration.",
+        "but Phase 0 found no usable source for any of them. The government's list of medicine brands is loaded from "
+        "the owner's file and not here, because its licence allows sharing only within India and this page is public.",
     )
     clock = time.monotonic()
     load_tables(connection, tables, "showcase")
@@ -133,7 +133,7 @@ def check_provenance(
     )
     grid_rows.append(("v1: rows with a source", [GridCell(str(V1_ROWS_WITH_SOURCE), "denied"), GridCell("")]))
     grid_rows.append(
-        ("medoRa: medicine brands", [GridCell("0", "denied"), GridCell("waits for registration")])
+        ("medoRa: medicine brands", [GridCell("not on this page"), GridCell("read from the owner's file")])
     )
     record.grid = Grid(["rows", "share"], grid_rows)
     if orphans:

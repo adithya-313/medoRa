@@ -59,10 +59,12 @@ licences:
     title: Common Drug Codes for India, flat files
     publisher: National Resource Centre for EHR Standards, C-DAC
     terms: >-
-      According to projects that use it, CC BY 4.0 with reuse limited to India. The licence file is inside the package, which is
-      handed out after filling in a form. Not read by us yet, so nothing is loaded.
-    terms_url: https://www.nrces.in/services/national-releases
-    may_load: false
+      Read on 27 December 2026 in License.txt of the package: Creative Commons Attribution 4.0. The package and works made from
+      it may be handed on within India. It contains some SNOMED CT codes and terms, which follow the SNOMED CT Affiliate
+      License. Not in this public repository, because the whole world can read it. OPEN: register for the affiliate licence
+      (free of charge for users in India, according to the publisher's site) before medoRa goes live.
+    terms_url: https://creativecommons.org/licenses/by/4.0/
+    may_load: true
     may_redistribute: false
     legal_review: pending
   - source_key: abdm

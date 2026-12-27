@@ -299,6 +299,17 @@ def test_a_recorded_problem_makes_the_check_fail() -> None:
     assert record.finish().notes == ["second: expected exit code 0, got None timed out after 5 s"]
 
 
+def test_a_failed_gate_names_the_function_in_the_report() -> None:
+    """The PROBLEM lines of a failed command are repeated in the notes, which also appear in the CI log."""
+    record = CheckRecorder("id", "title", "claim", "how")
+    output = "mutants=9 survived=4\nPROBLEM cloud.x: 4 survivors, baseline accepts 1\nMUTATION GATE: FAIL"
+    record.expect_exit(CommandResult(["gate"], 1, output, 1.0, False, ""), 0, "gate")
+    assert record.finish().notes == [
+        "gate: expected exit code 0, got 1 ",
+        "gate: PROBLEM cloud.x: 4 survivors, baseline accepts 1",
+    ]
+
+
 def test_links_go_only_to_github() -> None:
     """A link is escaped, and an address anywhere else is refused, including one that would run code."""
     assert 'href="https://github.com/a?b=1&amp;c=2"' in render_link("CI", "https://github.com/a?b=1&c=2")

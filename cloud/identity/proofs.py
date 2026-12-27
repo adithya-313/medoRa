@@ -22,7 +22,9 @@ import jwt
 ALGORITHM = "ES256"
 PROOF_TYPE = "dpop+jwt"
 # Together, these four fields are a public key on the curve P-256. A fifth one, "d", would be the private key.
-PUBLIC_KEY_FIELDS = {"kty", "crv", "x", "y"}
+# Round brackets make a tuple, which keeps its order. It is not alphabetical on purpose: key_thumbprint must sort by
+# itself, and with a sorted list here no test could notice if that sort were lost.
+PUBLIC_KEY_FIELDS = ("kty", "crv", "x", "y")
 MAX_PROOF_ID_LENGTH = 128
 
 
@@ -60,7 +62,7 @@ def read_public_key(proof: str) -> dict[str, Any]:
         raise ProofError("the proof has the wrong type or algorithm")
     key = header.get("jwk")
     # Exactly these fields: a key with extra ones could mean something else to another program, and "d" would be a secret.
-    if not isinstance(key, dict) or set(key) != PUBLIC_KEY_FIELDS or key["crv"] != "P-256":
+    if not isinstance(key, dict) or set(key) != set(PUBLIC_KEY_FIELDS) or key["crv"] != "P-256":
         raise ProofError("the proof contains no usable public key")
     return key
 
