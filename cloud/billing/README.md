@@ -44,6 +44,21 @@ to pay            95.00      rounded to the rupee, round off +0.50
 - Controlled drugs still need a pharmacist on duty (Phase 3), and the credit limit is checked by the database.
 - The server decides the time of a bill, so nobody can sell in the past.
 
+## Compared with the law
+
+Read on 27 December 2026 on the pages of the tax department (taxinformation.cbic.gov.in). This is not legal advice and does not
+replace the check by an accountant.
+
+| our rule | the text |
+| --- | --- |
+| tax inside a price: price x rate / (100 + all rates) | Rule 35 of the CGST Rules |
+| a sum in rupees: 50 paise or more go up | Section 170 of the CGST Act |
+| a discount printed on the bill lowers the taxable amount | Section 15(3)(a) of the CGST Act |
+
+**One question is open:** rounding up can make a customer pay a few paise more than the printed prices together, such as ₹31.00 for a
+strip with the MRP ₹30.91. Shops do this every day, but the law forbids selling above the MRP. `rounds_to_rupee=False` in a cart
+switches the rounding off. Ask the accountant.
+
 ## Not there yet
 
 - **30 bills have not been checked by a pharmacist or accountant.** This must happen before the first real shop uses billing
