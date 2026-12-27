@@ -2,15 +2,36 @@
   "candidates": {
     "react": {
       "size_kb": 66.5,
-      "same_behaviour": true
+      "same_behaviour": true,
+      "first_screen_ms": 80.9,
+      "keystroke_p95_ms": 8.3,
+      "add_line_p95_ms": 7.6,
+      "memory_mb": 3.2,
+      "dom_nodes": 623
     },
     "svelte": {
       "size_kb": 15.9,
-      "same_behaviour": true
+      "same_behaviour": true,
+      "first_screen_ms": 63.7,
+      "keystroke_p95_ms": 7.7,
+      "add_line_p95_ms": 7.4,
+      "memory_mb": 2.6,
+      "dom_nodes": 699
     },
     "solid": {
       "size_kb": 5.5,
-      "same_behaviour": true
+      "same_behaviour": true,
+      "first_screen_ms": 63.7,
+      "keystroke_p95_ms": 8.1,
+      "add_line_p95_ms": 7.3,
+      "memory_mb": 2.4,
+      "dom_nodes": 650
     }
+  },
+  "environment": {
+    "machine": "laptop",
+    "processor": "AMD Ryzen 7 7445HS w/ Radeon 740M Graphics     ",
+    "system": "win32 10.0.26300",
+    "browser": "159.0.4402.78"
   }
 }

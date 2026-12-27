@@ -1,3 +1,10 @@
 {
-  "same_answers": true
+  "same_answers": true,
+  "prepare_p95_ms": 0.67,
+  "memory_mb": 166.1,
+  "environment": {
+    "machine": "laptop",
+    "processor": "AMD Ryzen 7 7445HS w/ Radeon 740M Graphics     ",
+    "system": "win32 10.0.26300"
+  }
 }

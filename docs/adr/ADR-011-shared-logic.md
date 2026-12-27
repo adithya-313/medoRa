@@ -1,6 +1,6 @@
 # ADR-011: how counter and cloud decide the same
 
-Status: accepted, memory and speed still to be confirmed on the laptop.
+Status: accepted.
 Rules: [ADR-011-criteria.md](ADR-011-criteria.md), committed before the comparison.
 This file is written by `bench/write_counter_adrs.py` from `bench/adr011/results/`. Do not edit it by hand.
 
@@ -13,11 +13,11 @@ This file is written by `bench/write_counter_adrs.py` from `bench/adr011/results
 | rule | result | limit |
 | --- | --- | --- |
 | H1 same answers | yes | every shared case |
-| H2 memory of the idle app | not measured MB | below 200 MB |
-| H3 a bill of 20 lines, p95 | not measured ms | below 50 ms |
+| H2 memory of the idle app | 166.1 MB | below 200 MB |
+| H3 a bill of 20 lines, p95 | 0.67 ms | below 50 ms |
 | H4 a difference is noticed | yes | required checks lint, unit and integration |
 
-**Memory and speed only count from the owner's laptop** and are missing.
+Measured on the owner's laptop: machine: laptop, processor: AMD Ryzen 7 7445HS w/ Radeon 740M Graphics     , system: win32 10.0.26300.
 
 ## How the two stay equal
 
