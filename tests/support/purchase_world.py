@@ -7,6 +7,7 @@ import dataclasses
 import io
 import json
 import uuid
+from collections.abc import Sequence
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -135,7 +136,7 @@ def as_file(document: Any) -> str:
     return json.dumps(document)
 
 
-def as_table(header: list[str], *rows: list[object], separator: str = ",") -> str:
+def as_table(header: list[str], *rows: Sequence[object], separator: str = ",") -> str:
     """CSV text."""
     out = io.StringIO()
     csv.writer(out, delimiter=separator).writerows([header, *rows])
