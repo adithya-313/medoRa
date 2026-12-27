@@ -1,11 +1,10 @@
 # Desktop: the counter app
 
-Sells without internet on an old Windows computer. **Everything except the screens is ready.** The owner designs the screens; until then
-`ui/index.html` is a placeholder.
+Sells without internet on an old Windows computer. The screens follow the owner's design.
 
 ```
-screens (not built yet)
-   | show session.state, call its functions
+app/ (React)               what people see
+   | Desk, Office: which step, who is here
 src/counter/session.ts     one sale step by step: scan, calculate, pay, print
    |                 \
 src/counter/sale.ts   src/shell.ts ---- Tauri ----> src-tauri/src/main.rs (window, commands)
@@ -15,11 +14,17 @@ src/billing, src/compliance                          core/ (Rust): database, enc
 
 | folder | what it does |
 | --- | --- |
+| `app` | the screens; `office.ts` knows who works here, `world.ts` is everything outside the screens |
+| `app/billing` | the billing screen: `desk.ts` decides what happens, `stage.ts` moves the parts, the `.tsx` files draw |
+| `app/logic` | small decisions without a screen: the typed line, similar names, prescription texts, questions |
+| `app/demo` | a pretended shop and cloud for the browser tests; never part of the real app |
+| `e2e` | whole customers in a real browser |
 | `src/billing` | prices, tax, choice of the batch |
 | `src/compliance` | legal rules, codes on packs |
 | `src/counter` | a whole sale, the receipt, the customer screen |
 | `src/hardware` | barcode scanners, the language of receipt printers |
 | `src/identity` | who may work here while the internet is gone |
+| `src/cloud` | signing in, and all requests to the cloud |
 | `core` | everything that touches the disk, the printer or a secret; tested without a window |
 | `src-tauri` | the thin shell with the window |
 
@@ -32,7 +37,10 @@ src/billing, src/compliance                          core/ (Rust): database, enc
 ## Commands
 
 ```
+npm run demo                                      all screens with invented data, on http://localhost:4173 (?setup, ?cashier, ?offline)
 npm run test:ts                                   the logic
+npm run test:screens                              the screens in Chrome, on Windows in Edge
+npm run build:screens                             needed before every cargo command: Rust puts the screens into the program
 cd desktop && cargo test                          the core
 cd desktop && cargo build --release               the app; on Windows (on Linux it needs libwebkit2gtk-4.1-dev)
 desktop/target/release/measure                    speed of the core; only numbers from the owner's laptop count
@@ -46,14 +54,15 @@ uv run python -m tools.counter.write_counter_cases       needs PostgreSQL, see t
 node desktop/tools/write_counter_bills.ts
 ```
 
-## For whoever builds the screens
+## Rules for the screens
 
-- Create one `CounterSession(core, seller, draw)` with `core` from `src/shell.ts`. Show `session.state`; never calculate in a screen.
-- Give every key to a `ScanDetector`. If `press` returns a text, call `session.scan(text)`; if that returns a text, put it into the search box.
-- While `isScanning` is true, keep the characters out of the search box.
-- The recovery code from `setup.setUp` is shown once. Make sure that the owner writes it down.
+- A screen never calculates. Amounts, taxes, batches and legal decisions come from `CounterSession` or the cloud.
+- What happens is decided in a class or function without drawing (`desk.ts`, `logic/`), so that it can be tested with every key in milliseconds.
+- `State.prepared` can still belong to the cart before the last key. Wait for `session.ready()` before anything is decided with it.
+- The page has no access to the internet. Every request goes through Rust, which only knows the shop's own server (`core/src/cloud.rs`).
+- Colours at the edge mean the same everywhere: amber = look at this, red = the law forbids it, green = stored.
+- Everything works with the keyboard: Enter = black button, Backspace in an empty line = back, 1 to 9 = answers.
 - The customer screen shows only what `forCustomerScreen` returns.
-- `State.prepared.lines[].decisions` hold reason, remedy and paragraph of every legal rule. Show those with `block` first, then `warn`.
 
 ## Decisions
 
@@ -64,13 +73,19 @@ node desktop/tools/write_counter_bills.ts
 - **No sale on account without internet**: only the cloud knows the customer's limit.
 - The clock may not go back behind the last bill.
 
+- **Similar names** (`app/logic/lookalike.ts`): asked when at most 30% of the letters differ and the ingredients differ. It is a simple rule, not a
+  list of known mix-ups, and finds nothing if the first letters or the ingredients are unknown.
+- **The password is typed in the normal browser**, never in the app. The app gets a short code back (OAuth with PKCE, bound to this computer's key).
+
 ## Not there yet
 
-- Screens, animations and the tests of them in a browser. They come with the owner's design.
-- Fetching the data file and sending bills to the cloud (Phase 8). Until then a counter gets its file once, when it is set up, and
-  `load` refuses a new file as soon as there are bills.
-- Registers of the sales made offline are printed by the cloud, after the bills have been sent.
+- Sending bills to the cloud and fetching new prices and stock (Phase 8). Until then a counter gets its data once, when it is set up. Returns and
+  registers therefore only know bills that were made in the cloud.
+- Udhaar and bills to a business: only the cloud knows limit and GST details, so they cannot be made at the counter yet.
 - Offline, only the pharmacist on duty can sell prescription medicines at their own login. An approval from another login needs the cloud.
+- "Inform the Drugs Inspector" can be recorded only while the recall is open on the screen. After the return the batch leaves the list.
 - Malayalam on receipts: printers have no such letters. `rasterImage` prints pictures, and the screen has to draw them.
+- The browser tests use the engine of the app's window, but not the window itself. Printing on A4 paper, the second window and signing in through the
+  browser were never tried on a real counter computer.
 - Tried with pretended devices only: two real scanners, two real printers and three cashiers are part of the phase's exit gate.
 - The icon is a placeholder.

@@ -6,7 +6,11 @@
     "lib": ["es2022", "esnext.disposable", "dom", "dom.iterable"],
     "module": "esnext",
     "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "jsx": "react-jsx"
   },
   "include": [
     "desktop",

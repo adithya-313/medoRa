@@ -12,19 +12,22 @@ use std::sync::{Mutex, MutexGuard};
 
 use medora_core::backup::{self, BackupReport};
 use medora_core::bill::{NewBill, Prescription};
+use medora_core::cloud::{self, Addresses, Answer, Request};
 use medora_core::device::SystemProtector;
 use medora_core::error::{Result, error};
 use medora_core::printer::{self, Printer};
 use medora_core::store::{History, Hit, SaleData, Store, StoredBill};
 use medora_core::vault::{KeyFile, Vault};
 use serde_json::Value;
-use tauri::{Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
 const HITS: u32 = 20;
 
 /// What is open while the app runs. `store` is None until the counter is set up.
 struct Counter {
     folder: PathBuf,
+    /// medoRa's server and its login page. None until the setup has found them.
+    addresses: Mutex<Option<Addresses>>,
     open: Mutex<Option<Store>>,
 }
 
@@ -41,6 +44,15 @@ impl Counter {
     fn lock(&self) -> Opened<'_> {
         // "Poisoned" means that a command crashed while it held the lock. The database undoes unfinished work by itself, so going on is safe.
         Opened(self.open.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
+    }
+
+    fn addresses(&self) -> Result<Addresses> {
+        let known = self.addresses.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        known.clone().ok_or_else(|| error("not_connected", "the address of the server is not known yet"))
+    }
+
+    fn remember(&self, found: Option<Addresses>) {
+        *self.addresses.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = found;
     }
 
     fn database(&self) -> PathBuf {
@@ -99,6 +111,7 @@ fn set_up(counter: State<'_, Counter>, letter: String, data: String) -> Result<S
     let prepared = Store::open(&counter.database(), vault).and_then(|mut store| {
         store.load(&data)?;
         store.set_counter_letter(&letter)?;
+        store.set_setting("addresses", &serde_json::to_string(&counter.addresses()?)?)?;
         write_safely(&counter.key_path(), &serde_json::to_vec(&key_file)?)?;
         Ok(store)
     });
@@ -128,7 +141,71 @@ fn restore(counter: State<'_, Counter>, backup: PathBuf, code: String) -> Result
         remove_new_database(&counter.folder); // The backup still has everything.
         return Err(problem);
     }
+    // The backup also knows the server. Without it, nobody could sign in before the next start of the app.
+    counter.remember(kept_addresses(&store)?);
     *opened.0 = Some(store);
+    Ok(())
+}
+
+/// The addresses that were stored when the counter was set up.
+fn kept_addresses(store: &Store) -> Result<Option<Addresses>> {
+    Ok(store.setting("addresses")?.map(|text| serde_json::from_str(&text)).transpose()?)
+}
+
+/// Finds the server that the owner typed in, and its login page. The setup keeps both when it is finished.
+#[tauri::command(async)]
+fn connect(counter: State<'_, Counter>, server: String) -> Result<Addresses> {
+    let found = cloud::find_addresses(&server)?;
+    counter.remember(Some(found.clone()));
+    Ok(found)
+}
+
+#[tauri::command]
+fn addresses(counter: State<'_, Counter>) -> Option<Addresses> {
+    counter.addresses().ok()
+}
+
+#[tauri::command(async)]
+fn cloud_request(counter: State<'_, Counter>, request: Request) -> Result<Answer> {
+    cloud::request(&request, &counter.addresses()?)
+}
+
+#[tauri::command(async)]
+fn sign_in(counter: State<'_, Counter>, url: String) -> Result<String> {
+    cloud::sign_in(&url, &counter.addresses()?)
+}
+
+#[tauri::command]
+fn stop_sign_in() {
+    cloud::stop_sign_in();
+}
+
+/// Saves a register for Excel in the person's Downloads folder. Returns where it is. An older file with the same name is never overwritten.
+#[tauri::command(async)]
+fn save_file(app: AppHandle, name: String, text: String) -> Result<PathBuf> {
+    let folder = app.path().download_dir().map_err(|problem| error("file", problem.to_string()))?;
+    medora_core::files::save_new(&folder, &name, &text)
+}
+
+/// Opens the window for the customers, on the second screen if there is one.
+#[tauri::command(async)]
+fn show_customer_screen(app: AppHandle) -> Result<()> {
+    let failed = |problem: tauri::Error| error("window", problem.to_string());
+    if let Some(window) = app.get_webview_window("customer") {
+        return window.set_focus().map_err(failed);
+    }
+    let window = WebviewWindowBuilder::new(&app, "customer", WebviewUrl::App("index.html?screen=customer".into()))
+        .title("medoRa, customer")
+        .inner_size(1024.0, 600.0)
+        .build()
+        .map_err(failed)?;
+    let main = app.get_webview_window("main").and_then(|main| main.current_monitor().ok().flatten());
+    let screens = window.available_monitors().map_err(failed)?;
+    let second = screens.iter().find(|screen| main.as_ref().is_none_or(|main| screen.position() != main.position()));
+    if let Some(second) = second {
+        window.set_position(*second.position()).map_err(failed)?;
+        window.set_fullscreen(true).map_err(failed)?;
+    }
     Ok(())
 }
 
@@ -208,12 +285,20 @@ fn main() {
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;
             fs::create_dir_all(&folder)?;
-            let open = Mutex::new(open_existing(&folder)?.map(|(store, _)| store));
-            app.manage(Counter { folder, open });
+            let store = open_existing(&folder)?.map(|(store, _)| store);
+            let addresses = Mutex::new(store.as_ref().map(kept_addresses).transpose()?.flatten());
+            app.manage(Counter { folder, addresses, open: Mutex::new(store) });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             is_set_up,
+            connect,
+            addresses,
+            cloud_request,
+            sign_in,
+            stop_sign_in,
+            save_file,
+            show_customer_screen,
             set_up,
             restore,
             load_data,

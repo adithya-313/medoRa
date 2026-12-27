@@ -360,3 +360,14 @@ def test_a_bill_is_only_visible_in_its_own_shop(world: World, cashier: AppClient
     assert owner.call("GET", path).status_code == 200
     assert cashier.call("GET", path).status_code == 404
     assert cashier.call("GET", f"{path}/e-invoice").status_code == 404
+
+
+def test_a_new_counter_chooses_only_from_shops_that_the_person_may_see(
+    world: World, cashier: AppClient
+) -> None:
+    """The owner of a pharmacy sees its shops; nobody sees those of another pharmacy."""
+    own = str(world.asha.shop_id)
+    for client in (cashier, world.client("owner", "desktop")):
+        found = {shop["shop_id"] for shop in client.call("GET", "/shops").json()}
+        assert own in found
+        assert str(world.binu.shop_id) not in found

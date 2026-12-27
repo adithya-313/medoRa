@@ -11,6 +11,7 @@
  */
 
 import { leftRight, ReceiptBytes, type PaperWidth } from "../hardware/escpos.ts";
+import type { Bill as CloudBill } from "../cloud/cloud.ts";
 import type { Shop } from "./data.ts";
 import type { PreparedLine, PreparedSale } from "./sale.ts";
 
@@ -66,25 +67,74 @@ function linesFor(line: PreparedLine, total: number, width: number): string[] {
   return [...leftRight(line.product.name, rupees(total), width), batch];
 }
 
-/** Tax per rate: 500 -> taxable value, CGST and SGST together with that rate. */
-function taxTable(sale: PreparedSale, width: number): string[] {
-  const byRate = new Map<number, { taxable: number; cgst: number; sgst: number }>();
-  sale.lines.forEach((line, index) => {
-    const priced = sale.priced.lines[index];
-    const rate = line.product.gst_rate_basis_points;
-    const sum = byRate.get(rate) ?? { taxable: 0, cgst: 0, sgst: 0 };
-    byRate.set(rate, {
-      taxable: sum.taxable + (priced?.taxablePaise ?? 0),
-      cgst: sum.cgst + (priced?.cgstPaise ?? 0),
-      sgst: sum.sgst + (priced?.sgstPaise ?? 0),
-    });
-  });
+type Taxes = { rate: number; taxable: number; cgst: number; sgst: number };
+
+/** Tax per rate: the taxable value, CGST and SGST of all lines with 5% together, then of those with 12%, and so on. */
+function taxTable(lines: readonly Taxes[], width: number): string[] {
+  const byRate = new Map<number, Taxes>();
+  for (const { rate, taxable, cgst, sgst } of lines) {
+    const sum = byRate.get(rate) ?? { rate, taxable: 0, cgst: 0, sgst: 0 };
+    byRate.set(rate, { rate, taxable: sum.taxable + taxable, cgst: sum.cgst + cgst, sgst: sum.sgst + sgst });
+  }
   return [...byRate.entries()]
     .sort(([left], [right]) => left - right)
     .flatMap(([rate, sum]) => {
       const taxes = `CGST ${rupees(sum.cgst)} SGST ${rupees(sum.sgst)}`;
       return leftRight(`GST ${rate / 100}% on ${rupees(sum.taxable)}`, taxes, width);
     });
+}
+
+function taxesOf(sale: PreparedSale): Taxes[] {
+  return sale.lines.map((line, index) => {
+    const priced = sale.priced.lines[index];
+    const rate = line.product.gst_rate_basis_points;
+    return { rate, taxable: priced?.taxablePaise ?? 0, cgst: priced?.cgstPaise ?? 0, sgst: priced?.sgstPaise ?? 0 };
+  });
+}
+
+/** Name, address and licence of the shop, on top of bills and credit notes. */
+function printShop(out: ReceiptBytes, shop: Shop): void {
+  out.print([shop.legal_name], { bold: true, centred: true });
+  const address = [shop.address, shop.place, shop.pin_code].filter((part) => part !== null).join(", ");
+  const legal = [
+    address,
+    shop.gstin === null ? "" : `GSTIN ${shop.gstin}`,
+    shop.drug_licence_number === null ? "" : `D.L. No. ${shop.drug_licence_number}`,
+  ];
+  out.print(legal.filter((line) => line !== ""), { centred: true });
+}
+
+/**
+ * The credit note for goods that came back. `note` is read from the cloud, where a return is a bill with negative amounts; the paper shows
+ * them without the minus, because its title already says that the money goes back.
+ */
+export function printCreditNote(shop: Shop, note: CloudBill, originalNumber: string, paper: PaperWidth): Uint8Array {
+  const out = new ReceiptBytes(paper);
+  const { width } = out;
+  printShop(out, shop);
+  out.print(["CREDIT NOTE"], { bold: true, centred: true });
+  out.print(leftRight(note.number, printedTime(note.billed_at), width));
+  out.print([`For bill ${originalNumber}`]).rule();
+  for (const line of note.lines) {
+    out.print(leftRight(line.name, rupees(Math.abs(line.total_paise)), width));
+    out.print([`  ${Math.abs(line.units)} ${line.base_unit}  B:${line.batch_number}`]);
+  }
+  out.rule();
+  if (note.round_off_paise !== 0) {
+    out.print(leftRight("Round off", rupees(-note.round_off_paise), width));
+  }
+  out.print(leftRight("GIVEN BACK", `Rs ${rupees(Math.abs(note.payable_paise))}`, width), { bold: true });
+  for (const [method, amount] of Object.entries(note.payments)) {
+    out.print(leftRight(PAYMENT_NAMES[method] ?? method, rupees(Math.abs(amount)), width));
+  }
+  const taxes = note.lines.map((line) => ({
+    rate: line.gst_rate_basis_points,
+    taxable: Math.abs(line.taxable_paise),
+    cgst: Math.abs(line.cgst_paise),
+    sgst: Math.abs(line.sgst_paise),
+  }));
+  out.rule().print(taxTable(taxes, width));
+  return out.finish();
 }
 
 /** The payment slip: enough for the customer to prove the payment, and nothing about what was bought. */
@@ -104,14 +154,7 @@ export function printReceipt(receipt: Receipt, paper: PaperWidth): Uint8Array {
   const { shop, sale } = receipt;
   const out = new ReceiptBytes(paper);
   const width = out.width;
-  out.print([shop.legal_name], { bold: true, centred: true });
-  const address = [shop.address, shop.place, shop.pin_code].filter((part) => part !== null).join(", ");
-  const legal = [
-    address,
-    shop.gstin === null ? "" : `GSTIN ${shop.gstin}`,
-    shop.drug_licence_number === null ? "" : `D.L. No. ${shop.drug_licence_number}`,
-  ];
-  out.print(legal.filter((line) => line !== ""), { centred: true });
+  printShop(out, shop);
   out.print([receipt.isCopy ? "TAX INVOICE - COPY" : "TAX INVOICE"], { bold: true, centred: true });
   out.print(leftRight(receipt.number, printedTime(receipt.billedAt), width)).rule();
   sale.lines.forEach((line, index) => {
@@ -125,7 +168,7 @@ export function printReceipt(receipt: Receipt, paper: PaperWidth): Uint8Array {
   for (const [method, amount] of Object.entries(receipt.payments)) {
     out.print(leftRight(PAYMENT_NAMES[method] ?? method, rupees(amount), width));
   }
-  out.rule().print(taxTable(sale, width));
+  out.rule().print(taxTable(taxesOf(sale), width));
   if (receipt.pharmacist !== null) {
     out.print([`Pharmacist: ${receipt.pharmacist}`]);
   }

@@ -70,6 +70,14 @@ def action_for(access: Access, movement_type: str) -> str:
     return str(row[0])
 
 
+@router.get("/shops")
+def get_shops(access: Annotated[Access, Depends(Allow("shop.read"))]) -> list[dict[str, Any]]:
+    """List the shops this person may see. An owner has no shop of their own, so a new counter has to offer all of them."""
+    with access.transaction() as connection:
+        rows = connection.execute("SELECT shop_id, name FROM shops ORDER BY name, shop_id").fetchall()
+    return [{"shop_id": shop_id, "name": name} for shop_id, name in rows]
+
+
 @router.get("/shops/{shop_id}")
 def get_shop(access: Annotated[Access, Depends(Allow("shop.read"))], shop_id: UUID) -> dict[str, Any]:
     """Show a shop's details. A shop the person may not see gives the same answer as one that never existed."""

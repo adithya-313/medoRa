@@ -9,3 +9,8 @@ node_modules/
 mutants/
 desktop/target/
 desktop/src-tauri/gen/
+
+# Built from desktop/app (npm run build:screens)
+desktop/ui/
+desktop/ui-demo/
+test-results/

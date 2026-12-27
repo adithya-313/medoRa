@@ -23,6 +23,8 @@ export type Problem = { code: string; message: string };
 export type State = {
   lines: readonly WantedLine[];
   billDiscountPaise: number;
+  /** The discount on every line, also on those that are added later. 1000 basis points are 10%. */
+  discountBasisPoints: number;
   prescription: Prescription | null;
   /** The calculated bill; null while the cart is empty or cannot be sold (then `problem` says why). */
   prepared: PreparedSale | null;
@@ -34,13 +36,21 @@ export type State = {
 /** Who sells. canApprove: the pharmacist on duty, as the offline pass says (identity/offline_pass.ts). */
 export type Seller = { name: string; canApprove: boolean; pharmacist: string | null };
 
-const EMPTY: State = { lines: [], billDiscountPaise: 0, prescription: null, prepared: null, problem: null, last: null };
+const EMPTY: State = {
+  lines: [],
+  billDiscountPaise: 0,
+  discountBasisPoints: 0,
+  prescription: null,
+  prepared: null,
+  problem: null,
+  last: null,
+};
 
-function newLine(productId: string, units: number, scannedCode: string | null = null): WantedLine {
+function newLine(productId: string, units: number, discountBasisPoints: number, scannedCode: string | null): WantedLine {
   return {
     product_id: productId,
     units,
-    discount_basis_points: 0,
+    discount_basis_points: discountBasisPoints,
     pack_price_paise: null,
     batch_id: null,
     override_reason: null,
@@ -63,6 +73,7 @@ export class CounterSession {
   /** A bill that was sent to the core without getting an answer. Until it is clear whether it was stored, nothing else is sold. */
   private unanswered: { bill: NewBill; prepared: PreparedSale; shop: Shop } | null = null;
   private paying: Promise<StoredBill | null> | null = null;
+  private calculating: Promise<void> | null = null;
   /** Counts the calculations. An old one that finishes late is thrown away. */
   private latest = 0;
 
@@ -92,7 +103,25 @@ export class CounterSession {
   }
 
   /** Changes the cart and calculates again. */
-  private async change(changes: Partial<State>): Promise<void> {
+  private change(changes: Partial<State>): Promise<void> {
+    this.calculating = this.calculate(changes);
+    return this.calculating;
+  }
+
+  /**
+   * Waits until the last change is calculated. Until then `state.prepared` still belongs to the cart before.
+   *
+   * Example: "10%" and Enter, Enter within a few milliseconds. Without waiting, the second Enter would take the amount without the discount.
+   */
+  async ready(): Promise<void> {
+    let seen: Promise<void> | null = null;
+    while (seen !== this.calculating) {
+      seen = this.calculating;
+      await seen;
+    }
+  }
+
+  private async calculate(changes: Partial<State>): Promise<void> {
     if (this.paying !== null) {
       this.show({ problem: { code: "busy", message: "the last sale is just being stored" } });
       return;
@@ -128,7 +157,7 @@ export class CounterSession {
     const index = lines.findIndex((line) => line.product_id === productId && line.scanned_code === scannedCode && line.batch_id === null);
     const existing = lines[index];
     if (existing === undefined) {
-      lines.push(newLine(productId, units, scannedCode));
+      lines.push(newLine(productId, units, this.state.discountBasisPoints, scannedCode));
     } else {
       lines[index] = { ...existing, units: existing.units + units };
     }
@@ -151,9 +180,21 @@ export class CounterSession {
     await this.change({ billDiscountPaise: paise });
   }
 
+  /** Gives the same discount on every line. */
+  async setDiscount(basisPoints: number): Promise<void> {
+    const lines = this.state.lines.map((line) => ({ ...line, discount_basis_points: basisPoints }));
+    await this.change({ lines, discountBasisPoints: basisPoints });
+  }
+
+  /** Puts an earlier cart back ("Undo"), or calculates the same cart again. */
+  async setLines(lines: readonly WantedLine[]): Promise<void> {
+    const discount = this.state.discountBasisPoints;
+    await this.change({ lines: lines.map((line) => ({ ...line, discount_basis_points: discount })) });
+  }
+
   /** Forgets the cart, for example when the customer changes their mind. */
   async clear(): Promise<void> {
-    await this.change({ lines: [], billDiscountPaise: 0, prescription: null });
+    await this.change({ lines: [], billDiscountPaise: 0, discountBasisPoints: 0, prescription: null });
   }
 
   /**

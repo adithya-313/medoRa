@@ -1,13 +1,13 @@
 /**
- * The real core of the app, reached through Tauri. Every function calls the command with the same name in desktop/src-tauri/src/main.rs.
+ * The real world of the app, reached through Tauri. Every function calls the command with the same name in desktop/src-tauri/src/main.rs.
  *
- * Only this file knows Tauri. Everything else uses the type `Core` and can therefore be tested without the app.
+ * Only this file knows Tauri. Everything else uses the types `Core` and `World` and can therefore be tested without the app.
  */
 
 import { invoke } from "@tauri-apps/api/core";
+import type { World } from "../app/world.ts";
 import { indianDay } from "./counter/facts.ts";
-import type { Core, Printer } from "./counter/store.ts";
-import type { CachedPass, PassStore } from "./identity/offline_pass.ts";
+import type { Core } from "./counter/store.ts";
 
 export const core: Core = {
   search: (typed) => invoke("search", { typed, today: indianDay(new Date().toISOString()) }),
@@ -25,20 +25,20 @@ export const core: Core = {
   },
 };
 
-/** What the setup wizard needs. `setUp` returns the recovery code: show it once, and let the owner write it down. */
-export const setup = {
-  isSetUp: (): Promise<boolean> => invoke("is_set_up"),
-  setUp: (letter: string, data: string): Promise<string> => invoke("set_up", { letter, data }),
-  restore: (backup: string, code: string): Promise<void> => invoke("restore", { backup, code }),
-  loadData: (data: string): Promise<void> => invoke("load_data", { data }),
-  setPrinter: (printer: Printer): Promise<void> => invoke("set_printer", { printer }),
-};
-
-/** Keeps the offline pass (identity/offline_pass.ts) encrypted on this computer. */
-export const passStore: PassStore = {
-  load: async () => {
-    const text = await invoke<string | null>("secret", { name: "offline_pass" });
-    return text === null ? null : (JSON.parse(text) as CachedPass);
-  },
-  save: (cached) => invoke("save_secret", { name: "offline_pass", text: JSON.stringify(cached) }),
+export const world: World = {
+  core,
+  isSetUp: () => invoke("is_set_up"),
+  connect: (server) => invoke("connect", { server }),
+  addresses: () => invoke("addresses"),
+  request: (request) => invoke("cloud_request", { request }),
+  signIn: (url) => invoke("sign_in", { url }),
+  stopSignIn: () => invoke("stop_sign_in"),
+  setUp: (letter, data) => invoke("set_up", { letter, data }),
+  restore: (backup, code) => invoke("restore", { backup, code }),
+  setPrinter: (printer) => invoke("set_printer", { printer }),
+  loadSecret: (name) => invoke("secret", { name }),
+  saveSecret: (name, text) => invoke("save_secret", { name, text }),
+  saveFile: (name, text) => invoke("save_file", { name, text }),
+  showCustomerScreen: () => invoke("show_customer_screen"),
+  now: () => new Date(),
 };
