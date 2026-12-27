@@ -61,7 +61,7 @@ fn print_installed(name: &str, bytes: &[u8]) -> Result<()> {
     };
     use windows::core::{HSTRING, PWSTR};
 
-    let failed = |step: &str| error("printer_offline", format!("{step}: {}", windows::core::Error::from_win32()));
+    let failed = |step: &str| error("printer_offline", format!("{step}: {}", windows::core::Error::from_thread()));
     let mut kind: Vec<u16> = "RAW\0".encode_utf16().collect();
     let mut title: Vec<u16> = "medoRa\0".encode_utf16().collect();
     let mut printer = PRINTER_HANDLE::default();
