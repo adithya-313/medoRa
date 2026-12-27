@@ -53,7 +53,7 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 ## Medicine data
 - Every rule and every list row names its document. No document, no row. Never guess a legal rule.
 - `data/master/curated/licences.yaml` decides what may be loaded. This repository is public: data whose licence limits
-  sharing stays out of it.
+  sharing stays out of it, above all the list of medicine brands.
 - After changing a curated file, build the snapshot again and `dvc add` it (`data/README.md`).
 
 ## Habits
