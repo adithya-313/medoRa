@@ -38,6 +38,8 @@ jobs:
           uv run --frozen python -m tools.trial.server --port 58000 --strips 100000 --requests-per-minute 1000000 > trial.txt 2>&1 &
           timeout 180 sh -c 'until grep -q "^Type this" trial.txt; do sleep 1; done'
           ADR013_TRIAL="$(grep '^READY' trial.txt)" node bench/adr013/run.ts outbox $OPERATIONS
+          # Otherwise the job waits for it at the end.
+          pkill -f tools.trial.server
       - name: cr-sqlite
         if: ${{ !cancelled() }}
         run: |

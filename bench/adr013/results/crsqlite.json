@@ -1,46 +1,46 @@
 {
   "candidate": "crsqlite",
-  "operations": 600,
+  "operations": 10000,
   "seed": 20261228,
-  "selling_seconds": 2.357,
-  "healing_seconds": 0.329,
+  "selling_seconds": 32.863,
+  "healing_seconds": 0.608,
   "h1_lost": 0,
   "h2_foreign_or_doubled": 0,
   "h3_hashes": {
-    "wanted": "6af3563947e30ea9",
-    "cloud": "6af3563947e30ea9",
+    "wanted": "30db36b2950f8a44",
+    "cloud": "30db36b2950f8a44",
     "counters": [
-      "6af3563947e30ea9",
-      "6af3563947e30ea9",
-      "6af3563947e30ea9"
+      "30db36b2950f8a44",
+      "30db36b2950f8a44",
+      "30db36b2950f8a44"
     ]
   },
   "h3_all_equal": true,
   "h4_forged_bill_was_believed": true,
   "lines": [
     {
-      "connections": 31,
-      "cut": 13,
-      "lost": 0,
-      "halfLost": 2,
-      "doubled": 2,
-      "late": 2
+      "connections": 406,
+      "cut": 169,
+      "lost": 27,
+      "halfLost": 21,
+      "doubled": 14,
+      "late": 11
     },
     {
-      "connections": 30,
-      "cut": 13,
-      "lost": 1,
-      "halfLost": 2,
-      "doubled": 2,
-      "late": 0
+      "connections": 379,
+      "cut": 165,
+      "lost": 16,
+      "halfLost": 25,
+      "doubled": 20,
+      "late": 13
     },
     {
-      "connections": 23,
-      "cut": 2,
-      "lost": 0,
-      "halfLost": 0,
-      "doubled": 0,
-      "late": 1
+      "connections": 389,
+      "cut": 209,
+      "lost": 13,
+      "halfLost": 19,
+      "doubled": 13,
+      "late": 13
     }
   ]
 }

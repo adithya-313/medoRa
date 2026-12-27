@@ -34,7 +34,13 @@ export const candidate: Candidate = {
     const known = await first.core.saleData([...new Set(hits.map((hit) => hit.product_id))]);
     // Without prescriptions, because the other candidates know nothing about laws.
     const free = known.products.filter(({ legal }) => legal.every((state) => state.prescription_class === "none")).map((product) => product.product_id);
-    const stock = known.batches.filter((batch) => free.includes(batch.product_id)).slice(0, BATCHES);
+    // One batch of each medicine first, as in a real shop, where the counters rarely sell the same medicine in the same moment.
+    const place = (batch: { product_id: string; batch_id: string }): number =>
+      known.batches.filter((other) => other.product_id === batch.product_id).findIndex((other) => other.batch_id === batch.batch_id);
+    const stock = known.batches
+      .filter((batch) => free.includes(batch.product_id))
+      .sort((one, two) => place(one) - place(two))
+      .slice(0, BATCHES);
     const productOf = new Map(stock.map((batch) => [batch.batch_id, batch.product_id]));
     const opening = new Map(stock.map((batch) => [batch.batch_id, batch.units]));
     /** Everybody begins with 1,000 in this comparison; our shop has other numbers. */

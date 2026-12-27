@@ -129,6 +129,8 @@ class Receiver:
                     return KNOWN
                 outcome = STORED
                 if event.kind == SALE:
+                    # Noted first, because at the end of a sale the whole pharmacy waits for the audit log. If the sale fails, both are undone.
+                    self.remember(connection, event, outcome)
                     store_synced_sale(
                         connection, self.tenant_id, self.shop_id, letter, content, seller, self.laws
                     )
@@ -137,9 +139,9 @@ class Receiver:
                         connection, self.tenant_id, content, event.hlc, seller.actor, self.now
                     )
                     outcome = STORED if is_newest else SUPERSEDED
+                    self.remember(connection, event, outcome)
                 else:
                     raise ValueError(f"unknown kind of event: {event.kind}")
-                self.remember(connection, event, outcome)
                 return outcome
         except CONTENT_ERRORS as error:
             return self.park(event, error)

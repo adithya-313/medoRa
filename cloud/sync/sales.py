@@ -3,11 +3,13 @@
 create_bill() in cloud/billing decides whether a sale may happen. Here it has happened: batches, prices and answers of the rules are taken as the
 counter wrote them. The database still checks every sum. What would have stopped the sale becomes a task for the pharmacist.
 
-The order of the locks is that of cloud/billing/storage.py: stock, bill counter, prescription, audit chain.
+The order of the locks is that of cloud/billing/storage.py: stock, bill counter, prescription, audit chain. The last one is held for as short as
+possible.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, datetime
 from typing import Any
 from uuid import UUID, uuid5
@@ -134,6 +136,16 @@ def store_synced_sale(
     )
     insert_counter_findings(connection, tenant_id, bill_id, lines)
     insert_payments(connection, tenant_id, bill, "sale", sale["payments"])
+    note_stock_and_recalls(connection, tenant_id, shop_id, bill_id, lines)
+    note_laws(connection, tenant_id, shop_id, bill_id, classes, prescription is not None)
+    if was_used_up:
+        reused = f"Bill {bill.number}: the prescription was used more often than the doctor has allowed"
+        add_task(connection, tenant_id, shop_id, "prescription_reused", reused, bill_id=bill_id)
+    if needs_prescription and not is_covered_by_duty(connection, approval_id, billed_at):
+        off_duty = f"Bill {bill.number}: no pharmacist was on duty at the time of the sale"
+        add_task(connection, tenant_id, shop_id, "approved_off_duty", off_duty, bill_id=bill_id)
+    # From here on we hold the end of the pharmacy's audit chain, and every other sale of this pharmacy waits. So this comes last. When three
+    # counters send a whole day at once, it makes the difference between working side by side and one after the other.
     for position, line in enumerate(lines):
         record_movement(
             connection,
@@ -159,14 +171,6 @@ def store_synced_sale(
         "sold_without_internet": True,
     }
     append_entry(connection, seller.actor, "bill.created", "bill", str(bill_id), details)
-    note_stock_and_recalls(connection, tenant_id, shop_id, bill_id, lines)
-    note_laws(connection, tenant_id, shop_id, bill_id, classes, prescription is not None)
-    if was_used_up:
-        reused = f"Bill {bill.number}: the prescription was used more often than the doctor has allowed"
-        add_task(connection, tenant_id, shop_id, "prescription_reused", reused, bill_id=bill_id)
-    if needs_prescription and not is_covered_by_duty(connection, approval_id, billed_at):
-        off_duty = f"Bill {bill.number}: no pharmacist was on duty at the time of the sale"
-        add_task(connection, tenant_id, shop_id, "approved_off_duty", off_duty, bill_id=bill_id)
     return bill_id
 
 
@@ -226,15 +230,22 @@ def insert_counter_findings(
 def note_stock_and_recalls(
     connection: Connection, tenant_id: UUID, shop_id: UUID, bill_id: UUID, lines: list[dict[str, Any]]
 ) -> None:
-    """Write a task for every batch that is now below zero, and for every batch that is recalled."""
+    """Write a task for every batch that this sale brings below zero, and for every batch that is recalled.
+
+    Runs before the sale is subtracted. Nobody else can change the stock in between, because we hold the lock of these products.
+    """
+    sold: Counter[UUID] = Counter()
+    for line in lines:
+        sold[UUID(line["batch_id"])] += line["units"]
     rows = connection.execute(
         "SELECT batches.product_id, batches.batch_id, products.name, batch_number, "
-        "(SELECT sum(quantity) FROM stock_movements WHERE shop_id = %(shop)s AND batch_id = batches.batch_id), "
+        "(SELECT coalesce(sum(quantity), 0) FROM stock_movements WHERE shop_id = %(shop)s AND batch_id = batches.batch_id), "
         "(SELECT alert FROM batch_recall(batches.batch_id) WHERE state = 'frozen') "
         "FROM batches JOIN products USING (product_id) WHERE batch_id = ANY(%(batches)s) ORDER BY batches.batch_id",
-        {"shop": shop_id, "batches": [UUID(line["batch_id"]) for line in lines]},
+        {"shop": shop_id, "batches": list(sold)},
     ).fetchall()
-    for product_id, batch_id, name, batch_number, left, alert in rows:
+    for product_id, batch_id, name, batch_number, units, alert in rows:
+        left = units - sold[batch_id]
         about: dict[str, Any] = {"bill_id": bill_id, "product_id": product_id, "batch_id": batch_id}
         if left < 0:
             text = f"{name}, batch {batch_number}: {-left} more sold than there were. Count the shelf"
