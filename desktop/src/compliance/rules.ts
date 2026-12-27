@@ -195,7 +195,7 @@ export function decide(
       reason: rule.reason,
       remedy: rule.remedy,
       citation: rule.citation,
-      detail: explanations.length > 0 ? explanations.join("; ") : null,
+      detail: explanations.join("; ") || null,
     });
   }
   return decisions;
