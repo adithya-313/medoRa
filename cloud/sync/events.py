@@ -18,7 +18,8 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from datetime import datetime
 from uuid import UUID
 
@@ -112,7 +113,44 @@ class Receiver:
             MissingEventError: If a number is skipped. The events before it are stored.
             EventConflictError: If a number was used for something else.
         """
-        return [self.receive_one(event) for event in events]
+        with self.only_request_of({event.counter_id for event in events}):
+            known = self.find_known(events)
+            return [
+                KNOWN
+                if (event.counter_id, event.sequence, event.content_sha256) in known
+                else self.receive_one(event)
+                for event in events
+            ]
+
+    @contextmanager
+    def only_request_of(self, counter_ids: set[UUID]) -> Iterator[None]:
+        """Let other requests of the same counters wait until this one is finished.
+
+        Needed when a line breaks: the counter sends its hundred events again while we are still storing them. Without this, both requests would take
+        turns, event by event, and everybody would wait twice as long. The lock lasts longer than one transaction, so it is given back by hand.
+        """
+        # Always in the same order. Two requests that lock A, B and B, A would wait for each other forever.
+        keys = sorted(str(counter_id) for counter_id in counter_ids)
+        connection = self.connection
+        try:
+            for key in keys:
+                connection.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (key,))
+            yield
+        finally:
+            # A lost connection has no locks any more, and asking it would hide the real error.
+            if not connection.closed:
+                for key in keys:
+                    connection.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
+
+    def find_known(self, events: Sequence[Event]) -> set[tuple[UUID, int, str]]:
+        """Counter, number and fingerprint of the events that are stored already. One question instead of one per event."""
+        with tenant_transaction(self.connection, self.tenant_id, acting_as=self.sender) as connection:
+            rows = connection.execute(
+                "SELECT counter_id, sequence, content_sha256 FROM sync_events JOIN counters USING (tenant_id, counter_id) "
+                "WHERE shop_id = %s AND (counter_id, sequence) IN (SELECT * FROM unnest(%s::uuid[], %s::bigint[]))",
+                (self.shop_id, [event.counter_id for event in events], [event.sequence for event in events]),
+            ).fetchall()
+        return {(counter_id, sequence, fingerprint) for counter_id, sequence, fingerprint in rows}
 
     def receive_one(self, event: Event) -> str:
         """Take one event."""
