@@ -158,7 +158,9 @@ describe("questions", () => {
     }); // prettier-ignore
 
   it("asks red for what is forbidden, whatever was answered", () => {
-    const [question] = questionsFor(prepare("Cold mix", 10), new Set(["ban.forbidden batch-B070X77"]));
+    const sale = prepare("Cold mix", 10);
+    const keys = questionsFor(sale, new Set()).map(({ key }) => key);
+    const [question] = questionsFor(sale, new Set(keys));
     assert.strictEqual(question?.tone, "red");
     assert.strictEqual(question.title, "Can't sell Cold mix");
     assert.ok(question.detail.includes("S.O."));

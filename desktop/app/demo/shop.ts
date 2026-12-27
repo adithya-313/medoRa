@@ -81,6 +81,10 @@ export class DemoShop {
     if (place >= 0) {
       return { bill_id: bill.bill_id, number: this.numberOf(place), already_stored: true };
     }
+    // Like check_bill in the real core (desktop/core/src/bill.rs).
+    if (Object.values(bill.payments).reduce((sum, paid) => sum + paid, 0) !== bill.payable_paise) {
+      throw { code: "wrong_payment", message: "the payments are not the amount to pay" };
+    }
     this.bills.push(bill);
     this.batches = this.batches.map((batch) => {
       const sold = bill.lines.filter((line) => line["batch_id"] === batch.batch_id).reduce((sum, line) => sum + Number(line["units"]), 0);

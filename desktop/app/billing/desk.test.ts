@@ -88,6 +88,21 @@ describe("selling", () => {
     desk.close();
   });
 
+  it("does not go on to the next customer before the printer has answered", async () => {
+    let answer = (): void => undefined;
+    const { desk, say } = open({ core: { print: () => new Promise((done) => (answer = done)) } });
+    await say("hot water");
+    await desk.enter();
+    const paying = desk.enter();
+    await new Promise((done) => setTimeout(done, 5));
+    await desk.enter();
+    assert.strictEqual(desk.mode, "done");
+    answer();
+    await paying;
+    assert.strictEqual(desk.done?.isPrinted, true);
+    desk.close();
+  });
+
   it("keeps the cart if somebody has to sign in first", async () => {
     let isSignedIn = false;
     const { shop, desk, say } = open({ maySell: async () => isSignedIn });
@@ -323,6 +338,45 @@ describe("the cart", () => {
     assert.deepStrictEqual(cart(), ["Dolo 650 x 3"]);
   });
 
+  it("takes the new amount although Enter comes before the discount is calculated", async () => {
+    const shop = new DemoShop();
+    const slow = async (ids: string[]) => {
+      await new Promise((done) => setTimeout(done, 5));
+      return shop.core.saleData(ids);
+    };
+    const { desk, say } = open({ core: { ...shop.core, saleData: slow } });
+    await say("hot water");
+    void desk.setUnits(0, 9);
+    await desk.enter();
+    assert.strictEqual(desk.choice?.title, "Only 7 Hot water bottle left", "the question about the newest cart");
+    await desk.undo();
+    await desk.setUnits(0, 1);
+    desk.back();
+    await desk.enter();
+    void desk.setDiscount(50);
+    await desk.enter();
+    assert.deepStrictEqual([desk.mode, shop.bills[0]?.payments], ["done", { cash: 17_500 }]);
+    desk.close();
+  });
+
+  it("says so when the amount changes, because another customer took the cheaper batch", async () => {
+    const { shop, desk, say } = open();
+    await say("strong tonic 1");
+    await answerAll(desk);
+    const [first, second] = shop.batches.filter((batch) => batch.batch_id === "batch-B110X77" || batch.batch_id === "batch-B002X77");
+    assert.ok(first && second);
+    await say("hot water 1");
+    await answerAll(desk);
+    const before = desk.payablePaise;
+    // As if the other counter window had sold it: the same stock with a new price.
+    shop.batches = shop.batches.map((batch) => (batch.batch_id === "batch-B110X77" ? { ...batch, mrp_paise: 50_000 } : batch));
+    desk.mode = "pay";
+    await desk.enter();
+    assert.deepStrictEqual([shop.bills.length, desk.choice?.title], [0, `Now it is ₹${(before - 34_900 + 50_000) / 100}`]);
+    await desk.pick(0);
+    assert.ok(desk.mode === "pay" || desk.mode === "rx");
+  });
+
   it("takes scans from everywhere except in front of a question", async () => {
     const { desk, say, cart } = open();
     await desk.scan("8901234567890");
@@ -334,8 +388,72 @@ describe("the cart", () => {
     await desk.scan("4006381333931");
     assert.ok(desk.read.includes("not known"));
     await say("cold mix");
+    const before = cart();
     await desk.scan("8901234567890");
-    assert.strictEqual(desk.mode, "choice");
+    assert.deepStrictEqual([desk.mode, cart()], ["choice", before]);
     desk.close();
+  });
+});
+
+/** Numbers that look random but are the same in every run, so that a failure can be repeated (mulberry32, a well-known tiny generator). */
+function randomFrom(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+describe("whatever is pressed", () => {
+  const TEXTS = [
+    "dolo 650 10", "dolo 5", "azee 500 1-0-1 x3", "hydroxyzine 4", "cold mix 3", "nise 5", "hot water 9", "ketmin", "10%", "zzz", "100",
+    "Leela Thomas, 48213, Kochi", "Anu S, Aluva", "881, 27 Dec", "x", "1", "",
+  ]; // prettier-ignore
+
+  it("never stores a forbidden sale, a wrong amount or more than there is", async () => {
+    let stored = 0;
+    for (let seed = 1; seed <= 150; seed += 1) {
+      const random = randomFrom(seed);
+      const pick = (count: number): number => Math.floor(random() * count);
+      const { shop, desk, say } = open({ seller: () => ({ ...PHARMACIST, canApprove: seed % 3 !== 0 }) });
+      const actions: (() => unknown)[] = [
+        () => say(TEXTS[pick(TEXTS.length)] ?? ""),
+        () => say(TEXTS[pick(TEXTS.length)] ?? ""),
+        () => desk.enter(),
+        () => desk.enter(),
+        () => desk.pick(pick(3)),
+        () => desk.back(),
+        () => desk.step(random() < 0.5 ? 1 : -1),
+        () => desk.undo(),
+        () => desk.remove(pick(3)),
+        () => desk.scan("8901234567890"),
+        () => desk.addCustomer(),
+        () => desk.openCustomer(pick(3)),
+        () => desk.openBatches(0),
+        () => desk.focusOn(pick(4)),
+        () => desk.setWay(random() < 0.5 ? "upi" : "cash"),
+      ];
+      for (let press = 0; press < 60; press += 1) {
+        const action = actions[pick(actions.length)];
+        // Every fifth time the next key does not wait for this one, as with a fast typist on a slow computer.
+        const running = action?.();
+        if (pick(5) > 0) {
+          await running;
+        }
+      }
+      await new Promise((done) => setTimeout(done, 0));
+      desk.close();
+      for (const bill of shop.bills) {
+        const findings = bill.lines.flatMap((line) => line["findings"] as { outcome: string }[]);
+        assert.ok(findings.every(({ outcome }) => outcome !== "block"), `seed ${seed}`);
+        assert.strictEqual(Object.values(bill.payments).reduce((sum, paid) => sum + paid, 0), bill.payable_paise, `seed ${seed}`);
+        assert.ok(bill.lines.length > 0);
+      }
+      assert.ok(shop.batches.every((batch) => batch.units >= 0), `seed ${seed}`);
+      stored += shop.bills.length;
+    }
+    assert.ok(stored > 50, `only ${stored} bills: the test hardly tests anything`);
   });
 });

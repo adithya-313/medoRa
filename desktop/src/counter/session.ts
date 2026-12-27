@@ -73,6 +73,7 @@ export class CounterSession {
   /** A bill that was sent to the core without getting an answer. Until it is clear whether it was stored, nothing else is sold. */
   private unanswered: { bill: NewBill; prepared: PreparedSale; shop: Shop } | null = null;
   private paying: Promise<StoredBill | null> | null = null;
+  private calculating: Promise<void> | null = null;
   /** Counts the calculations. An old one that finishes late is thrown away. */
   private latest = 0;
 
@@ -102,7 +103,25 @@ export class CounterSession {
   }
 
   /** Changes the cart and calculates again. */
-  private async change(changes: Partial<State>): Promise<void> {
+  private change(changes: Partial<State>): Promise<void> {
+    this.calculating = this.calculate(changes);
+    return this.calculating;
+  }
+
+  /**
+   * Waits until the last change is calculated. Until then `state.prepared` still belongs to the cart before.
+   *
+   * Example: "10%" and Enter, Enter within a few milliseconds. Without waiting, the second Enter would take the amount without the discount.
+   */
+  async ready(): Promise<void> {
+    let seen: Promise<void> | null = null;
+    while (seen !== this.calculating) {
+      seen = this.calculating;
+      await seen;
+    }
+  }
+
+  private async calculate(changes: Partial<State>): Promise<void> {
     if (this.paying !== null) {
       this.show({ problem: { code: "busy", message: "the last sale is just being stored" } });
       return;

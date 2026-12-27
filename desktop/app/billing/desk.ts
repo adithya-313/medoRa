@@ -528,6 +528,7 @@ export class Desk {
 
   /** Shows the first problem or legal question about the bill. False: there is none. */
   private async hasQuestion(): Promise<boolean> {
+    await this.session.ready();
     const { problem, prepared } = this.session.state;
     if (problem !== null) {
       await this.askAboutProblem(problem);
@@ -566,6 +567,15 @@ export class Desk {
     } else if (problem.code === "rules_missing") {
       const detail = "The legal rules are not loaded on this computer. Ask for help before you sell anything.";
       this.ask({ tone: "red", title: "Selling is not possible", detail, rule: "", options: [again] });
+    } else if (problem.code === "wrong_payment") {
+      // The core compares the payment with the bill. They differ if the price has changed while the customer looked for the money.
+      await this.session.setLines(this.session.state.lines);
+      const detail = "Another bill took the last units of a batch with another price. Tell the customer the new amount.";
+      const act = async (): Promise<void> => {
+        this.setMode("bill");
+        await this.checkOut();
+      };
+      this.ask({ tone: "amber", title: `Now it is ${shortMoney(this.payablePaise)}`, detail, rule: "", options: [{ text: "Go on", act }] });
     } else if (problem.code === "not_enough" && (await this.askAboutStock())) {
       return;
     } else if (problem.code === "expired" || problem.code === "unknown_batch") {
@@ -930,9 +940,7 @@ export class Desk {
   }
 
   private async pay(): Promise<void> {
-    const payable = this.session.state.prepared?.priced.payablePaise ?? 0;
-    const changePaise = this.way === "cash" ? Math.max(0, this.givenPaise - payable) : 0;
-    const isShort = this.way === "cash" && this.givenPaise > 0 && this.givenPaise < payable;
+    const isShort = this.way === "cash" && this.givenPaise > 0 && this.givenPaise < this.payablePaise;
     if (this.isPaying || (isShort && this.mode === "pay")) {
       return;
     }
@@ -945,6 +953,10 @@ export class Desk {
       return;
     }
     const { session } = this;
+    await session.ready();
+    // From here to session.pay nothing is waited for, so the amount cannot change in between.
+    const payable = session.state.prepared?.priced.payablePaise ?? 0;
+    const changePaise = this.way === "cash" ? Math.max(0, this.givenPaise - payable) : 0;
     const stored = await session.pay({ [this.way]: payable });
     const last = session.state.last;
     if (stored === null || last === null) {
