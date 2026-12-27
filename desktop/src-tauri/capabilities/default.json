@@ -2,6 +2,6 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "The window may only call the commands of our own core. No files, no shell, no internet.",
-  "windows": ["main"],
+  "windows": ["main", "customer"],
   "permissions": ["core:default"]
 }

@@ -11,13 +11,17 @@
 //! | `device.rs`  | keeps the key safe on this computer (Windows)                       |
 //! | `backup.rs`  | copies the database to a second drive, and back                     |
 //! | `printer.rs` | sends bytes to a receipt printer                                    |
+//! | `files.rs`   | saves an exported file without overwriting another one              |
+//! | `cloud.rs`   | talks to medoRa's server, and to nobody else                        |
 //!
 //! Read next: `store.rs`.
 
 pub mod backup;
 pub mod bill;
+pub mod cloud;
 pub mod device;
 pub mod error;
+pub mod files;
 pub mod printer;
 pub mod store;
 pub mod vault;
