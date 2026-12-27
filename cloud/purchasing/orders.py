@@ -219,14 +219,14 @@ def read_order(connection: Connection, order_id: UUID, today: date) -> dict[str,
 def reminder(order: dict[str, Any], days_overdue: int) -> str | None:
     """A text that the shop can send to the supplier. None: there is nothing to remind of.
 
-    Example: "Order 12 of Sunrise Medicals was promised for 20 December and is 3 days late. When will it come?"
+    Example: "Order 12 of Sunrise Pharmacy was promised for 20 December and is 3 days late. When will it come?"
     """
     if days_overdue <= 0:
         return None
     day = order["expected_on"]
     days = "1 day" if days_overdue == 1 else f"{days_overdue} days"
-    part = "the rest of " if order["state"] == PART_RECEIVED else ""
-    return f"{part.capitalize() if part else ''}{'o' if part else 'O'}rder {order['number']} of {order['shop']} was promised for {day.day} {day:%B} and is {days} late. When will it come?"
+    start = "The rest of order" if order["state"] == PART_RECEIVED else "Order"
+    return f"{start} {order['number']} of {order['shop']} was promised for {day.day} {day:%B} and is {days} late. When will it come?"
 
 
 def order_file(order: dict[str, Any]) -> str:

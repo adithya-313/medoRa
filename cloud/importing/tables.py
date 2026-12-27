@@ -14,6 +14,7 @@ import calendar
 import csv
 import io
 import re
+import zipfile
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
@@ -116,7 +117,7 @@ def read_table(content: bytes, file_name: str) -> list[dict[str, str]]:
     """
     try:
         rows = rows_of_workbook(content) if content[:2] == b"PK" else rows_of_csv(content)
-    except (csv.Error, KeyError, ValueError, OSError) as error:
+    except (csv.Error, zipfile.BadZipFile, KeyError, ValueError, OSError) as error:
         raise TableError(f"{file_name} cannot be read as a table") from error
     position = find_header(rows)
     fields, body = fields_of(rows[position]), rows[position + 1 :]

@@ -14,7 +14,15 @@ from uuid import UUID
 from psycopg.rows import dict_row
 
 from cloud.database.connection import Connection
-from cloud.purchasing.scores import Delivery, average_rates, score_supplier
+from cloud.purchasing.scores import (
+    Delivery,
+    average_rates,
+    level,
+    lost_margin_paise,
+    recent_failures,
+    score_supplier,
+    success_percent,
+)
 
 HISTORY = timedelta(days=2 * 365)
 PRICE_HISTORY = timedelta(days=180)
@@ -58,6 +66,21 @@ SELECT expiry_claims.supplier_id, avg(credited_on - (sent_at AT TIME ZONE 'Asia/
 FROM supplier_credits JOIN expiry_claims USING (tenant_id, claim_id) WHERE sent_at IS NOT NULL GROUP BY expiry_claims.supplier_id
 """
 
+# Goods that were ordered and did not come although their day is over, with the last known price and MRP of the product.
+MISSING = """
+SELECT orders.supplier_id, lines.units, coalesce(got.units, 0)::integer, products.units_per_pack, newest.mrp_paise,
+       coalesce(lines.pack_price_paise, newest.purchase_price_paise)
+FROM purchase_orders orders JOIN purchase_order_lines lines USING (tenant_id, order_id) JOIN products USING (product_id)
+JOIN LATERAL (SELECT mrp_paise, purchase_price_paise FROM batches WHERE batches.product_id = lines.product_id
+              ORDER BY created_at DESC LIMIT 1) AS newest ON true
+LEFT JOIN LATERAL (
+    SELECT sum(greatest(received_units - free_packs * units_per_pack, 0)) AS units
+    FROM purchase_lines JOIN purchases USING (tenant_id, purchase_id)
+    WHERE purchases.order_id = orders.order_id AND purchase_lines.product_id = lines.product_id
+) AS got ON true
+WHERE sent_at IS NOT NULL AND expected_on >= %(since)s AND (expected_on < %(today)s OR state = 'closed')
+"""
+
 
 def deliveries_by_supplier(connection: Connection, since: date) -> dict[UUID, list[Delivery]]:
     """The orders of this pharmacy, grouped by supplier."""
@@ -91,15 +114,20 @@ def scoreboard(connection: Connection, today: date) -> list[dict[str, Any]]:
         row[0]: {"pharmacies": row[1], "orders": row[2], "late_share": float(row[3]), "days_late": float(row[4]), "fill_rate": float(row[5])}
         for row in connection.execute("SELECT * FROM network_supplier_rates(%s, %s)", (gstins, today - HISTORY))
     }  # fmt: skip
+    lost: dict[UUID, int] = defaultdict(int)
+    for supplier_id, *amounts in connection.execute(MISSING, {"since": today - HISTORY, "today": today}):
+        lost[supplier_id] += lost_margin_paise(*amounts)
     board = []
     for supplier_id, name, gstin in suppliers:
-        score = score_supplier(by_supplier.get(supplier_id, []), today, average)
+        deliveries = by_supplier.get(supplier_id, [])
+        score = score_supplier(deliveries, today, average)
         ratio, compared = prices.get(supplier_id, (None, 0))
         days, _ = credits.get(supplier_id, (None, 0))
         board.append(
             {
-                "supplier_id": supplier_id, "supplier": name, "score": score.score, "basis": score.basis, "orders": score.orders,
-                "reason": score.reason, "rates": {part: round(rate, 3) for part, rate in score.rates.items()},
+                "supplier_id": supplier_id, "supplier": name, "score": score.score, "level": level(score.score), "basis": score.basis, "orders": score.orders,
+                "reason": score.reason, "recent_failures": recent_failures(deliveries, today), "success_percent": success_percent(deliveries, today),
+                "lost_margin_paise": lost[supplier_id], "rates": {part: round(rate, 3) for part, rate in score.rates.items()},
                 "lead_time_days": score.lead_time_days, "price_ratio": None if ratio is None else round(ratio, 3),
                 "products_compared": compared, "credit_days": None if days is None else round(days), "network": network.get(gstin),
             }

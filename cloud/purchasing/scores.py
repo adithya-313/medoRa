@@ -40,6 +40,9 @@ USUAL_RATES: Mapping[str, float] = MappingProxyType(
 FEW_ORDERS = 5
 LEAST_FOR_LEAD_TIME = 5
 UNKNOWN, FEW, KNOWN = "unknown", "few orders", "known"
+# An average supplier has about 91 points, and one that is a week late with every order about 80.
+GOOD, WATCH, POOR = "good", "watch", "poor"
+GOOD_FROM, WATCH_FROM = 85, 70
 
 
 @dataclasses.dataclass(frozen=True)
@@ -187,6 +190,39 @@ def score_supplier(
     return SupplierScore(
         round(100 * (1 - loss)), basis, len(due), rates, lead_times(due), explain(rates, average, due, today)
     )
+
+
+def level(score: int | None) -> str:
+    """One word for the screen. None -> unknown: a supplier without orders is not a good one."""
+    if score is None:
+        return UNKNOWN
+    if score >= GOOD_FROM:
+        return GOOD
+    return WATCH if score >= WATCH_FROM else POOR
+
+
+def has_failed(delivery: Delivery, today: date) -> bool:
+    """Late or incomplete, however little."""
+    found = severities(delivery, today)
+    return found["late"] > 0 or found["short"] > 0
+
+
+def recent_failures(deliveries: Sequence[Delivery], today: date) -> int:
+    """How many orders of the last 180 days came late or incomplete."""
+    return sum(
+        has_failed(one, today)
+        for one in deliveries
+        if is_due(one, today) and (today - one.expected_on).days <= HALF_LIFE_DAYS
+    )
+
+
+def success_percent(deliveries: Sequence[Delivery], today: date) -> int | None:
+    """The share of orders without a failure in whole percent, rounded half up. 199 of 200 -> 100."""
+    due = [one for one in deliveries if is_due(one, today)]
+    if not due:
+        return None
+    fine = sum(not has_failed(one, today) for one in due)
+    return (200 * fine + len(due)) // (2 * len(due))
 
 
 def lost_margin_paise(
