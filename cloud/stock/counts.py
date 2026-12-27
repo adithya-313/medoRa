@@ -178,9 +178,9 @@ SELECT batch_id, products.name AS product, batch_number, expires_on, units_per_p
 FROM stock_count_lines JOIN products USING (product_id) JOIN batches USING (tenant_id, batch_id)
 WHERE count_id = %s ORDER BY counted_units = expected_units, products.name, batch_number
 """
-# What should be counted: everything that has stock, with the batches that nobody has counted for the longest time first.
+# What should be counted, without the number in the books, because one easily "counts" what one has just read. Everything that has stock, with the batches that nobody has counted for the longest time first.
 TO_COUNT = """
-SELECT batches.batch_id, products.name AS product, batch_number, expires_on, quantity::integer AS expected_units, units_per_pack, base_unit,
+SELECT batches.batch_id, products.name AS product, batch_number, expires_on, units_per_pack, base_unit,
        (SELECT max(counted_at) FROM stock_count_lines WHERE stock_count_lines.batch_id = batches.batch_id) AS last_counted_at
 FROM current_stock JOIN batches USING (tenant_id, batch_id, product_id) JOIN products USING (product_id)
 WHERE shop_id = %(shop)s AND (quantity <> 0) AND (%(typed)s = '' OR products.name ILIKE %(typed)s || '%%' OR batch_number ILIKE %(typed)s || '%%')
