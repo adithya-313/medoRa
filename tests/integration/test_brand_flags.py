@@ -97,6 +97,19 @@ def test_a_price_ceiling_is_not_used_for_a_special_tablet(admin: Connection, tab
     assert "price_ceiling" not in brand_flags(admin, "Testpar")
 
 
+def test_a_price_ceiling_for_one_piece_is_not_used_for_a_liquid_amount(
+    admin: Connection, tables: Tables
+) -> None:
+    """ "650 mg per 5 ml" is not "650 mg per tablet", although number, unit and salt are the same."""
+    load(admin, tables)
+    product = add_medicine(admin, "Per amount", {"Paracetamol": "650 mg"})
+    assert flags_on(admin, product, TODAY)["price_ceiling"] == "200"
+    admin.execute("UPDATE product_compositions SET per_amount = 5, per_unit = 'ml'")
+    admin.execute("UPDATE brand_medicine_salts SET per_amount = 5, per_unit = 'ml'")
+    assert "price_ceiling" not in flags_on(admin, product, TODAY)
+    assert "price_ceiling" not in brand_flags(admin, "Testpar")
+
+
 def test_a_skin_cream_is_exempt_from_h1_but_an_eye_ointment_is_not(admin: Connection, tables: Tables) -> None:
     """The exemption of Schedule H1 does not cover eye, ear and nose medicines."""
     load(admin, tables)

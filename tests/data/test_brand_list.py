@@ -82,6 +82,10 @@ def test_a_wrong_number_of_ingredients_is_not_accepted() -> None:
     assert read_generic_name(name, "Oral tablet", wanted_number=2) is not None
     assert read_generic_name(name, "Oral tablet", wanted_number=3) is None
     assert read_generic_name(name, "Oral capsule", wanted_number=2) is None
+    # Two ingredients are clear and two are wanted, but there is a rest that nobody can read.
+    assert (
+        read_generic_name(f"{name[: -len(' oral tablet')]} and herbs oral tablet", "Oral tablet", 2) is None
+    )
 
 
 @given(
