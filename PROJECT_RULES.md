@@ -43,7 +43,8 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 4. Permissions live in `role_permissions`. Every route names its action with `Allow(...)`. The hand-written matrix in
    `tests/support/permission_matrix.py` changes only on purpose, together with a migration.
 5. The API connects only with a login of the role `medora_app`, never as superuser.
-6. Money is whole paise. Times have a time zone. Tables are created only by migrations.
+6. Money is whole paise. Times have a time zone. Tables of the cloud are created only by migrations, those of
+   the counter only by `desktop/core/src/schema.sql`.
 7. Bill numbers have no gaps, a repeated request never makes a second bill, and nothing is sold that is not there.
 8. No real shop uses billing before a pharmacist or accountant has checked `docs/billing/bills-to-check.md`. The owner decided
    on 27 December 2026 to merge Phase 5 without that check, because no shop uses medoRa yet.

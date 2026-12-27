@@ -146,12 +146,14 @@ def test_tables_are_created_only_by_migrations() -> None:
     """No program file outside the migrations contains CREATE TABLE, and there are no loose SQL files.
 
     Benchmarks and tests may build throwaway tables; the old v1 audit tools are not part of the product.
+    The counter has its own small database on its own computer (SQLite); its tables stand in exactly one file.
     """
+    counter_database = "desktop/core/src/schema.sql"
     allowed = ("cloud/database/migrations/", "bench/", "tests/", "tools/phase0/", "docs/")
     listing = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout
     offenders: list[str] = []
     for name in listing.splitlines():
-        if name.startswith(allowed) or not Path(name).is_file():
+        if name.startswith(allowed) or name == counter_database or not Path(name).is_file():
             continue
         if name.endswith(".sql"):
             offenders.append(name)
