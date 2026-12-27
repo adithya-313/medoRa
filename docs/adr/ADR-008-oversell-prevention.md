@@ -1,6 +1,6 @@
 # ADR-008: preventing sales of more than there is
 
-Status: accepted, speed still to be confirmed on the laptop.
+Status: accepted.
 Rules: [ADR-008-criteria.md](ADR-008-criteria.md), committed before the first run.
 This file is written by `bench/adr008/write_adr.py` from `bench/adr008/results/`. Do not edit it by hand.
 
@@ -13,11 +13,11 @@ sales of the same product wait until it has finished.
 
 | candidate | races | units sold (right: 10 per race) | errors | fails | p95 (ms) | sales per second |
 | --- | --- | --- | --- | --- | --- | --- |
-| row_lock | 200 | 2000 | none | - | not measured | not measured |
-| version | 200 | 2000 | none | - | not measured | not measured |
-| reservation | 200 | 2000 | none | H4 | not measured | not measured |
+| row_lock | 200 | 2000 | none | - | 340.3 | 259.7 |
+| version | 200 | 2000 | none | - | 579.8 | 283.2 |
+| reservation | 200 | 2000 | none | H4 | 122.2 | 212.6 |
 
-**The speed is not measured yet**, because it only counts from the owner's laptop. Until then the first candidate that passes all hard rules is used. Command: `uv run python -m bench.adr008.run_benchmark --machine laptop`.
+Measured on the owner's laptop: machine: laptop, python: 3.12.10, postgresql: PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit, shared buffers: 128MB, synchronous commit: on, fsync: on.
 
 ## Why
 
