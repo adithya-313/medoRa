@@ -25,6 +25,8 @@ src/billing, src/compliance                          core/ (Rust): database, enc
 | `src/hardware` | barcode scanners, the language of receipt printers |
 | `src/identity` | who may work here while the internet is gone |
 | `src/cloud` | signing in, and all requests to the cloud |
+| `src/sync` | when bills are sent and changes are fetched |
+| `chaos` | three counters on lines that fail all the time (`python -m tools.chaos.run`) |
 | `core` | everything that touches the disk, the printer or a secret; tested without a window |
 | `src-tauri` | the thin shell with the window |
 
@@ -33,6 +35,18 @@ src/billing, src/compliance                          core/ (Rust): database, enc
 - **TypeScript decides**: what may be sold, for how much, from which batch. The same as the cloud, compared through shared cases (ADR-011).
 - **Rust does not trust it**: a bill with a wrong sum, a blocked rule, too many units, an expired or recalled batch, or without a needed
   prescription is refused (`core/src/bill.rs`, `store.rs`).
+
+## Without internet
+
+```
+a bill is stored --> an event with number 1, 2, 3 ... in the same moment (core/src/sync.rs)
+                     |                                     |
+          shop's main computer (lan.rs)        cloud (cloud/sync), as soon as it can be reached
+                     |                                     |
+          the other counters know what is left        stock, prices, laws and recalls come back
+```
+
+The rules for copies that differ are in `docs/sync/conflict-rules.md`. Read `src/sync/worker.ts` first, then `core/src/sync.rs`.
 
 ## Commands
 
@@ -79,8 +93,10 @@ node desktop/tools/write_counter_bills.ts
 
 ## Not there yet
 
-- Sending bills to the cloud and fetching new prices and stock (Phase 8). Until then a counter gets its data once, when it is set up. Returns and
-  registers therefore only know bills that were made in the cloud.
+- Changing a customer's name or phone at the counter: the core and the cloud can do it, also without internet, but no screen asks for it yet.
+- A counter that comes back from a backup must reach the cloud once before it sells. Bills that were made after the backup, and that neither the
+  cloud nor the shop's main computer had, are lost; the printed copies are the only ones.
+- The shop's main computer is found by typing its address. Windows asks once whether medoRa may be reached from the network; the answer must be yes.
 - Udhaar and bills to a business: only the cloud knows limit and GST details, so they cannot be made at the counter yet.
 - Offline, only the pharmacist on duty can sell prescription medicines at their own login. An approval from another login needs the cloud.
 - "Inform the Drugs Inspector" can be recorded only while the recall is open on the screen. After the return the batch leaves the list.

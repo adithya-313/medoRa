@@ -7,6 +7,7 @@ this file reads the types in desktop/src/cloud/cloud.ts, asks the real API, and 
 from __future__ import annotations
 
 import dataclasses
+import json
 import re
 import uuid
 from collections.abc import Generator
@@ -105,7 +106,7 @@ def test_bills_and_returns(world: World) -> None:
 def test_a_letter_and_the_recall_that_follows(world: World) -> None:
     shop = f"/shops/{world.asha.shop_id}"
     batch = next(iter(ask(world, "GET", f"{shop}/stock")))
-    data = ask(world, "GET", f"{shop}/sync/changes")
+    data = ask(world, "GET", f"{shop}/sync/changes?counter_id={uuid.uuid4()}")
     known = next(one for one in data["batches"] if one["batch_id"] == batch["batch_id"])
     product = next(one for one in data["products"] if one["product_id"] == known["product_id"])
     letter = {
@@ -143,3 +144,48 @@ def test_registers_and_coming_laws(world: World) -> None:
     assert fields_of("Preview") <= preview.keys()
     shown = set(re.findall(r"(\w+):", TYPES.split("products: {", 1)[1].split("}", 1)[0]))
     assert shown <= {field.name for field in dataclasses.fields(ProductChange)}
+
+
+def test_a_counter_sends_and_asks(world: World) -> None:
+    """The worker of the counter (desktop/src/sync/worker.ts) with the real API, up to the task that a broken event leaves."""
+    shop, counter_id = f"/shops/{world.asha.shop_id}", str(uuid.uuid4())
+    registered = {"counter_id": counter_id, "letter": "W"}
+    assert ask(world, "POST", f"{shop}/counters", registered) == registered
+    changes = ask(world, "GET", f"{shop}/sync/changes?counter_id={counter_id}")
+    # What DataFile in desktop/core/src/store.rs reads. A missing name would be taken for "nothing" there.
+    assert {
+        "cursor",
+        "is_full",
+        "gone",
+        "seen",
+        "own_serials",
+        "open_tasks",
+        "hlc",
+        "lan_key",
+    } <= changes.keys()
+    event = {
+        "counter_id": counter_id,
+        "sequence": 1,
+        "event_id": str(uuid.uuid4()),
+        "kind": "bill.sold",
+        "hlc": "1798423200123-0000-x",
+        # As long as a hundred bills together: more than any other route takes.
+        "content": json.dumps({"filler": "x" * 200_000}),
+    }
+    assert event.keys() == fields_of("SyncEvent")
+    assert ask(world, "POST", f"{shop}/sync/events", {"events": [event]})["last"] == {counter_id: 1}
+    missing = world.client("pharmacist", "desktop").call(
+        "POST", f"{shop}/sync/events", json={"events": [event | {"sequence": 3}]}
+    )
+    detail = missing.json()["detail"]
+    assert (missing.status_code, detail["code"], detail["counter_id"], detail["expected"]) == (
+        409,
+        "missing_event",
+        counter_id,
+        2,
+    )
+    [task] = ask(world, "GET", f"{shop}/tasks")
+    assert fields_of("ShopTask") == task.keys()
+    solved = ask(world, "POST", f"{shop}/tasks/{task['task_id']}/solution", {"solution": "Called medoRa"})
+    assert solved == {"task_id": task["task_id"], "units_in_stock": None}
+    assert ask(world, "GET", f"{shop}/tasks") == []

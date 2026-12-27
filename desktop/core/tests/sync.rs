@@ -177,14 +177,17 @@ fn a_changed_product_is_found_under_its_new_name_only() {
     let sold_out = data["batches"][1]["product_id"].as_str().expect("an ID").to_owned();
     data["gone"] = json!([gone]);
     data["batches"] = json!([data["batches"][0]]);
-    data["products"] = json!([data["products"][0]]);
-    let old = data["products"][0]["name"].as_str().expect("a name").to_owned();
-    data["products"][0]["name"] = "Quinzaflex".into();
+    // The last product: SQLite gives its place in the table to the new version. Forgotten words of the old one would then find the new one.
+    let last = data["products"].as_array().expect("a list").last().expect("a product").clone();
+    assert_ne!(last["product_id"], data["batches"][0]["product_id"]);
+    data["products"] = json!([data["products"][0], last]);
+    let old = data["products"][1]["name"].as_str().expect("a name").to_owned();
+    data["products"][1]["name"] = "Quinzaflex".into();
     a.store.apply_changes(&data.to_string(), Some(1)).expect("applied");
     let names =
         |typed: &str| -> Vec<String> { a.store.search(typed, "2026-12-28", 50).expect("hits").into_iter().map(|hit| hit.name).collect() };
     assert_eq!(names("quinza"), ["Quinzaflex"]);
-    assert!(!names(&old).contains(&old));
+    assert_eq!(names(&old), Vec::<String>::new(), "{old}");
     let left = a.store.sale_data(&[sold_out]).expect("data").batches;
     assert!(left.iter().all(|batch| batch.batch_id != gone));
 }

@@ -140,6 +140,9 @@ def test_what_cannot_be_stored_is_kept_and_does_not_stop_the_rest(
             **{"pass": counter.offline_pass(shop.cashier, shop_id=str(uuid.uuid4()))},
         ),
         changed(counter.sell(product, batch, 1), number="S9A/2627/000004"),
+        changed(
+            counter.sell(product, batch, 1), billed_at=(datetime.now(UTC) - timedelta(days=3)).isoformat()
+        ),
         dataclasses.replace(counter.sell(product, batch, 1), content="{}"),
         dataclasses.replace(counter.sell(product, batch, 1), content="no JSON"),
         dataclasses.replace(counter.sell(product, batch, 1), kind="something.else"),
@@ -346,12 +349,17 @@ def test_a_new_law_sends_everything_again(
 def test_expired_batches_without_stock_are_left_out(shop: ComplianceShop, counter: SyncedCounter) -> None:
     _, expired = shop.billing.add_batch(3, expires_on=date(2026, 1, 31))
     product, gone = shop.billing.add_batch(3, expires_on=date(2026, 1, 31))
+    before = counter.ask_for_changes()["cursor"]
     with connect_as_app(shop.billing.app_url) as connection, shop.work(connection):
         change = shop.billing.pharmacy.movement(
             movement_type="adjusted", quantity=-3, reason="thrown away", product_id=product, batch_id=gone
         )
         record_movement(connection, shop.tenant_id, change)
     assert [one["batch_id"] for one in counter.ask_for_changes()["batches"]] == [expired]
+    # A counter that knows it with 3 units has to hear of the 0.
+    assert [(one["batch_id"], one["units"]) for one in counter.ask_for_changes(before)["batches"]] == [
+        (gone, 0)
+    ]
 
 
 def test_the_key_of_the_shop_is_only_for_its_own_people(shop: ComplianceShop, counter: SyncedCounter) -> None:

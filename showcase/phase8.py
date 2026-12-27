@@ -145,7 +145,9 @@ def check_delay(result: Result) -> CheckResult:
         record.problems.append(f"95 of 100 bills needed {delay} ms")
     record.numbers["95 of 100 bills after"] = f"{(delay or 0) / 1000:.1f} s on this computer"
     record.numbers["Bills measured"] = str(len(result.journal["delays_ms"]))
-    record.numbers["Measured on real Windows computers"] = "yes, see " + str(WINDOWS_FILE) if WINDOWS_FILE.exists() else "NOT YET"
+    record.numbers["Measured on real Windows computers"] = (
+        "yes, see " + str(WINDOWS_FILE) if WINDOWS_FILE.exists() else "NOT YET"
+    )
     return record.finish()
 
 
@@ -165,7 +167,12 @@ def compute_phase8_gates(checks: list[CheckResult]) -> list[Gate]:
 
 def checks_of(result: Result) -> list[CheckResult]:
     """All four checks look at the same run."""
-    return [check_nothing_lost(result), check_same_books(result), check_shop_goes_on(result), check_delay(result)]
+    return [
+        check_nothing_lost(result),
+        check_same_books(result),
+        check_shop_goes_on(result),
+        check_delay(result),
+    ]
 
 
 def run_phase8(repo_root: Path, make_runner: RunnerFactory = SubprocessRunner) -> Report:
@@ -182,4 +189,6 @@ def run_phase8(repo_root: Path, make_runner: RunnerFactory = SubprocessRunner) -
     checks = checks_of(run_chaos(OPERATIONS, seed, DELAY_BILLS, find_program(None)))
     add_ci_link(checks)
     gates = compute_phase8_gates(checks)
-    return Report(facts, checks, gates, all(gate.passed for gate in gates), started, time.monotonic() - clock, phase=8)
+    return Report(
+        facts, checks, gates, all(gate.passed for gate in gates), started, time.monotonic() - clock, phase=8
+    )

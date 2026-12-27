@@ -75,10 +75,12 @@ def store_synced_sale(
         The bill's ID. The counter has chosen it.
 
     Raises:
-        UnusableSaleError: If the printed number is not the one that belongs to this counter.
+        UnusableSaleError: If the printed number is not the one that belongs to this counter, or the seller's pass is from another time.
         psycopg.errors.IntegrityError: If the database refuses, for example because the sums are wrong.
     """
     billed_at = datetime.fromisoformat(sale["billed_at"])
+    if not seller.was_there(billed_at):
+        raise UnusableSaleError("the seller's pass does not belong to the time of the sale")
     bill_id, lines = UUID(sale["bill_id"]), sale["lines"]
     # From here on, the database knows that this sale is over (migration 0017).
     apply_settings(connection, {"app.synced_at": billed_at.isoformat()})

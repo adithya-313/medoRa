@@ -138,7 +138,10 @@ def rotate_key(folder: Path, now: datetime, pass_lifetime: timedelta) -> tuple[s
         if replaced_at + pass_lifetime < now:
             # The private half goes. The public half stays, to check sales that arrive late.
             public = read_key(old).public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo)
-            old.with_suffix(".pub").write_bytes(public)
+            kept = old.with_suffix(".pub")
+            kept.write_bytes(public)
+            # Not secret, but nobody else has to write here: a foreign key in this folder could sign passes that we would believe.
+            kept.chmod(0o600)
             old.unlink()
             deleted.append(old.stem)
     return key_id, deleted

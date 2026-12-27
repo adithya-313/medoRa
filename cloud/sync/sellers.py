@@ -9,6 +9,7 @@ The pass may have ended when the sale arrives. That is normal after a night with
 from __future__ import annotations
 
 import dataclasses
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -22,6 +23,9 @@ class UnprovenSellerError(Exception):
     """The pass is missing, was not signed by us, or belongs to another pharmacy."""
 
 
+CLOCK_ALLOWANCE = timedelta(days=1)
+
+
 @dataclasses.dataclass(frozen=True)
 class Seller:
     """The person at the counter.
@@ -32,6 +36,15 @@ class Seller:
     acting_as: ActingAs
     actor: str
     was_on_duty: bool
+    signed_at: datetime
+    ends_at: datetime
+
+    def was_there(self, moment: datetime) -> bool:
+        """True if the pass was good at this moment, with a day to spare on both sides because the counter's clock can be wrong.
+
+        Without this check, a pass that somebody copied last year would still let them write bills in this person's name.
+        """
+        return self.signed_at - CLOCK_ALLOWANCE <= moment <= self.ends_at + CLOCK_ALLOWANCE
 
 
 def read_seller(
@@ -66,9 +79,12 @@ def read_seller(
         shop = None if claims["shop_id"] is None else UUID(claims["shop_id"])
         is_ours = UUID(claims["tenant_id"]) == tenant_id and shop in (None, shop_id)
         on_duty = claims.get("on_duty") or {}
+        signed_at, ends_at = (datetime.fromtimestamp(claims[name], UTC) for name in ("iat", "exp"))
     except (jwt.InvalidTokenError, KeyError, ValueError, TypeError) as error:
         raise UnprovenSellerError(f"the pass cannot be read: {type(error).__name__}") from error
     if not is_ours:
         raise UnprovenSellerError("the pass belongs to another shop")
     was_on_duty = role == "pharmacist" and on_duty.get("person_id") == str(person_id)
-    return Seller(ActingAs(role, person_id, shop_id), f"{claims['name']} ({person_id})", was_on_duty)
+    return Seller(
+        ActingAs(role, person_id, shop_id), f"{claims['name']} ({person_id})", was_on_duty, signed_at, ends_at
+    )
