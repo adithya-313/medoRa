@@ -190,15 +190,25 @@ impl Store {
         &self.connection
     }
 
+    /// Reads a value that `set_setting` has kept. None: it was never set.
     pub fn setting(&self, name: &str) -> Result<Option<String>> {
         let query = "SELECT value FROM settings WHERE name = ?1";
         Ok(self.connection.query_row(query, [name], |row| row.get(0)).optional()?)
     }
 
+    /// Keeps a value that is not secret, such as the chosen printer.
     pub fn set_setting(&self, name: &str, value: &str) -> Result<()> {
         let query = "INSERT INTO settings (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = excluded.value";
         self.connection.execute(query, [name, value])?;
         Ok(())
+    }
+
+    /// Gives this counter its letter, which stands in every bill number. It must be different for every counter of the shop.
+    pub fn set_counter_letter(&self, letter: &str) -> Result<()> {
+        if letter.len() != 1 || !letter.bytes().all(|sign| sign.is_ascii_uppercase()) {
+            return Err(error("counter_letter", "the counter needs one letter from A to Z"));
+        }
+        self.set_setting("counter_letter", letter)
     }
 
     /// Keeps something secret, such as the offline pass of the person who is signed in. It is encrypted like patients' data.
@@ -612,16 +622,28 @@ fn check_medicines(change: &Transaction, bill: &NewBill, day: &str) -> Result<()
     for line in &bill.lines {
         *wanted.entry(&line.batch_id).or_default() += line.units;
         let query = "SELECT recall, expires_on IS NOT NULL AND expires_on < ?3, mrp_paise,
-                            (SELECT prescription_class FROM legal_states WHERE product_id = ?2 AND from_day <= ?3 ORDER BY from_day DESC LIMIT 1)
-                     FROM batches WHERE batch_id = ?1 AND product_id = ?2";
+                            law.prescription_class, law.banned IS NOT NULL
+                     FROM batches
+                     LEFT JOIN legal_states law ON law.product_id = batches.product_id AND law.from_day =
+                         (SELECT max(from_day) FROM legal_states WHERE product_id = ?2 AND from_day <= ?3)
+                     WHERE batch_id = ?1 AND batches.product_id = ?2";
         let found = change
             .query_row(query, params![line.batch_id, line.product_id, day], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, bool>(1)?, row.get::<_, i64>(2)?, row.get::<_, Option<String>>(3)?))
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, bool>(1)?,
+                    row.get::<_, i64>(2)?,
+                    row.get::<_, Option<String>>(3)?,
+                    row.get::<_, bool>(4)?,
+                ))
             })
             .optional()?;
-        let (recall, is_expired, mrp, class) = found.ok_or_else(|| error("unknown_batch", "no such batch of this product"))?;
+        let (recall, is_expired, mrp, class, is_banned) = found.ok_or_else(|| error("unknown_batch", "no such batch of this product"))?;
         if recall == "frozen" {
             return Err(error("recalled", "this batch is recalled and must not be sold"));
+        }
+        if is_banned {
+            return Err(error("banned", "this combination of medicines is banned"));
         }
         if is_expired {
             return Err(error("expired", "an expired batch is never sold"));
@@ -657,9 +679,6 @@ fn next_number(change: &Transaction, day: &str) -> Result<(String, i64, String)>
     let shop: Value = serde_json::from_str(&setting("shop")?)?;
     let prefix = shop["bill_prefix"].as_str().ok_or_else(|| error("not_set_up", "the shop has no bill prefix"))?.to_owned();
     let counter = setting("counter_letter")?;
-    if counter.len() != 1 || !counter.bytes().all(|sign| sign.is_ascii_uppercase()) {
-        return Err(error("not_set_up", "the counter needs one letter from A to Z"));
-    }
     let year = financial_year(day)?;
     let query = "SELECT coalesce(max(serial), 0) + 1 FROM bills WHERE financial_year = ?1";
     let serial: i64 = change.query_row(query, [&year], |row| row.get(0))?;

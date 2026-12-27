@@ -58,7 +58,7 @@ fn counter() -> Counter {
     let (vault, key_file, code) = Vault::create(&Computer(1)).expect("a vault");
     let mut store = Store::open(&folder.path().join("counter.db"), vault).expect("a store");
     store.load(&data_file()).expect("the data file");
-    store.set_setting("counter_letter", "A").expect("a setting");
+    store.set_counter_letter("A").expect("a letter");
     Counter { folder, store, key_file, code }
 }
 
@@ -254,11 +254,32 @@ fn a_new_data_file_is_refused_when_there_are_bills() {
 
 #[test]
 fn a_counter_without_its_letter_cannot_sell() {
-    let mut counter = counter();
-    for wrong in ["", "a", "AB", "1"] {
-        counter.store.set_setting("counter_letter", wrong).expect("a setting");
-        assert_eq!(code_of(counter.store.save_bill(&bill_with_prescription(false))), "not_set_up");
+    let folder = tempfile::tempdir().expect("a folder");
+    let (vault, _, _) = Vault::create(&Computer(1)).expect("a vault");
+    let mut store = Store::open(&folder.path().join("counter.db"), vault).expect("a store");
+    store.load(&data_file()).expect("the data file");
+    for wrong in ["", "a", "AB", "1", "É"] {
+        assert_eq!(code_of(store.set_counter_letter(wrong)), "counter_letter");
     }
+    assert_eq!(code_of(store.save_bill(&bill_with_prescription(false))), "not_set_up");
+}
+
+#[test]
+fn a_banned_medicine_is_refused_from_the_day_of_the_ban() {
+    let mut counter = counter();
+    let mut data: Value = serde_json::from_str(&data_file()).expect("JSON");
+    let bill = bill_with_prescription(false);
+    for product in data["products"].as_array_mut().expect("a list") {
+        let states = product["legal"].as_array_mut().expect("a list");
+        states.truncate(1);
+        let mut ban = states[0].clone();
+        (ban["from_day"], ban["banned"]) = ("2026-12-29".into(), "S.O. 1".into());
+        states.push(ban);
+    }
+    counter.store.load(&data.to_string()).expect("loaded");
+    let on = |time: &str| NewBill { bill_id: time.into(), billed_at: time.into(), ..bill.clone() };
+    counter.store.save_bill(&on("2026-12-28T18:29:59Z")).expect("the day before");
+    assert_eq!(code_of(counter.store.save_bill(&on("2026-12-28T18:30:00Z"))), "banned");
 }
 
 #[test]
@@ -385,7 +406,7 @@ fn two_programs_never_sell_the_last_strip_twice() {
         batch["units"] = 10.into();
     }
     first.load(&data.to_string()).expect("loaded");
-    first.set_setting("counter_letter", "A").expect("a setting");
+    first.set_counter_letter("A").expect("a letter");
     let mut bill = bill_with_prescription(false);
     bill.lines.truncate(1);
     bill.lines[0].units = 5;

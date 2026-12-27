@@ -130,7 +130,7 @@ fn measure(folder: &std::path::Path) -> Result<()> {
     let start = Instant::now();
     store.load(&data)?;
     println!("load the data file          {:8.0} ms", start.elapsed().as_secs_f64() * 1000.0);
-    store.set_setting("counter_letter", "A")?;
+    store.set_counter_letter("A")?;
 
     // Every beginning of some searches, letter by letter, as somebody types them.
     let searches = ["zaracet forte 250", "paracetamol", "amdol sr 5", "cefixime 200", "me", "gl", "a", "d 5"];

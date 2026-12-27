@@ -98,7 +98,7 @@ fn set_up(counter: State<'_, Counter>, letter: String, data: String) -> Result<S
     let (vault, key_file, code) = Vault::create(&SystemProtector)?;
     let prepared = Store::open(&counter.database(), vault).and_then(|mut store| {
         store.load(&data)?;
-        store.set_setting("counter_letter", &letter)?;
+        store.set_counter_letter(&letter)?;
         write_safely(&counter.key_path(), &serde_json::to_vec(&key_file)?)?;
         Ok(store)
     });
