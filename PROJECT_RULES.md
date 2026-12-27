@@ -4,7 +4,7 @@ One page. The session prompt's hard rules stay above this file.
 
 ## Purpose
 Software for Kerala medical stores: a counter app that also works without internet, an owner app, and an admin app for
-medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 4 are done; nothing
+medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 5 are built; nothing
 is live yet.
 
 ## Parts and data flow
@@ -17,6 +17,7 @@ desktop / owner / admin app -> cloud/ (FastAPI) -> PostgreSQL 17
 - `desktop/`, `owner/`, `admin/` TypeScript. No UI framework before Phase 7 (ADR-011, ADR-012 decide it).
 - `data/synthetic` made-up stores with a fixed seed. `data/master` official medicine lists, with the source of every row.
   `cloud/catalogue` reads product names and pack codes.
+- `cloud/billing` prices, tax, bills, returns and customer credit; `desktop/src/billing` the same sums for the counter.
 - `showcase/` one live proof page per phase. `bench/` + `docs/adr/` decisions.
 
 ## Commands
@@ -27,7 +28,7 @@ npm run typecheck && npm run lint && npm run test:ts
 uv run pytest -p no:cacheprovider -m unit            # seconds
 uv run pytest -p no:cacheprovider -m integration     # needs Docker, or MEDORA_TEST_POSTGRES_URL (not for Keycloak)
 uv run --group mutation python -m tools.ci.mutation_gate   # Linux only
-uv run python -m showcase run --phase 4
+uv run python -m showcase run --phase 5
 ```
 Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nightly workflow runs mutation tests and showcases.
 
@@ -39,7 +40,10 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
    `tests/support/permission_matrix.py` changes only on purpose, together with a migration.
 5. The API connects only with a login of the role `medora_app`, never as superuser.
 6. Money is whole paise. Times have a time zone. Tables are created only by migrations.
-7. Safety warnings about medicines are shown; the pharmacist decides (owner's ruling). They never lock the checkout.
+7. Bill numbers have no gaps, a repeated request never makes a second bill, and nothing is sold that is not there.
+8. No real shop uses billing before a pharmacist or accountant has checked `docs/billing/bills-to-check.md`. The owner decided
+   on 27 December 2026 to merge Phase 5 without that check, because no shop uses medoRa yet.
+9. Safety warnings about medicines are shown; the pharmacist decides (owner's ruling). They never lock the checkout.
 
 ## Budgets
 - Stock at 10 million rows: one product 10 ms, whole list 200 ms, 500 writes/s (ADR-004).
@@ -60,7 +64,7 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 - Every framework choice gets an ADR: rules committed first, then measured, then the document is generated from the results.
 - Branches: `feature/p<phase>-<work>`. Commits: `feat:`, `fix:`, `test:`, `docs:`, `bench:`, `ci:`, `refactor:`.
 - Every test has exactly one tier marker. Python lines up to 110 characters.
-- Generated files: `docs/database-schema.md`, ADR-004 to ADR-007, `tests/fixtures/*golden*`. Run their writer, do not edit them.
+- Generated files: `docs/database-schema.md`, ADR-004 to ADR-008, `docs/billing/bills-to-check.md`, `tests/fixtures/*`. Run their writer, do not edit them.
 
 ## The owner's computer
 Windows, Ryzen 7 7445HS, RTX 4050 (6 GB), 16 GB RAM, Docker and WSL2. Internet often through a phone.

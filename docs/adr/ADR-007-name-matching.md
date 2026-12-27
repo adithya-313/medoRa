@@ -27,7 +27,7 @@ What decided:
   1.0-point tie. This is a narrow win, not a clear one.
 - The language model is not better at brand names. They are invented words that it has never seen.
 
-**Search time is not measured yet.** It only counts from the owner's laptop; the limit is 50 ms.
+Search time on the owner's laptop, p95: rules 7.39 ms, trigram 0.61 ms, tfidf 3.15 ms.
 
 ## What was changed after the decision
 

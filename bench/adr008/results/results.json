@@ -1,0 +1,54 @@
+{
+  "candidates": {
+    "row_lock": {
+      "races": 200,
+      "sold": 2000,
+      "units_left_per_race": {
+        "0": 200
+      },
+      "errors": {},
+      "H1_no_oversell": true,
+      "H2_all_units_sold": true,
+      "H3_no_errors": true,
+      "H4_survives_a_crash": true,
+      "p95_ms": 340.3,
+      "sales_per_second": 259.7
+    },
+    "version": {
+      "races": 200,
+      "sold": 2000,
+      "units_left_per_race": {
+        "0": 200
+      },
+      "errors": {},
+      "H1_no_oversell": true,
+      "H2_all_units_sold": true,
+      "H3_no_errors": true,
+      "H4_survives_a_crash": true,
+      "p95_ms": 579.8,
+      "sales_per_second": 283.2
+    },
+    "reservation": {
+      "races": 200,
+      "sold": 2000,
+      "units_left_per_race": {
+        "0": 200
+      },
+      "errors": {},
+      "H1_no_oversell": true,
+      "H2_all_units_sold": true,
+      "H3_no_errors": true,
+      "H4_survives_a_crash": false,
+      "p95_ms": 122.2,
+      "sales_per_second": 212.6
+    }
+  },
+  "environment": {
+    "machine": "laptop",
+    "python": "3.12.10",
+    "postgresql": "PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+    "shared_buffers": "128MB",
+    "synchronous_commit": "on",
+    "fsync": "on"
+  }
+}

@@ -14,6 +14,7 @@ on:
       - "tools/ci/mutation_baseline.json"
       - "showcase/**"
       - "data/master/**"
+      - "cloud/billing/**"
       - "tools/phase1/**"
 
 permissions:
@@ -31,11 +32,11 @@ jobs:
       - run: uv sync --frozen --group mutation
       - run: uv run --frozen --group mutation python -m tools.ci.mutation_gate
 
-  # Runs every Phase 1 to Phase 4 exit-gate demonstration and keeps the pages as a download on the run's summary.
+  # Runs every Phase 1 to Phase 5 exit-gate demonstration and keeps the pages as a download on the run's summary.
   # Phase 0 is not here: it needs the 9.9 GB v1 image that exists only on the owner's laptop.
   showcase:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,6 +58,8 @@ jobs:
         run: uv run --frozen python -m showcase run --phase 3
       - if: ${{ !cancelled() }}
         run: uv run --frozen python -m showcase run --phase 4
+      - if: ${{ !cancelled() }}
+        run: uv run --frozen python -m showcase run --phase 5
       - uses: actions/upload-artifact@v4
         if: always()
         with:

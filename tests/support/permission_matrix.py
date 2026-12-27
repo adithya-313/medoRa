@@ -30,6 +30,14 @@ offline_pass.issue    D      D      D       -       -     -       -
 consent.decide        O      -      -       -       -     -       -
 access.request        -      -      -       -       -     A       A
 aggregate.read        -      -      -       -       A     A       A
+bill.read             DO     D      D       O       -     -       -
+sale.return           D      D      -       -       -     -       -
+batch.override        -      D      -       -       -     -       -
+customer.read         DO     D      D       -       -     -       -
+customer.write        DO     D      D       -       -     -       -
+credit.collect        DO     D      D       -       -     -       -
+credit.set_limit      DO     -      -       -       -     -       -
+shop.manage           O      -      -       -       -     -       -
 """
 LETTERS = {"desktop": "D", "owner": "O", "admin": "A"}
 
