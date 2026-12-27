@@ -1,0 +1,28 @@
+# PowerSync for ADR-013. The key is only for this comparison (candidates/powersync.ts).
+telemetry:
+  disable_telemetry_sharing: true
+replication:
+  connections:
+    - type: postgresql
+      uri: postgresql://postgres:postgres@postgres:5432/postgres
+      sslmode: disable
+storage:
+  type: postgresql
+  uri: postgresql://postgres:postgres@postgres:5432/powersync_storage
+  sslmode: disable
+port: 8080
+sync_rules:
+  content: |
+    bucket_definitions:
+      shop:
+        data:
+          - SELECT id, paise FROM bills
+          - SELECT id, bill, batch, units FROM lines
+client_auth:
+  jwks:
+    keys:
+      - kty: oct
+        alg: HS256
+        kid: adr013
+        k: YWRyMDEzLW9ubHktZm9yLXRoaXMtY29tcGFyaXNvbi0xMjM0
+  audience: ["adr013"]

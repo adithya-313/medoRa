@@ -1,0 +1,12 @@
+{
+  "name": "medora-adr013",
+  "description": "Only for the comparison of ADR-013. Not part of any app.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@powersync/common": "2.5.1",
+    "@powersync/node": "1.4.1",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0"
+  }
+}

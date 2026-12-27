@@ -6,7 +6,7 @@
  */
 
 import type { DeviceKey } from "./device.ts";
-import { LoginError, renew, type Addresses, type Network, type Tokens } from "./login.ts";
+import { LoginError, renew, type Addresses, type Answer, type Network, type Tokens } from "./login.ts";
 import type { CachedPass, PublicKey } from "../identity/offline_pass.ts";
 
 export class CloudError extends Error {
@@ -180,11 +180,29 @@ export class Cloud {
     return this.renewing;
   }
 
-  /** Sends one request and returns the text of the answer. */
+  /**
+   * Sends one request and returns the text of the answer.
+   *
+   * 401 can mean that a bad line has delivered the request twice, and that the answer to the copy came first ("this request was already sent
+   * once"). That is no reason to ask a person to sign in. So the request goes out once more, with new tokens and a new proof. The routes
+   * that change something recognise a repeated request by its key.
+   */
   private async send(method: string, path: string, body?: object): Promise<string> {
     if (this.clock() > this.tokens.endsAt - EARLY_SECONDS) {
       await this.renewTokens();
     }
+    let answer = await this.sendOnce(method, path, body);
+    if (answer.status === 401) {
+      await this.renewTokens();
+      answer = await this.sendOnce(method, path, body);
+    }
+    if (answer.status < 200 || answer.status > 299) {
+      throw errorFrom(answer.status, answer.body);
+    }
+    return answer.body;
+  }
+
+  private async sendOnce(method: string, path: string, body?: object): Promise<Answer> {
     const url = this.addresses.api + path;
     const headers: [string, string][] = [
       ["Authorization", `DPoP ${this.tokens.access}`],
@@ -196,11 +214,7 @@ export class Cloud {
     if (body !== undefined) {
       headers.push(["Content-Type", "application/json"]);
     }
-    const answer = await this.network.request({ method, url, headers, body: body === undefined ? null : JSON.stringify(body) });
-    if (answer.status < 200 || answer.status > 299) {
-      throw errorFrom(answer.status, answer.body);
-    }
-    return answer.body;
+    return this.network.request({ method, url, headers, body: body === undefined ? null : JSON.stringify(body) });
   }
 
   private async ask<Result>(method: string, path: string, body?: object): Promise<Result> {

@@ -21,6 +21,7 @@ import type { Prescription } from "../src/counter/facts.ts";
 import type { CounterSession } from "../src/counter/session.ts";
 import { Counter } from "./counter.ts";
 import { BAD, GOOD, Link } from "./link.ts";
+import { randomFrom } from "./random.ts";
 
 type Settings = {
   seed: number;
@@ -40,16 +41,6 @@ const HEAL_PATIENCE_MS = 180_000;
 const CHANCES = { cut: 20, heal: 60, contact: 40, delivery: 15, crash: 3 };
 const CUSTOMERS = 12;
 
-/** Random numbers that are the same for the same seed (mulberry32). */
-export function randomFrom(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
 
 const pause = (milliseconds: number): Promise<void> => new Promise((done) => setTimeout(done, milliseconds));
 
@@ -191,11 +182,17 @@ class Run {
       this.deliveries.push({ batch_id: batch.batch_id, units });
       this.count("deliveries");
     } catch (error) {
-      if (error instanceof CloudError) {
+      if (error instanceof CloudError && error.status !== 401) {
         throw error; // A refusal is a mistake of this program.
       }
       // Not known whether it arrived. The judge reads the deliveries of the cloud itself.
       this.count("deliveries without an answer");
+    }
+  }
+
+  private async watch(counter: Counter): Promise<void> {
+    if (counter.worker.status.problem === "signed_out" && !counter.internet.isCut && (await counter.signInAgain())) {
+      this.count("signed in again");
     }
   }
 
@@ -233,6 +230,7 @@ class Run {
     const work = async (counter: Counter): Promise<void> => {
       while (left > 0) {
         left -= 1;
+        await this.watch(counter);
         let chance = this.random() * 1_000;
         if (this.changeLines(chance)) {
           continue;
@@ -269,6 +267,7 @@ class Run {
       if (states.every(({ waiting }) => waiting === 0)) {
         break;
       }
+      await Promise.all(this.counters.map((counter) => this.watch(counter)));
       await pause(200);
     }
     // Two more rounds: the last answers of the cloud must contain the last sales of everybody.

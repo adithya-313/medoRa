@@ -173,6 +173,24 @@ export class Counter {
     await this.renewPass();
   }
 
+  /** A person sees "sign in again" and does it. False: it did not work, because the line is bad. */
+  async signInAgain(): Promise<boolean> {
+    const { addresses, person } = this.options;
+    const network = networkOver(this.internet, person);
+    const seconds = (): number => Date.now() / 1000;
+    try {
+      const key = await DeviceKey.create();
+      const cloud = new Cloud(network, addresses, key, await signIn(network, addresses.issuer, key, seconds), async () => undefined, seconds);
+      cloud.membership = this.cloud?.membership ?? null;
+      this.cloud = cloud;
+      await this.renewPass();
+      this.worker.nudge();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async renewPass(): Promise<void> {
     const pass: CachedPass = await (this.cloud as Cloud).offlinePass();
     await this.drive.ask("save_secret", { name: "offline_pass", text: JSON.stringify(pass) });

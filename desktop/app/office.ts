@@ -101,9 +101,12 @@ export class Office {
 
   /** For the top line: "online", or what waits. Nobody has to do anything about it. */
   get connection(): string {
-    const { waiting } = this.sync.status;
+    const { waiting, problem } = this.sync.status;
     if (this.isOnline) {
       return "online";
+    }
+    if (problem === "signed_out") {
+      return waiting === 0 ? "sign in again" : `sign in again, ${waiting} waiting`;
     }
     return waiting === 0 ? "offline" : `offline, ${waiting} waiting`;
   }

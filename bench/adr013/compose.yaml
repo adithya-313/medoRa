@@ -1,0 +1,32 @@
+# Electric and PowerSync with the PostgreSQL that both read. Only for ADR-013; started by .github/workflows/adr013.yml.
+services:
+  postgres:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports: ["55432:5432"]
+    volumes:
+      - ./tables.sql:/docker-entrypoint-initdb.d/tables.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1"]
+      interval: 2s
+      retries: 30
+  electric:
+    image: electricsql/electric:latest
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres?sslmode=disable
+      ELECTRIC_INSECURE: "true"
+    ports: ["53000:3000"]
+  powersync:
+    image: journeyapps/powersync-service:latest
+    depends_on:
+      postgres: { condition: service_healthy }
+    command: ["start", "-r", "unified"]
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+    volumes:
+      - ./service.yaml:/config/service.yaml:ro
+    ports: ["58080:8080"]

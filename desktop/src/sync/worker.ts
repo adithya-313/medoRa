@@ -55,8 +55,9 @@ export type SyncStatus = {
   isShopThere: boolean | null;
   /** When the cloud last had everything. */
   lastComplete: Date | null;
-  /** Something that does not get better by waiting. "twin": another computer uses the identity of this counter. */
-  problem: "twin" | "refused" | null;
+  /** Something that does not get better by waiting. "twin": another computer uses the identity of this counter. "signed_out": a person has to
+   * sign in again; it also happens when the line breaks in the very moment in which the sign-in is renewed. */
+  problem: "twin" | "refused" | "signed_out" | null;
 };
 
 type Options = {
@@ -159,6 +160,7 @@ export class SyncWorker {
     let hasFailed = false;
     if (cloud === null) {
       status.isCloudThere = false;
+      status.problem = "signed_out";
     } else {
       try {
         await this.send(cloud, status);
@@ -167,6 +169,7 @@ export class SyncWorker {
       } catch (error) {
         hasFailed = true;
         status.isCloudThere = !isUnreachable(error) && !isSignedOut(error);
+        status.problem = isSignedOut(error) ? "signed_out" : status.problem;
       }
     }
     try {

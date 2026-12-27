@@ -249,13 +249,14 @@ CHANGED_FUNCTIONS = [
     (REFUSE_FROZEN_BATCH, "0016_recalls", "CREATE_REFUSE_FROZEN"),
 ]
 
-# One row per batch, always with the newest transaction that touched it. The table stays as small as the table of batches.
+# One row per batch and transaction, and never a change of an old row. A single row per batch would be smaller, but two transactions would then
+# wait for each other: a sale writes the audit log and touches the next batch, while a delivery has touched that batch and wants the audit log.
+# The chaos run found this deadlock.
 TOUCH_BATCH = """
 CREATE FUNCTION touch_batch(for_tenant uuid, for_batch uuid) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
     INSERT INTO sync_touches (tenant_id, batch_id, changed_xid) VALUES (for_tenant, for_batch, pg_current_xact_id())
-    ON CONFLICT (tenant_id, batch_id) DO UPDATE SET changed_xid = EXCLUDED.changed_xid
-    WHERE sync_touches.changed_xid <> EXCLUDED.changed_xid
+    ON CONFLICT DO NOTHING
 $$
 """
 NOTE_BATCH = """
@@ -511,11 +512,10 @@ def create_change_marks() -> None:
     """Create the tables that say what has changed, and the key of a shop."""
     op.execute(
         "CREATE TABLE sync_touches (tenant_id uuid NOT NULL, batch_id uuid NOT NULL, changed_xid xid8 NOT NULL, "
-        "CONSTRAINT sync_touches_pkey PRIMARY KEY (tenant_id, batch_id))"
+        "CONSTRAINT sync_touches_pkey PRIMARY KEY (tenant_id, changed_xid, batch_id))"
     )
-    op.execute("CREATE INDEX sync_touches_by_change ON sync_touches (tenant_id, changed_xid)")
     op.execute(
-        "COMMENT ON TABLE sync_touches IS 'The newest transaction that changed a batch, its stock or its recall'"
+        "COMMENT ON TABLE sync_touches IS 'Transactions that changed a batch, its stock or its recall'"
     )
     op.execute(
         "CREATE TABLE master_changes (changed_xid xid8 NOT NULL, CONSTRAINT master_changes_pkey PRIMARY KEY (changed_xid))"

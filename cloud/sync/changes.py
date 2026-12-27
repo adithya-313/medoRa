@@ -48,7 +48,7 @@ def needs_everything(connection: Connection, cursor: int | None, newest: int) ->
 def touched_batches(connection: Connection, shop_id: UUID, cursor: int) -> list[UUID]:
     """The batches of this shop that were touched since the cursor."""
     rows = connection.execute(
-        "SELECT batch_id FROM sync_touches WHERE changed_xid >= %s::text::xid8 "
+        "SELECT DISTINCT batch_id FROM sync_touches WHERE changed_xid >= %s::text::xid8 "
         "AND EXISTS (SELECT 1 FROM stock_movements WHERE shop_id = %s AND stock_movements.batch_id = sync_touches.batch_id)",
         (cursor, shop_id),
     ).fetchall()

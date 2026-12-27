@@ -32,8 +32,9 @@ from tools.trial.server import prepared
 PROGRAMS = (Path("desktop/target/release/drive"), Path("desktop/target/release/drive.exe"))
 # From docs/sync/conflict-rules.md: 95 of 100 bills are in the cloud within this time after the internet is back.
 DELAY_TARGET_MS = 10_000
-# Few packs, so that the counters often fight for the last ones.
-STRIPS = 60
+# Packs per batch. So few that the counters fight for the last ones towards the end of the run.
+LEAST_STRIPS = 20
+OPERATIONS_PER_STRIP = 25
 NO_LIMIT = 1_000_000
 
 
@@ -81,7 +82,7 @@ def run_chaos(operations: int, seed: int, delay_bills: int, program: str) -> Res
     # The counters reach the cloud through lines of their own, but all of them know it by this address.
     public_url = f"http://127.0.0.1:{port}"
     with (
-        prepared(public_url, STRIPS, NO_LIMIT) as trial,
+        prepared(public_url, max(LEAST_STRIPS, operations // OPERATIONS_PER_STRIP), NO_LIMIT) as trial,
         tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder,
     ):
         server = uvicorn.Server(uvicorn.Config(trial.app, host="127.0.0.1", port=port, log_level="error"))

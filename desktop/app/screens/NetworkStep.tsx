@@ -7,6 +7,7 @@ import type { LanChoice } from "../world.ts";
 
 const PROBLEMS = {
   twin: "Another computer works as this counter. Stop selling on one of them and ask for help",
+  signed_out: "Sign in again under This counter, so that the bills can leave this computer",
   refused: "medoRa does not take the bills of this counter. They are safe here. Ask for help",
 } as const;
 

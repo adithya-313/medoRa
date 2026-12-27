@@ -322,6 +322,16 @@ def test_a_slow_change_is_not_forgotten(shop: ComplianceShop, counter: SyncedCou
     assert (batch, 15) in [(one["batch_id"], one["units"]) for one in after["batches"]]
 
 
+def test_a_sale_and_a_delivery_never_wait_for_each_other(shop: ComplianceShop) -> None:
+    """The sale has the audit log and goes on to the batch that the delivery has just touched. The delivery wants the audit log."""
+    (_, batch), (_, sold) = shop.billing.add_batch(10), shop.billing.add_batch(10)
+    with psycopg.connect(shop.billing.admin_url) as delivery, psycopg.connect(shop.billing.admin_url) as sale:
+        delivery.execute("SELECT touch_batch(%s, %s)", (shop.tenant_id, batch))
+        sale.execute("SELECT touch_batch(%s, %s)", (shop.tenant_id, sold))
+        sale.execute("SET LOCAL lock_timeout = '2s'")
+        sale.execute("SELECT touch_batch(%s, %s)", (shop.tenant_id, batch))
+
+
 def test_a_new_law_sends_everything_again(
     shop: ComplianceShop, counter: SyncedCounter, migrated_url: str
 ) -> None:

@@ -1,0 +1,46 @@
+{
+  "candidate": "outbox",
+  "operations": 600,
+  "seed": 20261228,
+  "selling_seconds": 8.481,
+  "healing_seconds": 11.585,
+  "h1_lost": 0,
+  "h2_foreign_or_doubled": 0,
+  "h3_hashes": {
+    "wanted": "53113858ec36a2c6",
+    "cloud": "53113858ec36a2c6",
+    "counters": [
+      "53113858ec36a2c6",
+      "53113858ec36a2c6",
+      "53113858ec36a2c6"
+    ]
+  },
+  "h3_all_equal": true,
+  "h4_forged_bill_was_believed": false,
+  "lines": [
+    {
+      "connections": 31,
+      "cut": 10,
+      "lost": 1,
+      "halfLost": 0,
+      "doubled": 1,
+      "late": 0
+    },
+    {
+      "connections": 25,
+      "cut": 11,
+      "lost": 0,
+      "halfLost": 0,
+      "doubled": 0,
+      "late": 0
+    },
+    {
+      "connections": 23,
+      "cut": 6,
+      "lost": 1,
+      "halfLost": 1,
+      "doubled": 0,
+      "late": 1
+    }
+  ]
+}

@@ -999,7 +999,7 @@ Everything that counters have sent. Never changed
 
 ## sync_touches
 
-The newest transaction that changed a batch, its stock or its recall
+Transactions that changed a batch, its stock or its recall
 
 | column | type | required | meaning |
 | --- | --- | --- | --- |
