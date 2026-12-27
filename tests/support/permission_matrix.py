@@ -21,7 +21,7 @@ stock.read            DO     D      D       O       -     A!      A!
 sale.record           D      D      D       -       -     -       -
 stock.receive         D      D      -       -       -     -       -
 stock.adjust          D      D      -       -       -     -       -
-audit.read            O      -      -       O       -     -       -
+audit.read            DO     -      -       O       -     -       -
 member.read           O      -      -       -       -     -       -
 member.manage         O      -      -       -       -     -       -
 duty.read             DO     D      D       O       -     A!      -
@@ -45,6 +45,11 @@ recall.handle         DO     D      -       -       -     -       -
 sync.use              D      D      D       -       -     -       -
 task.read             DO     D      D       O       -     -       -
 task.solve            DO     D      -       -       -     -       -
+purchase.read         DO     D      -       O       -     -       -
+purchase.manage       DO     D      -       -       -     -       -
+count.record          D      D      D       -       -     -       -
+count.approve         DO     D      -       -       -     -       -
+report.read           DO     -      -       O       -     -       -
 """
 LETTERS = {"desktop": "D", "owner": "O", "admin": "A"}
 

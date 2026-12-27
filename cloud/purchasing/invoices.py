@@ -20,6 +20,8 @@ from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID, uuid4, uuid5
 
+from psycopg.rows import dict_row
+
 from cloud.audit.log import append_entry
 from cloud.billing.documents import financial_year
 from cloud.billing.pricing import divide_rounded
@@ -340,3 +342,18 @@ def store_purchase(connection: Connection, tenant_id: UUID, new: NewPurchase) ->
     append_entry(connection, new.actor, "purchase.booked", "purchase", str(purchase_id), details)
     state = None if new.order_id is None else note_delivery(connection, new.order_id, new.actor)
     return StoredPurchase(purchase_id, checked.total_paise, tuple(mismatches), state)
+
+
+PURCHASES = """
+SELECT purchase_id, suppliers.name AS supplier, invoice_number, invoice_date, received_on, purchases.total_paise, source, purchase_orders.number AS order_number,
+       (SELECT count(*) FROM purchase_lines WHERE purchase_lines.purchase_id = purchases.purchase_id)::integer AS lines,
+       (SELECT count(*) FROM purchase_lines WHERE purchase_lines.purchase_id = purchases.purchase_id AND mismatch IS NOT NULL)::integer AS mismatches
+FROM purchases JOIN suppliers USING (tenant_id, supplier_id) LEFT JOIN purchase_orders USING (tenant_id, order_id)
+WHERE purchases.shop_id = %s ORDER BY received_on DESC, purchases.created_at DESC LIMIT 100
+"""
+
+
+def list_purchases(connection: Connection, shop_id: UUID) -> list[dict[str, Any]]:
+    """The last hundred deliveries of a shop."""
+    with connection.cursor(row_factory=dict_row) as cursor:
+        return cursor.execute(PURCHASES, (shop_id,)).fetchall()

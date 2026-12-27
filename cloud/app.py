@@ -15,6 +15,9 @@ from cloud.api import (
     counter_routes,
     data_routes,
     identity_routes,
+    import_routes,
+    purchase_routes,
+    report_routes,
     support_routes,
     sync_routes,
 )
@@ -94,6 +97,9 @@ def create_app(service_name: str, data_access: DataAccess | None = None) -> Fast
             compliance_routes,
             counter_routes,
             identity_routes,
+            import_routes,
+            purchase_routes,
+            report_routes,
             support_routes,
             sync_routes,
         ):

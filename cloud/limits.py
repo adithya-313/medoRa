@@ -23,8 +23,8 @@ WINDOW_SECONDS = 60.0
 JSON_TEXT = re.compile(rb'"(?:[^"\\]|\\.)*"', re.DOTALL)
 
 
-# The only route that takes large requests (cloud/api/sync_routes.py).
-EVENTS_PATH = "/sync/events"
+# The only routes that take large requests: many bills at once (cloud/api/sync_routes.py) and files (cloud/api/import_routes.py).
+LARGE_PATHS = ("/sync/events", "/imports")
 
 
 class RateLimiter:
@@ -129,7 +129,7 @@ class RequestLimitsMiddleware:
         if wait_seconds > 0:
             await send_refusal(send, 429, "too many requests", {"retry-after": str(wait_seconds)})
             return
-        most = self.limits.events_bytes if scope["path"].endswith(EVENTS_PATH) else self.limits.body_bytes
+        most = self.limits.large_bytes if scope["path"].endswith(LARGE_PATHS) else self.limits.body_bytes
         body = await self.read_body(receive, most)
         if body is None:
             await send_refusal(send, 413, f"the request is larger than {most} bytes")

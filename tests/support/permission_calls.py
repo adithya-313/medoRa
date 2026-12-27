@@ -33,10 +33,33 @@ class Call:
         """The address with IDs filled in. Parts that are not given get an ID that does not exist."""
         parts = {
             name: uuid.uuid4()
-            for name in ("shop_id", "product_id", "membership_id", "request_id", "bill_id", "customer_id")
+            for name in (
+                "shop_id",
+                "product_id",
+                "membership_id",
+                "request_id",
+                "bill_id",
+                "customer_id",
+                "order_id",
+                "claim_id",
+                "credit_id",
+                "count_id",
+                "batch_id",
+                "job_id",
+            )
         }
         return self.route.format(
-            **parts | {"register": "schedule_h1", "hold_id": 2**40, "task_id": 2**40} | known
+            **parts
+            | {
+                "register": "schedule_h1",
+                "hold_id": 2**40,
+                "task_id": 2**40,
+                "row_number": 1,
+                "what": "stock",
+                "name": "sales",
+                "table": "hsn",
+            }
+            | known
         )
 
 
@@ -98,6 +121,43 @@ CALLS = [
     Call("POST", "/shops/{shop_id}/recalls/{hold_id}/return", "recall.handle", 404, "recall return"),
     Call("POST", "/shops/{shop_id}/recalls/{hold_id}/notices", "recall.handle", 404, "recall notice"),
     Call("POST", "/safety-alerts", "recall.handle", 201, "recall letter"),
+    Call("GET", "/shops/{shop_id}/orders", "purchase.read", 200),
+    Call("POST", "/shops/{shop_id}/orders", "purchase.manage", 422, "order for nobody"),
+    Call("GET", "/orders/{order_id}", "purchase.read", 404),
+    Call("POST", "/orders/{order_id}/steps", "purchase.manage", 404, "order step"),
+    Call("GET", "/orders/{order_id}/print", "purchase.read", 404),
+    Call("GET", "/orders/{order_id}/file", "purchase.read", 404),
+    Call("GET", "/shops/{shop_id}/reorder-list", "purchase.read", 200),
+    Call("GET", "/suppliers", "purchase.read", 200),
+    Call("POST", "/suppliers", "purchase.manage", 201, "supplier"),
+    Call("GET", "/shops/{shop_id}/purchases", "purchase.read", 200),
+    Call("POST", "/shops/{shop_id}/purchases", "purchase.manage", 422, "invoice for nobody"),
+    Call("GET", "/shops/{shop_id}/near-expiry", "purchase.read", 200),
+    Call("GET", "/shops/{shop_id}/claims", "purchase.read", 200),
+    Call("POST", "/shops/{shop_id}/claims", "purchase.manage", 422, "claim for nobody"),
+    Call("GET", "/claims/{claim_id}", "purchase.read", 404),
+    Call("GET", "/claims/{claim_id}/print", "purchase.read", 404),
+    Call("POST", "/claims/{claim_id}/sending", "purchase.manage", 404),
+    Call("POST", "/claims/{claim_id}/closing", "purchase.manage", 404, "reason"),
+    Call("POST", "/shops/{shop_id}/supplier-credits", "purchase.manage", 422, "credit note of nobody"),
+    Call("POST", "/supplier-credits/{credit_id}/match", "purchase.manage", 404, "match"),
+    Call("GET", "/shops/{shop_id}/stock-counts", "count.record", 200),
+    Call("POST", "/shops/{shop_id}/stock-counts", "count.record", 201),
+    Call("GET", "/stock-counts/{count_id}", "count.record", 404),
+    Call("PUT", "/stock-counts/{count_id}/batches/{batch_id}", "count.record", 404, "counted"),
+    Call("POST", "/stock-counts/{count_id}/submission", "count.record", 404),
+    Call("POST", "/stock-counts/{count_id}/decision", "count.approve", 404, "count decision"),
+    Call("GET", "/shops/{shop_id}/imports", "purchase.read", 200),
+    Call("POST", "/shops/{shop_id}/imports", "purchase.manage", 422, "damaged file"),
+    Call("GET", "/imports/{job_id}", "purchase.read", 404),
+    Call("PUT", "/imports/{job_id}/rows/{row_number}", "purchase.manage", 404, "left out"),
+    Call("POST", "/imports/{job_id}/new-products", "purchase.manage", 404),
+    Call("POST", "/imports/{job_id}/booking", "purchase.manage", 404, "nothing"),
+    Call("DELETE", "/imports/{job_id}", "purchase.manage", 404),
+    Call("GET", "/shops/{shop_id}/exports/{what}", "purchase.manage", 200),
+    Call("GET", "/shops/{shop_id}/reports/shelf", "report.read", 200),
+    Call("GET", "/shops/{shop_id}/reports/{name}", "report.read", 200, params=PERIOD),
+    Call("GET", "/shops/{shop_id}/reports/gstr1/{table}", "report.read", 200, params=PERIOD),
 ]
 # /sign-in only says where the login page is. An app has to know that before anybody is signed in.
 PUBLIC_ROUTES = {("GET", "/health"), ("GET", "/sign-in")}
@@ -174,6 +234,41 @@ def body_of(name: str, world: World) -> dict[str, object]:
         "payment": {"idempotency_key": key, "amount_paise": 100, "method": "cash"},
         "correction": {"idempotency_key": key, "amount_paise": 100, "reason": "x"},
         "limit": {"credit_limit_paise": 100},
+        "order for nobody": {"supplier_id": key, "lines": [{"product_id": key, "units": 1}]},
+        "order step": {"state": "closed", "reason": "x"},
+        "supplier": {"name": "Grid supplier"},
+        "invoice for nobody": {
+            "supplier_id": key,
+            "invoice_number": "x",
+            "invoice_date": "2026-12-01",
+            "idempotency_key": key,
+            "lines": [
+                {
+                    "product_id": key,
+                    "batch_number": "x",
+                    "mrp_paise": 1,
+                    "units_per_pack": 1,
+                    "packs": 1,
+                    "pack_price_paise": 1,
+                    "hsn_code": "3004",
+                    "gst_rate_basis_points": 0,
+                }
+            ],
+        },
+        "claim for nobody": {"batch_ids": [key]},
+        "reason": {"reason": "x"},
+        "credit note of nobody": {
+            "supplier_id": key,
+            "note_number": "x",
+            "credited_on": "2026-12-01",
+            "amount_paise": 1,
+        },
+        "match": {"claim_id": key},
+        "counted": {"counted_units": 1},
+        "count decision": {"is_approved": False},
+        "damaged file": {"kind": "products", "file_name": "x", "content_base64": "?"},
+        "left out": {},
+        "nothing": {},
         "wrong tax number": {**tax_details, "sends_e_invoices": False},
     }
     return bodies[name]
