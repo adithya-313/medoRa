@@ -27,7 +27,7 @@ from cloud.audit.log import append_entry
 from cloud.billing.pricing import MAX_LINES
 from cloud.billing.storage import NewBill, WantedLine, check_before_sale
 from cloud.compliance.approvals import approve, content_fingerprint
-from cloud.compliance.facts import INDIA, refuse_if_blocked
+from cloud.compliance.facts import INDIA, contains_antibiotic, refuse_if_blocked
 from cloud.compliance.pages import (
     ANTIBIOTIC_ADVICE,
     ShopHeader,
@@ -157,12 +157,8 @@ def post_sale_check(
     """Ask the rules before a sale. Nothing is stored."""
     with answers_for_errors(), access.transaction() as connection:
         lines = check_before_sale(connection, sale_to_check(access, shop_id, body))
+        has_antibiotic = contains_antibiotic(connection, [line.product_id for line in lines])
     outcome = worst(decision for line in lines for decision in line.decisions)
-    has_antibiotic = any(
-        line.prescription_class == "antibiotic"
-        or any(found.rule_key == "prescription.antibiotic" for found in line.decisions)
-        for line in lines
-    )
     return {
         "outcome": outcome,
         "lines": describe_lines(lines),

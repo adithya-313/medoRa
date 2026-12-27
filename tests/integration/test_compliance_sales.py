@@ -15,7 +15,13 @@ import pytest
 
 from cloud.billing.storage import BillingError, NewBill, WantedLine, check_before_sale, create_bill
 from cloud.compliance.approvals import approve, content_fingerprint
-from cloud.compliance.facts import NoRulesError, Prescription, SaleBlockedError, is_above_ceiling
+from cloud.compliance.facts import (
+    NoRulesError,
+    Prescription,
+    SaleBlockedError,
+    contains_antibiotic,
+    is_above_ceiling,
+)
 from cloud.database.connection import ActingAs, connect_as_app
 from cloud.stock.ledger import NewMovement, record_movement
 from tests.support.compliance_world import (
@@ -533,3 +539,31 @@ def test_a_law_can_change_without_a_new_program(shop: ComplianceShop) -> None:
         with psycopg.connect(shop.billing.admin_url) as admin:
             admin.execute("DELETE FROM compliance_rules WHERE rule_key = 'test.no_more'")
     shop.sell(product)
+
+
+def test_a_prescription_number_in_malayalam_is_a_number_too(shop: ComplianceShop) -> None:
+    """Two patients of one doctor on one day. Their numbers have no Latin letter and no digit, and are still different."""
+    product = stocked(shop, {"Amlodipine": "5 mg"})
+    first = new_prescription(reference="രവി", patient_name="Ravi")
+    shop.sell(product, prescription=first)
+    shop.sell(product, prescription=dataclasses.replace(first, reference="അനു", patient_name="Anu"))
+    assert broken(shop, product, prescription=first) == ["prescription.used_up"]
+
+
+@pytest.mark.parametrize(
+    ("strengths", "form", "expected"),
+    [
+        ({"Cefixime": "200 mg"}, "tablet", True),  # also Schedule H1
+        ({"Azithromycin": "500 mg"}, "tablet", True),  # also Schedule H
+        ({"Amoxicillin": "500 mg"}, "tablet", True),
+        ({"Azithromycin": "500 mg"}, "topical", False),
+        ({"Amlodipine": "5 mg"}, "tablet", False),
+    ],
+)
+def test_every_antibiotic_is_recognised_for_the_advice(
+    shop: ComplianceShop, strengths: dict[str, str], form: str, expected: bool
+) -> None:
+    product = shop.add_medicine(strengths, dosage_form=form)
+    with connect_as_app(shop.billing.app_url) as connection, shop.work(connection):
+        assert contains_antibiotic(connection, [product]) is expected
+        assert contains_antibiotic(connection, []) is False

@@ -139,12 +139,13 @@ BEGIN
 END $$
 """
 
-# The same prescription: same doctor, same number, same date. Capital letters and spaces do not matter.
+# The same prescription: same doctor, same number, same date. Capital letters, spaces and signs such as / and - do not matter. Letters of
+# every script stay, because a reference can be written in Malayalam.
 CREATE_PRESCRIPTION_KEY = """
 CREATE FUNCTION prescription_key(registration text, reference text, prescribed_on date) RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE
-AS $$ SELECT regexp_replace(lower(registration), '[^a-z0-9]', '', 'g') || '/'
-          || regexp_replace(lower(reference), '[^a-z0-9]', '', 'g') || '/' || (prescribed_on - date '2000-01-01') $$
+AS $$ SELECT regexp_replace(lower(registration), '[[:space:][:punct:]]', '', 'g') || '/'
+          || regexp_replace(lower(reference), '[[:space:][:punct:]]', '', 'g') || '/' || (prescribed_on - date '2000-01-01') $$
 """
 
 # How often a prescription may still be used, this time included. A prescription without repeats: 1 the first time, then 0.

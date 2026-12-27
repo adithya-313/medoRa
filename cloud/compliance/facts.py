@@ -207,6 +207,18 @@ def must_carry_code(connection: Connection, product_id: UUID, made_on: date | No
     return bool(row and row[0])
 
 
+def contains_antibiotic(connection: Connection, product_ids: Sequence[UUID]) -> bool:
+    """True if one of the products is an antibiotic for the whole body. Then the patient gets the advice of Operation AMRITH.
+
+    The prescription class cannot answer this: Cefixime is an antibiotic, but its class is schedule_h1, the stricter one.
+    """
+    row = connection.execute(
+        "SELECT coalesce(bool_or(is_systemic_antibiotic(wanted)), false) FROM unnest(%s::uuid[]) AS wanted",
+        (list(product_ids),),
+    ).fetchone()
+    return bool(row and row[0])
+
+
 def recall_state(connection: Connection, batch_id: UUID) -> tuple[str, str | None]:
     """Whether a batch is recalled: none, possible or frozen, with the alert that says so."""
     row = connection.execute("SELECT state, alert FROM batch_recall(%s)", (batch_id,)).fetchone()

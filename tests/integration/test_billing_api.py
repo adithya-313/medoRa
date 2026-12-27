@@ -10,9 +10,12 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import psycopg
 import pytest
 
+from cloud.compliance.pages import ANTIBIOTIC_ADVICE
 from cloud.identity.offline_pass import rotate_key
+from tests.support.master_world import add_medicine
 from tests.support.pharmacy_world import World, add_batch, make_world, movement_body
 from tools.testing.identity import AppClient
 
@@ -220,6 +223,7 @@ def test_a_controlled_drug_needs_prescription_and_pharmacist(world: World, cashi
     approval = pharmacist.call("POST", f"{path}/sale-approvals", json=cart).json()["approval_id"]
     checked = cashier.call("POST", f"{path}/sale-checks", json=cart)
     assert (checked.status_code, checked.json()["outcome"]) == (200, "block")
+    assert checked.json()["advice"] == []
     first = cashier.call("POST", f"{path}/bills", json=body | {"approval_id": approval})
     assert first.status_code == 201, first.text
     assert first.json()["warnings"] == []
@@ -231,6 +235,21 @@ def test_a_controlled_drug_needs_prescription_and_pharmacist(world: World, cashi
     refusals = [entry for entry in log if entry["action"] == "sale.refused"]
     assert json.loads(refusals[0]["details"])["rules"] == ["prescription.pharmacist"]
     assert "Ravi" not in str(refusals)
+
+
+def test_the_counter_gets_the_advice_for_an_antibiotic(world: World, cashier: AppClient) -> None:
+    """Cefixime is Schedule H1 and an antibiotic all the same."""
+    with psycopg.connect(world.admin_url) as admin:
+        product = add_medicine(admin, f"Cefixime {uuid.uuid4()}", {"Cefixime": "200 mg"})
+    batch = add_batch(world, world.asha, product)
+    delivery = movement_body(world.asha, product_id=str(product), batch_id=str(batch))
+    assert (
+        world.client("pharmacist", "desktop").call("POST", "/stock-movements", json=delivery).status_code
+        == 201
+    )
+    cart = {"lines": [{"product_id": str(product), "units": 1}]}
+    checked = cashier.call("POST", f"/shops/{world.asha.shop_id}/sale-checks", json=cart)
+    assert checked.json()["advice"] == list(ANTIBIOTIC_ADVICE)
 
 
 def test_registers_over_the_web(world: World) -> None:
