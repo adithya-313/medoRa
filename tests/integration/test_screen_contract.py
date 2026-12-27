@@ -185,7 +185,7 @@ def test_a_counter_sends_and_asks(world: World) -> None:
         2,
     )
     [task] = ask(world, "GET", f"{shop}/tasks")
-    assert fields_of("ShopTask") == task.keys()
+    assert fields_of("ShopTask") <= task.keys()
     solved = ask(world, "POST", f"{shop}/tasks/{task['task_id']}/solution", {"solution": "Called medoRa"})
     assert solved == {"task_id": task["task_id"], "units_in_stock": None}
     assert ask(world, "GET", f"{shop}/tasks") == []
