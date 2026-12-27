@@ -49,7 +49,7 @@ def test_every_loaded_row_leads_to_a_document_and_a_licence(admin: Connection) -
     tables_with_facts = admin.execute(
         "SELECT table_name FROM information_schema.columns WHERE column_name = 'document_key' AND table_schema = 'public'"
     ).fetchall()
-    assert len(tables_with_facts) == 12
+    assert len(tables_with_facts) == 13
     for (table,) in tables_with_facts:
         # A pharmacy's own products are the only rows that may lack a document; here none exist.
         orphans = fetch_value(
@@ -78,11 +78,11 @@ def test_a_shared_product_or_salt_without_a_document_is_refused(admin: Connectio
 
 
 def test_a_source_that_may_not_be_loaded_cannot_have_documents(admin: Connection) -> None:
-    """The drug codes of C-DAC wait for a look at their licence. Until then the database refuses them."""
+    """The ABDM registry needs access that medoRa does not have. Until then the database refuses its documents."""
     insert = (
         "INSERT INTO source_documents (document_key, source_key, may_load, source_url, notification_or_edition, "
         "published_on, effective_date, retrieved_at, is_official_copy) "
-        "VALUES ('cdci', 'cdci', %s, 'https://nrces.in', 'x', '2026-12-15', '2026-12-15', now(), true)"
+        "VALUES ('abdm', 'abdm', %s, 'https://drugregistry.abdm.gov.in', 'x', '2026-12-15', '2026-12-15', now(), true)"
     )
     with pytest.raises(psycopg.errors.ForeignKeyViolation), admin.transaction():
         admin.execute(insert, (True,))

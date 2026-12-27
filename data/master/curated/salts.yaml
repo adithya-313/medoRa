@@ -198,6 +198,7 @@ salts:
     antimicrobial: true
   - name: Serratiopeptidase
     document: fdc-ban-2026
+    aliases: [Serrapeptase]
   - name: Sodium para-aminosalicylate
     document: h1-original-2013
     antimicrobial: true
@@ -216,9 +217,10 @@ salts:
     aliases: [Tramadol hydrochloride]
   - name: Vitamin A
     document: fdc-ban-2026
+    aliases: [Retinol]
   - name: Vitamin E
     document: fdc-ban-2026
-    aliases: [Alphatocopherol acetate, Alpha tocopherol acetate, Tocopheryl acetate, Tocopherol]
+    aliases: [Alphatocopherol acetate, Alpha tocopherol acetate, Tocopheryl acetate, Tocopherol, Vitamin E and/or vitamin E derivative]
   - name: Wheat germ oil
     document: fdc-ban-2026
   - name: Zanamivir

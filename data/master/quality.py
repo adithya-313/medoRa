@@ -15,6 +15,7 @@ from __future__ import annotations
 import pandas
 import pandera.pandas as pandera
 
+from data.master.brands import salts_in_composition
 from data.master.tables import SHAPES, Row, Tables, key_of, split_list
 
 DATE = r"^\d{4}-\d{2}-\d{2}$"
@@ -22,6 +23,9 @@ OPTIONAL_DATE = r"^(\d{4}-\d{2}-\d{2})?$"
 YES_NO = r"^(true|false)$"
 WHOLE_NUMBER = r"^[1-9]\d*$"
 DOSAGE_FORM = r"^(tablet|capsule|oral_liquid|injection|topical|drops|inhaler|other)?$"
+# "Amoxicillin 500 mg|Clavulanic acid 125 mg" or "Cefixime 100 mg/5ml"
+ONE_SALT = r"[^|]*\S \d+(\.\d+)? (mg|mcg|g|ml|IU|unit)(/\d+(\.\d+)?(ml|g|hour))?"
+COMPOSITION = rf"^({ONE_SALT}(\|{ONE_SALT})*)?$"
 DRUG_CLASS = r"(antimicrobial|vaccine|narcotic_psychotropic|anticancer)"
 
 # Column rules as patterns, because every cell of a snapshot is text. Columns that are not listed here must only be filled.
@@ -52,7 +56,14 @@ PATTERNS: dict[str, dict[str, str]] = {
         "starts_on": DATE,
         "ends_on": OPTIONAL_DATE,
     },
-    "banned_combinations": {"names_every_salt": YES_NO, "starts_on": DATE, "ends_on": OPTIONAL_DATE},
+    "banned_combinations": {
+        "names_every_salt": YES_NO,
+        "strengths": r"^(\d+(\.\d+)? (mg|mcg|g|ml|IU)(\|\d+(\.\d+)? (mg|mcg|g|ml|IU))*)?$",
+        "only_form": r"^(tablet|capsule|oral_liquid|injection|topical|drops|inhaler)?$",
+        "condition": r"^.*$",
+        "starts_on": DATE,
+        "ends_on": OPTIONAL_DATE,
+    },
     "pack_code_fields": {"position": WHOLE_NUMBER},
     "gst_rates": {"hsn_code": r"^(\d{4}|\d{6}|\d{8})$", "rate_basis_points": r"^(0|500|1800|4000)$"},
     "category_templates": {
@@ -68,6 +79,14 @@ PATTERNS: dict[str, dict[str, str]] = {
         "salts": r"^.*$",
     },
     "price_ceilings": {"price_paise": WHOLE_NUMBER, "dosage_form": DOSAGE_FORM, "strengths": r"^.*$"},
+    # Without a generic medicine, the last four cells are empty. The database then says "composition not known".
+    "brand_medicines": {
+        "brand_code": r"^\d+$",
+        "generic_name": r"^.*$",
+        "printed_form": r"^.*$",
+        "dosage_form": DOSAGE_FORM,
+        "composition": COMPOSITION,
+    },
     "jan_aushadhi_products": {"mrp_paise": WHOLE_NUMBER, "group_name": r"^.*$"},
 }
 FILLED = r"\S"
@@ -125,6 +144,8 @@ def salts_named_in(table: str, row: Row) -> list[str]:
     if table == "price_ceilings":
         # rsplit from the right: the name itself may contain spaces, the strength is always the last two words.
         return [part.rsplit(" ", 2)[0] for part in split_list(row["strengths"])]
+    if table == "brand_medicines":
+        return salts_in_composition(row["composition"])
     if table in ("banned_combinations", "essential_medicines"):
         return split_list(row["salts"])
     return [row["salt"]] if row["salt"] else []
@@ -141,6 +162,7 @@ def salt_problems(tables: Tables) -> list[str]:
         "banned_combinations",
         "essential_medicines",
         "price_ceilings",
+        "brand_medicines",
     ):
         for row in tables[table]:
             unknown = [salt for salt in salts_named_in(table, row) if salt not in known]
@@ -169,6 +191,8 @@ def subject_problems(tables: Tables) -> list[str]:
     for row in tables["banned_combinations"]:
         if row["names_every_salt"] == "true" and len(split_list(row["salts"])) < 2:
             problems.append(f"banned_combinations: {row['notification']}: a combination needs two salts")
+        if row["strengths"] and len(split_list(row["strengths"])) != len(split_list(row["salts"])):
+            problems.append(f"banned_combinations: {row['notification']}: needs a strength for every salt")
     return problems
 
 

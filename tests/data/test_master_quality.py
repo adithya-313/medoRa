@@ -65,7 +65,7 @@ def test_the_real_files_pass_every_rule(tables: Tables) -> None:
         ("documents", "effective_date", "9 January 2027"),
         ("documents", "notification_or_edition", " "),
         ("documents", "content_sha256", "abc"),
-        ("documents", "source_key", "cdci"),  # may not be loaded yet
+        ("documents", "source_key", "abdm"),  # may not be loaded yet
         ("salts", "document_key", "unknown"),
         ("salts", "document_key", ""),
         ("salt_spellings", "spelling", "Capital Letters"),
