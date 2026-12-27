@@ -6,6 +6,24 @@ use std::time::Duration;
 
 use medora_core::cloud::{Addresses, Request, check_address, find_addresses, request, sign_in, wait_for_answer};
 
+/// Reads one whole request. Its beginning and its content can arrive one after the other, so one single read is not always enough.
+fn read_question(caller: &mut TcpStream) -> String {
+    let mut text = String::new();
+    let mut bytes = [0; 4096];
+    loop {
+        let length = caller.read(&mut bytes).expect("a question");
+        text.push_str(&String::from_utf8_lossy(&bytes[..length]));
+        let Some((head, content)) = text.split_once("\r\n\r\n") else {
+            assert!(length > 0, "the caller stopped in the middle");
+            continue;
+        };
+        let expected = head.lines().find_map(|line| line.to_lowercase().strip_prefix("content-length:")?.trim().parse().ok());
+        if length == 0 || content.len() >= expected.unwrap_or(0) {
+            return text;
+        }
+    }
+}
+
 /// A server that gives the same answer to every call and remembers what it was asked. Returns its address.
 fn server(answer: impl Fn(&str) -> String + Send + 'static) -> (String, std::sync::mpsc::Receiver<String>) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
@@ -15,9 +33,7 @@ fn server(answer: impl Fn(&str) -> String + Send + 'static) -> (String, std::syn
     std::thread::spawn(move || {
         for caller in listener.incoming() {
             let mut caller = caller.expect("a caller");
-            let mut bytes = [0; 4096];
-            let length = caller.read(&mut bytes).expect("a question");
-            let _ = asked.send(String::from_utf8_lossy(&bytes[..length]).into_owned());
+            let _ = asked.send(read_question(&mut caller));
             caller.write_all(answer(&own).as_bytes()).expect("answered");
         }
     });

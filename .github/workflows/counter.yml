@@ -1,4 +1,5 @@
-# Tests the core of the counter app on Windows, where it will run, and builds the app. The programs can be downloaded from the run's page.
+# Tests the counter app on Windows, where it will run: the screens in Edge, and the core. Then it builds the app. The programs can be
+# downloaded from the run's page.
 name: Counter
 
 on:
@@ -7,6 +8,9 @@ on:
     paths:
       - "desktop/**"
       - "tests/fixtures/**"
+      - "package.json"
+      - "package-lock.json"
+      - "playwright.config.ts"
       - ".github/workflows/counter.yml"
 
 permissions:
@@ -21,6 +25,17 @@ jobs:
         working-directory: desktop
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: .
+      # Whole customers in Edge, which has the same engine as the app's window (WebView2). Needs no Rust, so it runs first.
+      - run: npm run test:screens
+        working-directory: .
+      # The core puts the finished screens into the program, so they must be there before it is compiled.
+      - run: npm run build:screens
+        working-directory: .
       - uses: actions/cache@v4
         with:
           path: |
