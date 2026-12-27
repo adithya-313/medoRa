@@ -1,0 +1,16 @@
+{
+  "candidates": {
+    "react": {
+      "size_kb": 66.5,
+      "same_behaviour": true
+    },
+    "svelte": {
+      "size_kb": 15.9,
+      "same_behaviour": true
+    },
+    "solid": {
+      "size_kb": 5.5,
+      "same_behaviour": true
+    }
+  }
+}
