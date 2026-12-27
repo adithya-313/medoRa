@@ -46,8 +46,8 @@ and never committed, because their publishers have not allowed copies (`curated/
   https://mlds.ihtsdotools.org before medoRa goes live.
 - **Bans that no program can check.** All official lists since 1983 are read, but some lines name a group ("vitamins with painkillers")
   or a use. They stand under `not_entered` in `banned_combinations.yaml` with the reason. So "not flagged" does not mean "allowed".
-- **Nimesulide syrups.** The ban names an amount (more than 100 mg), but syrups print a concentration ("50 mg/5 ml"). The two cannot be
-  compared, so a syrup is not flagged. Tablets and capsules are checked. The list of brands has no nimesulide above 100 mg.
+- **Slow release and size of a dose.** The nimesulide ban allows slow-release tablets, and the database does not know how a tablet is
+  released, so a person is asked. For a syrup the amount printed in front of "per 5 ml" is compared, not the dose on the prescription.
 - **Narcotic medicines added after 1993**, such as remifentanil. The class holds the medicines that the NDPS Act names (copy with the
   changes up to March 2021) and the list of the Central Bureau of Narcotics, which ends in 1993.
 - **Schedule H and X.** Only H1 is entered as dated rules.

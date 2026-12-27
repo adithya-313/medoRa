@@ -202,6 +202,16 @@ def test_nimesulide_is_banned_above_100_mg(
         assert "banned" not in flags
 
 
+def test_a_nimesulide_syrup_is_compared_by_its_printed_amount(admin: Connection) -> None:
+    """ "200 mg per 5 ml" is above the limit of 100 mg, the usual "50 mg per 5 ml" is not."""
+    for amount, expected in (("50 mg", False), ("200 mg", True)):
+        syrup = add_medicine(admin, "Syrup", {"Nimesulide": amount}, dosage_form="oral_liquid")
+        admin.execute(
+            "UPDATE product_compositions SET per_amount = 5, per_unit = 'ml' WHERE product_id = %s", (syrup,)
+        )
+        assert ("check_ban" in flags_on(admin, syrup, "2026-12-27")) is expected
+
+
 def test_common_legal_medicines_are_not_flagged(admin: Connection) -> None:
     """Each of these stands next to a ban that differs in strength, form or a second salt. A false alarm would teach people to
     ignore the real ones."""
