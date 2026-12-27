@@ -20,7 +20,9 @@ BILL_QUERY = """
 LINES_QUERY = """
     SELECT line_number, product_id, batch_id, products.name, batch_number, expires_on, base_unit, units, bill_lines.units_per_pack,
            pack_price_paise, bill_lines.mrp_paise, bill_lines.gst_rate_basis_points, bill_lines.hsn_code, gross_paise,
-           discount_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, override_reason, returned_line
+           discount_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, override_reason, returned_line,
+           (SELECT coalesce(-sum(back.units), 0)::integer FROM bill_lines back JOIN bills note USING (tenant_id, bill_id)
+            WHERE note.original_bill_id = bill_lines.bill_id AND back.returned_line = bill_lines.line_number) AS returned_units
     FROM bill_lines JOIN products USING (product_id) JOIN batches USING (tenant_id, batch_id, product_id)
     WHERE bill_id = %s ORDER BY line_number
 """

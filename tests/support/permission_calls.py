@@ -69,6 +69,9 @@ CALLS = [
     Call("GET", "/bills/{bill_id}/e-invoice", "bill.read", 404),
     Call("POST", "/bills/{bill_id}/returns", "sale.return", 404, "return"),
     Call("POST", "/customers", "customer.write", 201, "customer"),
+    Call("POST", "/customers/search", "customer.read", 200, "search"),
+    Call("POST", "/shops/{shop_id}/bills/search", "bill.read", 200, "search"),
+    Call("GET", "/shops/{shop_id}/counter-data", "offline_pass.issue", 200),
     Call("GET", "/customers/{customer_id}", "customer.read", 404),
     Call("POST", "/customers/{customer_id}/payments", "credit.collect", 422, "payment"),
     Call("POST", "/customers/{customer_id}/corrections", "credit.set_limit", 422, "correction"),
@@ -89,7 +92,8 @@ CALLS = [
     Call("POST", "/shops/{shop_id}/recalls/{hold_id}/notices", "recall.handle", 404, "recall notice"),
     Call("POST", "/safety-alerts", "recall.handle", 201, "recall letter"),
 ]
-PUBLIC_ROUTES = {("GET", "/health")}
+# /sign-in only says where the login page is. An app has to know that before anybody is signed in.
+PUBLIC_ROUTES = {("GET", "/health"), ("GET", "/sign-in")}
 
 
 def bill_body(**line: object) -> dict[str, object]:
@@ -114,6 +118,7 @@ def body_of(name: str, world: World) -> dict[str, object]:
         "adjusted": movement_body(shop, movement_type="adjusted", quantity=1, reason="count"),
         "profile": {"council_number": f"KL-{uuid.uuid4().hex[:8]}"},
         "wrong code": {"code": "wrong"},
+        "search": {"text": "nobody"},
         "invitation": {"role": "auditor"},
         "decision": {"approve": True},
         "access request": {

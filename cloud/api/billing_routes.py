@@ -28,6 +28,7 @@ from cloud.billing.customers import (
 )
 from cloud.billing.documents import DocumentError, is_valid_gstin
 from cloud.billing.fefo import BatchChoiceError
+from cloud.billing.finding import find_bills, find_customers
 from cloud.billing.pricing import MAX_LINES, PricingError
 from cloud.billing.reading import e_invoice_for, read_bill
 from cloud.billing.returns import return_goods
@@ -113,6 +114,12 @@ class CustomerRequest(StrictModel):
     address: Text | None = None
     place: Text | None = None
     pin_code: Annotated[int, Field(ge=100_000, le=999_999)] | None = None
+
+
+class SearchRequest(StrictModel):
+    """What somebody typed. It is sent in the body and not in the address, because addresses are written into logs."""
+
+    text: Text
 
 
 class PaymentRequest(StrictModel):
@@ -294,6 +301,24 @@ def post_customer(
         details = CustomerDetails(**body.model_dump())
         customer_id = add_customer(connection, access.tenant, details, access.signed_in.actor)
     return {"customer_id": customer_id}
+
+
+@router.post("/customers/search")
+def search_customers(
+    access: Annotated[Access, Depends(Allow("customer.read"))], body: SearchRequest
+) -> list[dict[str, Any]]:
+    """Find customers by name or by the end of their phone number."""
+    with access.transaction() as connection:
+        return find_customers(connection, body.text)
+
+
+@router.post("/shops/{shop_id}/bills/search")
+def search_bills(
+    access: Annotated[Access, Depends(Allow("bill.read"))], shop_id: UUID, body: SearchRequest
+) -> list[dict[str, Any]]:
+    """Find sales by bill number or customer."""
+    with access.transaction() as connection:
+        return find_bills(connection, shop_id, body.text)
 
 
 @router.get("/customers/{customer_id}")
