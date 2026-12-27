@@ -1,6 +1,6 @@
 # ADR-009: how the legal rules are evaluated
 
-Status: accepted, speed still to be confirmed on the laptop.
+Status: accepted.
 Rules: [ADR-009-criteria.md](ADR-009-criteria.md), committed before the first run.
 This file is written by `bench/adr009/write_adr.py` from `bench/adr009/results/`. Do not edit it by hand.
 
@@ -13,11 +13,11 @@ This file is written by `bench/adr009/write_adr.py` from `bench/adr009/results/`
 
 | candidate | bills answered right | fails | p95 for 20 lines (ms) | to install |
 | --- | --- | --- | --- | --- |
-| table | 2000 of 2000 | - | not measured | 0 / 0 MB |
+| table | 2000 of 2000 | - | 0.88 | 0 / 0 MB |
 | zen | 2000 of 2000 | H5 | not measured | 1 / 26 MB |
 | opa | 2000 of 2000 | H4, H5 | not measured | 1 / 46 MB |
 
-**The speed is not measured yet**, because it only counts from the owner's laptop. Until then the first candidate that passes all hard rules is used. Command: `uv run python -m bench.adr009.run_benchmark --machine laptop`. Candidates that already failed a hard rule are not timed: the decision rule does not look at their speed.
+Measured on the owner's laptop (machine: laptop, system: Windows-11-10.0.26300-SP0, processor: AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD, python: 3.12.10). The budget is 5 ms. Candidates that already failed a hard rule are not timed: the decision rule does not look at their speed.
 
 ## Why
 

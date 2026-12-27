@@ -14,7 +14,7 @@ desktop / owner / admin app -> cloud/ (FastAPI) -> PostgreSQL 17
           Keycloak (login)     append-only stock ledger + one audit chain per tenant
 ```
 - `cloud/identity` who may do what, `cloud/stock` ledger, `cloud/audit` chain, `cloud/database/migrations` all tables.
-- `desktop/`, `owner/`, `admin/` TypeScript. The owner designs the counter's screens; no UI framework before ADR-012 is decided on the laptop.
+- `desktop/`, `owner/`, `admin/` TypeScript. The counter's screens are built with React (ADR-012), from the owner's design.
 - `desktop/core` + `desktop/src-tauri` Rust: the counter's database, encryption, backup and printing. `cloud/counter` makes its data file.
 - `data/synthetic` made-up stores with a fixed seed. `data/master` official medicine lists, with the source of every row.
   `cloud/catalogue` reads product names and pack codes.
