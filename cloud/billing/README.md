@@ -46,7 +46,8 @@ to pay            95.00      rounded to the rupee, round off +0.50
 
 ## Not there yet
 
-- **30 bills have not been checked by a pharmacist or accountant.**
+- **30 bills have not been checked by a pharmacist or accountant.** This must happen before the first real shop uses billing
+  (rule 8 in `PROJECT_RULES.md`).
 - E-invoices are built but not sent: that needs the shop's login at the government's portal. The file was compared with published
   descriptions of form INV-01, not with the portal itself.
 - No sale without internet (Phase 8) and no screen (Phase 7).

@@ -5,7 +5,7 @@ One page. The session prompt's hard rules stay above this file.
 ## Purpose
 Software for Kerala medical stores: a counter app that also works without internet, an owner app, and an admin app for
 medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 5 are built; nothing
-is live yet. Before the first real shop, a pharmacist or accountant checks `docs/billing/bills-to-check.md`.
+is live yet.
 
 ## Parts and data flow
 ```
@@ -41,7 +41,9 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 5. The API connects only with a login of the role `medora_app`, never as superuser.
 6. Money is whole paise. Times have a time zone. Tables are created only by migrations.
 7. Bill numbers have no gaps, a repeated request never makes a second bill, and nothing is sold that is not there.
-8. Safety warnings about medicines are shown; the pharmacist decides (owner's ruling). They never lock the checkout.
+8. No real shop uses billing before a pharmacist or accountant has checked `docs/billing/bills-to-check.md`. The owner decided
+   on 27 December 2026 to merge Phase 5 without that check, because no shop uses medoRa yet.
+9. Safety warnings about medicines are shown; the pharmacist decides (owner's ruling). They never lock the checkout.
 
 ## Budgets
 - Stock at 10 million rows: one product 10 ms, whole list 200 ms, 500 writes/s (ADR-004).
