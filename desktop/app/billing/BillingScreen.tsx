@@ -146,11 +146,7 @@ export function BillingScreen({ desk }: { desk: Desk }): ReactElement {
   useLayoutEffect(() => stage.current?.update());
   const focus = (): void => input.current?.focus({ preventScroll: true });
   useEffect(focus, []);
-  useScanner(
-    office.settings.scannerGap,
-    (text) => void desk.scan(text),
-    (text) => void desk.type(text),
-  );
+  useScanner(office.settings.scannerGap, (text) => void desk.scan(text));
   const rows = desk.rows();
   const isOnBill = desk.mode === "bill" || desk.mode === "done";
   const extras = desk.hasLast

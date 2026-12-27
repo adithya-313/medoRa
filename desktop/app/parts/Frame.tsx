@@ -39,7 +39,7 @@ export function Frame(props: FrameProps): ReactElement {
   const input = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLElement>(null);
   useEffect(() => input.current?.focus(), []);
-  useScanner(office.settings.scannerGap, props.onScan ?? props.onType, props.onType);
+  useScanner(office.settings.scannerGap, props.onScan ?? props.onType);
 
   // In a long form the field that is typed now must be visible.
   useEffect(() => {

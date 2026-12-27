@@ -349,9 +349,8 @@ describe("the cart", () => {
     void desk.setUnits(0, 9);
     await desk.enter();
     assert.strictEqual(desk.choice?.title, "Only 7 Hot water bottle left", "the question about the newest cart");
-    await desk.undo();
-    await desk.setUnits(0, 1);
     desk.back();
+    await desk.setUnits(0, 1);
     await desk.enter();
     void desk.setDiscount(50);
     await desk.enter();
