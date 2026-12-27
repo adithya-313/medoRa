@@ -13,7 +13,14 @@ from typing import Any
 import jwt
 import pytest
 
-from cloud.identity.proofs import ProofError, base64url, check_proof, check_time, key_thumbprint
+from cloud.identity.proofs import (
+    PUBLIC_KEY_FIELDS,
+    ProofError,
+    base64url,
+    check_proof,
+    check_time,
+    key_thumbprint,
+)
 from cloud.identity.rules import Permission, refusal_reason
 from tools.testing.device_key import DeviceKey
 
@@ -45,6 +52,16 @@ def test_the_fingerprint_matches_the_example_in_the_standard() -> None:
         "crv": "P-256",
     }
     assert key_thumbprint(key) == "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"
+
+
+def test_the_fields_are_listed_in_a_fixed_order_that_is_not_the_alphabet() -> None:
+    """The fingerprint sorts the fields itself. A list that is sorted already would hide a missing sort from every test.
+
+    The fields used to be a set. Python shuffles a set at every start, so about 1 start in 24 (4 fields have 24 orders)
+    had them in alphabetical order by luck. In such a run the mutation check reported bugs that no test had noticed.
+    """
+    assert isinstance(PUBLIC_KEY_FIELDS, tuple)
+    assert list(PUBLIC_KEY_FIELDS) != sorted(PUBLIC_KEY_FIELDS)
 
 
 def test_base64url_drops_only_the_equal_signs() -> None:
