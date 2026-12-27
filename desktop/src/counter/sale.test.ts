@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import type { SaleData } from "./data.ts";
-import { indianDay, type Prescription } from "./facts.ts";
+import { indianDay, isAboveCeiling, type Prescription } from "./facts.ts";
 import { prepareSale, type Sale, type WantedLine } from "./sale.ts";
 
 type CloudAnswer = {
@@ -121,6 +121,15 @@ describe("counter sale", () => {
   it("knows the day in India", () => {
     assert.strictEqual(indianDay("2026-12-28T18:29:59Z"), "2026-12-28");
     assert.strictEqual(indianDay("2026-12-28T18:30:00+00:00"), "2026-12-29");
+  });
+
+  it("compares the printed price with the higher of two ceilings, GST included", () => {
+    // 10 tablets at ₹2.15 are ₹21.50, with 5% GST ₹22.575.
+    const [product] = file.data.products;
+    assert.ok(product);
+    const strip = { ...product, units_per_pack: 10, gst_rate_basis_points: 500 };
+    assert.deepStrictEqual([2257, 2258].map((mrp) => isAboveCeiling(mrp, strip, "200; 215")), [false, true]);
+    assert.strictEqual(isAboveCeiling(2258, strip, null), null);
   });
 
   it("follows a law that begins while the counter is offline", () => {
