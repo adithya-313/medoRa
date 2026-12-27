@@ -32,7 +32,8 @@ first day. No program changes. Then run the three commands above, and
 `uv run python -m data.master build --out data/master/snapshots/curated && uv run dvc add data/master/snapshots/curated`.
 
 **Medicine brands.** Download the "Flat Files Package" from https://www.nrces.in/services/national-releases (it asks only for the
-letters in a picture) and add `--brands FILE.zip` to `build`. The release of 15 December 2026 has 94,587 brands; for 94,449 of them
+letters in a picture) and add `--brands FILE.zip` to `build`. The Jan Aushadhi list works the same way with `--jan-aushadhi FILE.csv`; products whose price
+is 0 on the site ("under process") are loaded without a price. The release of 15 December 2026 has 94,587 brands; for 94,454 of them
 all ingredients and strengths could be read. The others are loaded too, and `brand_flags()` answers `composition_unknown` for them.
 
 **What may be public.** The repository is public, so it holds only the hand-checked facts. Full official lists are read when needed
@@ -51,7 +52,6 @@ and never committed, because their publishers have not allowed copies (`curated/
 - **Narcotic medicines named in separate notifications**, such as fentanyl, pethidine, methadone and oxycodone. The class holds
   the medicines that the NDPS Act itself names (copy with the changes up to March 2021).
 - **Schedule H and X.** Only H1 is entered as dated rules.
-- **Facts read on other websites** have `is_official_copy: false` in `documents.yaml` and must be compared with the gazette.
 
 ## Synthetic stores (`data/synthetic/`)
 

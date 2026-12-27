@@ -170,6 +170,18 @@ def test_a_misspelt_word_or_a_shared_spelling_in_a_file_stops_the_build(tmp_path
     with pytest.raises(ValueError, match="cover"):
         read_curated(folder)
     rates.write_text(text, encoding="utf-8")
+    bans = folder / "banned_combinations.yaml"
+    text = bans.read_text(encoding="utf-8")
+    bans.write_text(text.replace("only_form:", "only_from:", 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="only_from"):
+        read_curated(folder)
+    bans.write_text(text, encoding="utf-8")
+    controlled = folder / "controlled_medicines.yaml"
+    text = controlled.read_text(encoding="utf-8")
+    controlled.write_text(text + "  - {number: x, name: Tramadol}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Tramadol is listed twice"):
+        read_curated(folder)
+    controlled.write_text(text, encoding="utf-8")
     salts = yaml.safe_load((folder / "salts.yaml").read_text(encoding="utf-8"))
     salts["salts"][0]["aliases"] = ["PARACETAMOL"]
     (folder / "salts.yaml").write_text(yaml.safe_dump(salts), encoding="utf-8")

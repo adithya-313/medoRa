@@ -13,6 +13,7 @@ import psycopg
 import pytest
 
 from cloud.database.connection import Connection, connect_as_app, tenant_transaction
+from cloud.database.migrate import downgrade, upgrade
 from cloud.stock.ledger import record_movement
 from data.master.__main__ import build
 from data.master.curated import read_curated
@@ -465,3 +466,22 @@ def test_from_the_files_to_the_database(empty_database_url: str, tmp_path: Path)
     with psycopg.connect(empty_database_url) as connection:
         stored = connection.execute("SELECT snapshot_sha256, row_counts FROM catalogue_snapshots").fetchone()
     assert stored == (manifest.sha256, manifest.rows)
+
+
+def test_going_back_one_step_keeps_the_careful_answer(empty_database_url: str, curated: Tables) -> None:
+    """The old table knows only "exact" and "look at it". The two new kinds must become "look at it", never "exact"."""
+    upgrade(empty_database_url, "0012")
+    with psycopg.connect(empty_database_url) as connection:
+        load_tables(connection, curated, "7" * 64)
+    downgrade(empty_database_url, "0011")
+    with psycopg.connect(empty_database_url) as connection:
+        kinds = dict(
+            connection.execute(
+                "SELECT names_every_salt, count(*) FROM banned_combinations GROUP BY 1"
+            ).fetchall()
+        )
+    # The old table cannot hold a ban for the form "other", so that one is left out until the next load.
+    kept = [row for row in curated["banned_combinations"] if row["only_form"] != "other"]
+    exact = sum(1 for row in kept if row["covers"] == "exact")
+    assert kinds == {True: exact, False: len(kept) - exact}
+    upgrade(empty_database_url, "0012")
