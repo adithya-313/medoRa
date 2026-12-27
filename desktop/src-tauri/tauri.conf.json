@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "medoRa Counter",
+  "identifier": "in.medora.counter",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "windows": [{ "title": "medoRa", "width": 1280, "height": 720, "minWidth": 1024, "minHeight": 600 }],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" } }
+  }
+}

@@ -201,6 +201,21 @@ impl Store {
         Ok(())
     }
 
+    /// Keeps something secret, such as the offline pass of the person who is signed in. It is encrypted like patients' data.
+    pub fn save_secret(&self, name: &str, text: &str) -> Result<()> {
+        let sealed = self.vault.seal(&format!("secret {name}"), text)?;
+        let query = "INSERT INTO secrets (name, sealed) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET sealed = excluded.sealed";
+        self.connection.execute(query, params![name, sealed])?;
+        Ok(())
+    }
+
+    /// Reads a secret again. None: nothing is kept under this name.
+    pub fn secret(&self, name: &str) -> Result<Option<String>> {
+        let query = "SELECT sealed FROM secrets WHERE name = ?1";
+        let sealed: Option<Vec<u8>> = self.connection.query_row(query, [name], |row| row.get(0)).optional()?;
+        sealed.map(|sealed| self.vault.unseal(&format!("secret {name}"), &sealed)).transpose()
+    }
+
     /// Replaces products, stock and rules by those of a new data file. All or nothing.
     ///
     /// Refused as soon as this counter has sold something: the new file does not know these sales, and the stock would be too high. Joining
@@ -463,6 +478,13 @@ impl Store {
         }
         change.commit()?;
         Ok(StoredBill { bill_id: bill.bill_id.clone(), number, already_stored: false })
+    }
+
+    /// Asks whether a bill was stored. The screen does this when it did not get an answer from `save_bill`, for example after a crash.
+    pub fn find_bill(&self, bill_id: &str) -> Result<Option<StoredBill>> {
+        let query = "SELECT number FROM bills WHERE bill_id = ?1";
+        let number: Option<String> = self.connection.query_row(query, [bill_id], |row| row.get(0)).optional()?;
+        Ok(number.map(|number| StoredBill { bill_id: bill_id.to_owned(), number, already_stored: true }))
     }
 
     /// Reads the prescription of a bill again, for a copy or an inspection. None: the bill has none.

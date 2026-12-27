@@ -40,6 +40,8 @@ export type Core = {
   saleData(productIds: string[]): Promise<SaleData>;
   history(prescription: Prescription, productIds: string[], billedAt: string): Promise<History>;
   saveBill(bill: NewBill): Promise<StoredBill>;
+  /** null: this bill was not stored. */
+  findBill(billId: string): Promise<StoredBill | null>;
   shop(): Promise<Shop>;
   print(bytes: Uint8Array): Promise<void>;
   backup(folder: string): Promise<BackupReport>;
@@ -70,8 +72,7 @@ function storedLine(line: PreparedLine, priced: PricedLine): Record<string, unkn
 /**
  * Turns a prepared sale into the bill to be stored.
  *
- * billId: chosen once per sale (crypto.randomUUID()) and kept until the core has answered. Sending the same bill again, for example after a
- * double click on "Pay", then never sells twice.
+ * billId: a new one for every bill (crypto.randomUUID()). With it the screen can ask later whether the bill was stored.
  */
 export function toStoredBill(
   sale: Sale,

@@ -4,6 +4,7 @@
 -- Differences: one shop only, so tenant_id and shop_id are missing. What belongs to a patient is encrypted (sealed, *_fingerprint).
 
 CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT, WITHOUT ROWID;
+CREATE TABLE secrets (name TEXT PRIMARY KEY, sealed BLOB NOT NULL) STRICT, WITHOUT ROWID;
 
 CREATE TABLE products (
     product_id TEXT PRIMARY KEY,

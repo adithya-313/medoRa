@@ -105,6 +105,8 @@ fn the_same_bill_twice_is_one_bill() {
     assert_eq!(first.number, second.number);
     let sold: i64 = bill.lines.iter().filter(|line| line.batch_id == bill.lines[0].batch_id).map(|line| line.units).sum();
     assert_eq!(units_left(&counter, &bill), before - sold);
+    assert_eq!(counter.store.find_bill(&bill.bill_id).expect("readable").as_ref(), Some(&second));
+    assert_eq!(counter.store.find_bill("never stored").expect("readable"), None);
     let mut other = bill;
     other.actor = "Somebody else".into();
     assert_eq!(code_of(counter.store.save_bill(&other)), "other_bill");
@@ -420,5 +422,18 @@ fn the_financial_year_begins_in_april_in_india() {
         bill.bill_id = time.into();
         bill.billed_at = time.into();
         assert!(counter.store.save_bill(&bill).expect("stored").number.starts_with(&format!("K1A/{year}/")), "{time}");
+    }
+}
+
+#[test]
+fn secrets_are_kept_encrypted() {
+    let counter = counter();
+    assert_eq!(counter.store.secret("offline_pass").expect("readable"), None);
+    counter.store.save_secret("offline_pass", "first pass").expect("saved");
+    counter.store.save_secret("offline_pass", "second pass").expect("replaced");
+    assert_eq!(counter.store.secret("offline_pass").expect("readable").as_deref(), Some("second pass"));
+    for entry in std::fs::read_dir(counter.folder.path()).expect("the folder") {
+        let content = std::fs::read(entry.expect("a file").path()).expect("its content");
+        assert!(!String::from_utf8_lossy(&content).contains("second pass"));
     }
 }
