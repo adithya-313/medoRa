@@ -26,6 +26,9 @@ export type FrameProps = {
   children: ReactNode;
 };
 
+/** Keys that scroll the content, and by which part of its height. The cursor stays in the typing line. */
+const SCROLL: Readonly<Record<string, number>> = { ArrowDown: 0.2, ArrowUp: -0.2, PageDown: 0.85, PageUp: -0.85 };
+
 /**
  * The frame of all screens except billing: menu on top, the content, one line to type in and one black button.
  *
@@ -34,8 +37,14 @@ export type FrameProps = {
 export function Frame(props: FrameProps): ReactElement {
   const office = useContext(OfficeContext);
   const input = useRef<HTMLInputElement>(null);
+  const body = useRef<HTMLElement>(null);
   useEffect(() => input.current?.focus(), []);
   useScanner(office.settings.scannerGap, props.onScan ?? props.onType, props.onType);
+
+  // In a long form the field that is typed now must be visible.
+  useEffect(() => {
+    void body.current?.querySelector(".form .now")?.scrollIntoView({ block: "nearest" });
+  });
 
   const press = (event: KeyboardEvent): void => {
     if (event.key === "Enter") {
@@ -48,6 +57,9 @@ export function Frame(props: FrameProps): ReactElement {
       props.onBack();
     } else if (props.onKey?.(event.key) === true) {
       event.preventDefault();
+    } else if (event.key in SCROLL) {
+      event.preventDefault();
+      body.current?.scrollBy({ top: (SCROLL[event.key] ?? 0) * body.current.clientHeight, behavior: "smooth" });
     }
   };
   return (
@@ -63,7 +75,7 @@ export function Frame(props: FrameProps): ReactElement {
           </>
         )}
       </header>
-      <main className={`body ${props.isLow === true ? "low" : ""}`}>{props.children}</main>
+      <main ref={body} className={`body ${props.isLow === true ? "low" : ""}`}>{props.children}</main>
       <div className="status" role="status">
         {props.status}
       </div>

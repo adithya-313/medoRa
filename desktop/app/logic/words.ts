@@ -47,6 +47,13 @@ export function daysOf(month: string): { from: string; to: string } {
   return { from: `${month}-01`, to: `${month}-${last}` };
 }
 
+const PLURALS: Readonly<Record<string, string>> = { tablet: "tablets", capsule: "capsules", piece: "pieces" };
+
+/** "1 tablet", "30 tablets", "100 ml". */
+export function amountText(units: number, unit: string): string {
+  return `${units} ${units === 1 ? unit : (PLURALS[unit] ?? unit)}`;
+}
+
 /** 12345650 paise -> "₹1,23,456.50", with commas as in India. */
 export function money(paise: number): string {
   return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

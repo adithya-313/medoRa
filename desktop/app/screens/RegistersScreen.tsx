@@ -2,7 +2,7 @@ import { useContext, useEffect, useState, type ReactElement } from "react";
 import type { Preview, RegisterName, RegisterRow } from "../../src/cloud/cloud.ts";
 import { indianDay } from "../../src/counter/facts.ts";
 import { readDay } from "../logic/prescription.ts";
-import { dayAndMonth, daysOf, monthName, readMonth } from "../logic/words.ts";
+import { amountText, dayAndMonth, daysOf, monthName, readMonth } from "../logic/words.ts";
 import { OfficeContext } from "../office.ts";
 import { Frame } from "../parts/Frame.tsx";
 import { printPage } from "../parts/printPage.ts";
@@ -42,7 +42,7 @@ function RegisterTable({ rows }: { rows: RegisterRow[] }): ReactElement {
               </td>
               <td className="strong">{row.product}</td>
               <td>
-                {row.units} {row.base_unit}
+                {amountText(row.units, row.base_unit)}
                 {back}
               </td>
               <td>
@@ -90,9 +90,11 @@ function LawPreview({ preview }: { preview: Preview }): ReactElement {
   );
 }
 
-/** "schedule_h" -> "schedule h", so that the words can be read. */
+const CLASSES: Readonly<Record<string, string>> = { none: "No prescription", schedule_h: "Schedule H", schedule_h1: "Schedule H1", schedule_x: "Schedule X" };
+
+/** Says in words what changes for one medicine: "No prescription becomes Schedule H1". */
 function changeText(product: Preview["products"][number]): string {
-  const readable = (word: string): string => word.replaceAll("_", " ");
+  const readable = (word: string): string => CLASSES[word] ?? word.replaceAll("_", " ");
   const parts = product.class_before === product.class_after ? [] : [`${readable(product.class_before)} becomes ${readable(product.class_after)}`];
   return [...parts, ...product.new_flags.map((flag) => `new: ${readable(flag)}`), ...product.ended_flags.map((flag) => `ends: ${readable(flag)}`)].join(", ");
 }

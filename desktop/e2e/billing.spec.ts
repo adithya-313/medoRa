@@ -41,6 +41,7 @@ test("without internet: five items, a prescription with approval, receipt printe
   expect(await counter.ask((demo) => demo.shop.printed.length)).toBe(1);
   // The next customer comes by itself.
   await counter.isIn("bill");
+  await expect(counter.page.getByText("Last bill: give back")).toBeVisible();
   await expect(counter.page.getByRole("button", { name: "New customer", exact: true }).first()).toBeVisible();
 });
 

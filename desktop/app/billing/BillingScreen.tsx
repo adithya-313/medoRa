@@ -49,8 +49,9 @@ function hintOf(desk: Desk): string {
 /** The line under the total while paying. */
 function changeText(desk: Desk): string {
   if (desk.done !== null) {
-    const { number, isPrinted } = desk.done;
-    return isPrinted ? `Bill ${number} saved and printed` : `Bill ${number} is saved. Printing failed. Print again?`;
+    const { number, isPrinted, changePaise } = desk.done;
+    const change = changePaise > 0 ? `Give back ${shortMoney(changePaise)}. ` : "";
+    return change + (isPrinted ? `Bill ${number} saved and printed` : `Bill ${number} is saved. Printing failed. Print again?`);
   }
   if (desk.mode !== "pay" || desk.way !== "cash") {
     return "";

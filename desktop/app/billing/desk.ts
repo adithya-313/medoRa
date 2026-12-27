@@ -27,7 +27,7 @@ import { findLookalike } from "../logic/lookalike.ts";
 import { readDoctor, readPaper, readPatient, type Reading } from "../logic/prescription.ts";
 import { prescriptionProblem, questionsFor } from "../logic/questions.ts";
 import { isSoldLoose, readTyped, unitsFor, type Typed } from "../logic/typing.ts";
-import { clamp, money, monthYear } from "../logic/words.ts";
+import { clamp, money, monthYear, shortMoney } from "../logic/words.ts";
 
 export type Mode = "bill" | "choice" | "twin" | "rx" | "details" | "pay" | "done";
 export type Way = "cash" | "upi" | "card";
@@ -110,7 +110,7 @@ export class Desk {
   way: Way = "cash";
   rxField: RxField = "doctor";
   /** Set after paying. isPrinted false: the bill is stored, but the printer has a problem. */
-  done: { number: string; payablePaise: number; isPrinted: boolean } | null = null;
+  done: { number: string; payablePaise: number; changePaise: number; isPrinted: boolean } | null = null;
   isPaying = false;
 
   private readonly options: DeskOptions;
@@ -931,6 +931,7 @@ export class Desk {
 
   private async pay(): Promise<void> {
     const payable = this.session.state.prepared?.priced.payablePaise ?? 0;
+    const changePaise = this.way === "cash" ? Math.max(0, this.givenPaise - payable) : 0;
     const isShort = this.way === "cash" && this.givenPaise > 0 && this.givenPaise < payable;
     if (this.isPaying || (isShort && this.mode === "pay")) {
       return;
@@ -953,7 +954,7 @@ export class Desk {
       return;
     }
     this.lastSale = session;
-    this.done = { number: stored.number, payablePaise: last.sale.priced.payablePaise, isPrinted: true };
+    this.done = { number: stored.number, payablePaise: last.sale.priced.payablePaise, changePaise, isPrinted: true };
     this.setMode("done");
     await this.printBill();
     this.isPaying = false;
@@ -999,10 +1000,16 @@ export class Desk {
     if (this.mode !== "done") {
       return;
     }
+    const changePaise = this.done?.changePaise ?? 0;
     this.customers[this.now] = this.newCustomer();
     this.done = null;
     this.focus = 0;
     this.setMode("bill");
+    if (changePaise > 0) {
+      // Counting the money takes longer than printing. It stays until the next customer's first medicine is typed.
+      this.read = `Last bill: give back ${shortMoney(changePaise)}`;
+      this.changed();
+    }
   }
 
   /** Stops the timers when the screen is closed. */

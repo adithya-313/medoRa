@@ -2,7 +2,7 @@ import { useContext, useState, type ReactElement } from "react";
 import type { Bill, BillLine, FoundBill } from "../../src/cloud/cloud.ts";
 import { indianDay } from "../../src/counter/facts.ts";
 import { printCreditNote } from "../../src/counter/receipt.ts";
-import { clamp, dayAndMonth, money, shortMoney } from "../logic/words.ts";
+import { amountText, clamp, dayAndMonth, money, shortMoney } from "../logic/words.ts";
 import { messageOf, OfficeContext } from "../office.ts";
 import { Frame } from "../parts/Frame.tsx";
 import { sizeClass } from "../parts/hooks.ts";
@@ -197,7 +197,7 @@ export function ReturnsScreen(): ReactElement {
                   <button className="all" aria-pressed={count > 0} disabled={most === 0} onClick={() => set(count > 0 ? 0 : most)}>
                     <span className={`name ${sizeClass(line.name, 34)}`}>{line.name}</span>
                     <span className="note">
-                      Sold {line.units} {line.base_unit}, batch {line.batch_number}
+                      Sold {amountText(line.units, line.base_unit)}, batch {line.batch_number}
                       {line.returned_units > 0 ? `, ${line.returned_units} already returned` : ""}
                     </span>
                   </button>

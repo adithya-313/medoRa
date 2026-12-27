@@ -177,7 +177,7 @@ test("registers: the whole month, another month, printing, export and coming law
   await counter.page.getByRole("button", { name: "Coming laws" }).click();
   await counter.say("1 Mar");
   await expect(counter.page.getByRole("heading")).toHaveText("Until 1 March 2027");
-  await expect(counter.page.getByText("none becomes schedule h1")).toBeVisible();
+  await expect(counter.page.getByText("No prescription becomes Schedule H1")).toBeVisible();
   await counter.fits();
 });
 
