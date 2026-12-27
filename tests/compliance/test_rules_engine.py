@@ -23,6 +23,7 @@ from cloud.compliance.rules import (
     worst,
 )
 from tests.support.rule_matrix import ORDINARY
+from tools.compliance.write_shared_cases import FILE, make_file
 
 pytestmark = pytest.mark.unit
 DAY = date(2026, 12, 27)
@@ -173,3 +174,8 @@ def test_the_worst_answer_counts(outcomes: list[str]) -> None:
     decisions = [Decision("r", outcome, "", "", "") for outcome in outcomes]
     order = [ALLOW, WARN, BLOCK]
     assert worst(decisions) == max(outcomes, key=order.index, default=ALLOW)
+
+
+def test_the_file_for_the_counter_is_up_to_date() -> None:
+    """If this fails after a change of a rule: python -m tools.compliance.write_shared_cases, then look at the difference in git."""
+    assert FILE.read_text(encoding="utf-8") == make_file()

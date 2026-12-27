@@ -93,7 +93,7 @@ def test_all_nine_things_the_law_names() -> None:
         "010890123456789499XYZ",  # unknown part: guessing where it ends would be dangerous
         "Batch AB12",  # no separator, so it is no label
         "x" * 7_090,
-        "http://[bad/01/08901234567894",  # damaged addresses once stopped the program
+        "http://[bad/1/08901234567894",  # damaged addresses once stopped the program
         "https://x]y?colour=red",
         '{"a":' * 1_400,
     ],
@@ -101,6 +101,13 @@ def test_all_nine_things_the_law_names() -> None:
 def test_other_texts_are_not_guessed(text: str) -> None:
     assert read_pack_code(text) is None
     assert check_scan(text, PACK).result == UNREADABLE
+
+
+def test_a_damaged_computer_name_does_not_hide_the_code() -> None:
+    """The name in front does not matter for the medicine. What follows it is still readable."""
+    code = read_pack_code("http://[bad/01/08901234567894/10/AB12")
+    assert code is not None
+    assert (code.gtin, code.batch_number) == ("08901234567894", "AB12")
 
 
 @pytest.mark.parametrize(

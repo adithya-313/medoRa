@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from cloud.billing.fefo import NEAR_EXPIRY_DAYS
 from cloud.compliance.rules import ALLOW, FACTS, Decision, Fact, Rule, decide, rule_from_texts
 from data.master.curated import read_curated
 from data.master.tables import split_list
@@ -78,6 +79,12 @@ def test_a_coming_rule_waits_for_its_day(case: RuleCase) -> None:
 def test_an_ordinary_sale_has_no_warning() -> None:
     """Too many warnings teach people to click them away."""
     assert {decision.outcome for decision in decide(RULES, ORDINARY, date(2028, 12, 1))} == {ALLOW}
+
+
+def test_near_expiry_means_the_same_everywhere() -> None:
+    """The choice of a batch (Phase 5) and the warning at the counter use the same number of days."""
+    (rule,) = [rule for rule in RULES if rule.key == "expiry.soon"]
+    assert rule.broken_if[0].values == (str(NEAR_EXPIRY_DAYS),)
 
 
 def test_warnings_never_block() -> None:

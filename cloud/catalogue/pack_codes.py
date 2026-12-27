@@ -22,7 +22,7 @@ import json
 import re
 from collections.abc import Callable, Mapping
 from datetime import date
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import parse_qsl, unquote
 
 MATCHES, MISMATCH, UNREADABLE, NOT_SCANNED = "matches", "mismatch", "unreadable", "not_scanned"
 # A code longer than this is not a medicine code. A QR code can hold at most 7,089 characters.
@@ -31,6 +31,10 @@ MAX_LENGTH = 7_089
 END_OF_PART = "\x1d"
 # Some scanners send a mark for the kind of barcode first: ]d2 for GS1 DataMatrix, ]Q3 for GS1 QR, ]C1 for GS1-128.
 SCANNER_MARK = re.compile(r"^\][A-Za-z][0-9]")
+
+IS_WEB_ADDRESS = re.compile(r"https?://", re.IGNORECASE)
+# What counts as a space. Named one by one, because Python and TypeScript have different ideas of it.
+SPACES = " \t\r\n"
 
 # GS1 number -> (our name, fixed length or None). Only the parts that a medicine pack can have are listed.
 # Source: GS1 General Specifications, "application identifiers".
@@ -189,7 +193,7 @@ def make_code(parts: Mapping[str, str], reader: Callable[[str, bool], date | Non
     """Build a PackCode from raw texts. Dates are read with the given function; everything else only loses surrounding spaces."""
     values: dict[str, object] = {}
     for name, raw in parts.items():
-        text = raw.strip()
+        text = raw.strip(SPACES)
         if name in ("expires_on", "manufactured_on"):
             values[name] = reader(text, name == "expires_on")
         elif text:
@@ -237,14 +241,13 @@ def read_web_address(text: str) -> dict[str, str] | None:
         https://id.gs1.org/01/08901234567894/10/AB12?17=260831
         https://check.example.in/?batch=AB12&exp=08/2026        (the second kind is answered by read_labels)
     """
-    try:
-        address = urlsplit(text)
-    except ValueError:  # for example "http://[x", which looks like an address but is none
+    if not IS_WEB_ADDRESS.match(text):
         return None
-    if address.scheme.lower() not in ("http", "https"):
-        return None
-    steps = [unquote(step) for step in address.path.split("/") if step]
-    pairs = list(zip(steps, steps[1:], strict=False)) + parse_qsl(address.query)
+    # Taken apart by hand and not with a library: the libraries of Python and TypeScript disagree about damaged addresses, and the
+    # counter must read the same as the cloud. The first three parts between slashes are "https:", nothing, and the computer's name.
+    address, _, questions = text.partition("#")[0].partition("?")
+    steps = [unquote(step) for step in address.split("/")[3:] if step]
+    pairs = list(zip(steps, steps[1:], strict=False)) + parse_qsl(questions)
     found = {GS1_PARTS[number][0]: value for number, value in pairs if number in GS1_PARTS}
     return found if "gtin" in found else None
 
@@ -261,18 +264,18 @@ def read_labels(text: str) -> dict[str, str] | None:
         The raw parts, or None if no known label was found.
     """
     pairs: list[tuple[str, str]] = []
-    if text.lstrip().startswith("{"):
+    if text.startswith("{"):
         try:
             content = json.loads(text)
         except (json.JSONDecodeError, RecursionError):  # no JSON, or brackets nested a thousand times
             return None
         pairs = [(str(label), str(value)) for label, value in content.items()]
-    elif re.match(r"https?://", text, re.IGNORECASE):
+    elif IS_WEB_ADDRESS.match(text):
         # The questions stand behind the first "?". Cutting them off by hand works for damaged addresses too.
-        pairs = parse_qsl(text.partition("?")[2])
+        pairs = parse_qsl(text.partition("#")[0].partition("?")[2])
     else:
         for line in re.split(r"[\n\r|;]+", text):
-            label, separator, value = re.sub(r"\s*[:=]\s*", ":", line, count=1).partition(":")
+            label, separator, value = re.sub(r"[ \t]*[:=][ \t]*", ":", line, count=1).partition(":")
             if separator:
                 pairs.append((label, value))
     found: dict[str, str] = {}
@@ -291,7 +294,7 @@ def read_pack_code(text: str) -> PackCode | None:
         What the code says, or None if it is none of the four kinds. A plain product number (EAN-13) gives None as well: it says
         nothing about batch and expiry, so there is nothing to compare.
     """
-    cleaned = SCANNER_MARK.sub("", text.strip(" \t\r\n"))
+    cleaned = SCANNER_MARK.sub("", text.strip(SPACES))
     if not cleaned or len(cleaned) > MAX_LENGTH:
         return None
     gs1 = read_web_address(cleaned) or read_gs1_text(cleaned)
