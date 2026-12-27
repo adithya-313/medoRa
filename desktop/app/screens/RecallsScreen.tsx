@@ -19,7 +19,7 @@ function aboutText(recall: Recall): string {
   return `Batch ${recall.batch_number}. ${source}, ${dayAndMonth(recall.published_on)}, ${recall.reference}. ${recall.reason}.${recallClass}`;
 }
 
-type PartProps = { recall: Recall; tabs: ReactElement; task: Tasks; onEnd: (message: string) => void; onLetter: () => void };
+type PartProps = { recall: Recall; tabs: ReactElement; task: Tasks; onEnd: (message: string) => Promise<void>; onLetter: () => void };
 
 /** A batch that is recalled for certain: count it, send it back, inform the inspector. */
 function FrozenRecall({ recall, tabs, task, onEnd, onLetter }: PartProps): ReactElement {
@@ -47,7 +47,7 @@ function FrozenRecall({ recall, tabs, task, onEnd, onLetter }: PartProps): React
     } else {
       task.run(async () => {
         await office.needCloud().noteRecall(office.shopId, recall.hold_id, "inspector_informed", typed.trim());
-        onEnd(`${recall.product}: everything is recorded`);
+        await onEnd(`${recall.product}: everything is recorded`);
       });
     }
   };
@@ -109,7 +109,7 @@ function UnclearRecall({ recall, tabs, task, onEnd, onLetter }: PartProps): Reac
     task.run(async () => {
       if (picked !== null) {
         await office.needCloud().decideRecall(recall.hold_id, picked, typed.trim());
-        onEnd(picked === "frozen" ? `${recall.product} is frozen` : `${recall.product} can be sold`);
+        await onEnd(picked === "frozen" ? `${recall.product} is frozen` : `${recall.product} can be sold`);
       }
     });
   return (
@@ -160,20 +160,20 @@ export function RecallsScreen(): ReactElement {
   const [recalls, setRecalls] = useState<Recall[] | null>(null);
   const [now, setNow] = useState(0);
   const [isLetter, setIsLetter] = useState(false);
-  const load = (message = ""): void =>
-    task.run(async () => {
-      setRecalls(null);
-      const all = await office.needCloud().recalls(office.shopId);
-      setRecalls(all.filter((recall) => recall.state !== "released"));
-      setNow(0);
-      task.say(message);
-    });
-  useEffect(() => load(), []);
+  /** Always called inside a task: a task cannot start another one. */
+  const load = async (message = ""): Promise<void> => {
+    setRecalls(null);
+    const all = await office.needCloud().recalls(office.shopId);
+    setRecalls(all.filter((recall) => recall.state !== "released"));
+    setNow(0);
+    task.say(message);
+  };
+  useEffect(() => task.run(() => load()), []);
 
   if (isLetter) {
     const done = (message: string): void => {
       setIsLetter(false);
-      load(message);
+      task.run(() => load(message));
     };
     return <LetterScreen onDone={done} />;
   }
@@ -199,7 +199,7 @@ export function RecallsScreen(): ReactElement {
         typed=""
         hint=""
         onType={() => undefined}
-        main={{ text: "Look again", isReady: !task.isBusy, act: () => load() }}
+        main={{ text: "Look again", isReady: !task.isBusy, act: () => task.run(() => load()) }}
         side={{ text: "Enter a letter", act: () => setIsLetter(true) }}
         tone={task.isProblem ? "amber" : "none"}
       >

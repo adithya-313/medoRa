@@ -9,6 +9,7 @@ import type { Answer, Request } from "../../src/cloud/login.ts";
 
 export const API = "https://demo.medora.test";
 export const ISSUER = "https://login.medora.test/realms/medora";
+const ANSWER_MILLISECONDS = 60;
 const HOURS_12 = 43_200;
 const BEENA = { person_id: "beena", name: "Beena Thomas", council_number: "KL-7001" };
 
@@ -88,6 +89,8 @@ export class DemoCloud {
     }
     const { pathname, searchParams } = new URL(request.url);
     const body = request.body === null ? null : (JSON.parse(request.body) as Record<string, unknown>);
+    // A little time, as with a real server. So the tests also see what happens while the screen waits.
+    await new Promise((done) => setTimeout(done, ANSWER_MILLISECONDS));
     this.requests.push({ method: request.method, path: pathname, body });
     const found = await this.route(request, pathname, searchParams, body ?? {});
     if (found === undefined) {
@@ -183,7 +186,7 @@ export class DemoCloud {
     if (form === "print") {
       return `<!doctype html><title>Register</title><h1>${name} ${month}</h1>`;
     }
-    return form === "export" ? `serial,product\n${rows.map((row) => `${row.serial},${row.product}`).join("\n")}` : rows;
+    return form === "export" ? `serial,product\n${rows.map((row) => `${row.serial},${row.product}`).join("\n")}` : { rows };
   }
 
   /** Like the real cloud: the same key gives the same credit note again. */

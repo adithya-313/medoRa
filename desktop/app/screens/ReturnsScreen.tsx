@@ -72,17 +72,16 @@ export function ReturnsScreen(): ReactElement {
     setTyped("");
     task.say("");
   };
-  const openBill = (billId: string): void =>
-    task.run(async () => {
-      const full = await office.needCloud().bill(billId);
-      const used = WAYS.find(([name]) => (full.payments[name] ?? 0) > 0);
-      setBill(full);
-      setBack(full.lines.map(() => 0));
-      setWay(used?.[0] ?? "cash");
-      setReason(-1);
-      setTyped("");
-      setStep("pick");
-    });
+  const openBill = async (billId: string): Promise<void> => {
+    const full = await office.needCloud().bill(billId);
+    const used = WAYS.find(([name]) => (full.payments[name] ?? 0) > 0);
+    setBill(full);
+    setBack(full.lines.map(() => 0));
+    setWay(used?.[0] ?? "cash");
+    setReason(-1);
+    setTyped("");
+    setStep("pick");
+  };
   const find = (): void =>
     task.run(async () => {
       const bills = await office.needCloud().findBills(office.shopId, typed.trim());
@@ -91,8 +90,7 @@ export function ReturnsScreen(): ReactElement {
       if (only === undefined) {
         task.say(`No bill found for ${typed.trim()}`);
       } else if (others.length === 0) {
-        // Started after this task has ended, because only one can run at a time.
-        setTimeout(() => openBill(only.bill_id), 0);
+        await openBill(only.bill_id);
       }
     });
   const giveBack = (own: Bill): void =>
@@ -141,7 +139,7 @@ export function ReturnsScreen(): ReactElement {
         ? found.map((one) => ({
             text: `${one.number}${one.customer_name === null ? "" : `, ${one.customer_name}`}`,
             sub: `${dayAndMonth(indianDay(one.billed_at))}, ${shortMoney(one.payable_paise)}`,
-            act: () => openBill(one.bill_id),
+            act: () => task.run(() => openBill(one.bill_id)),
           }))
         : [];
   const amount = bill === null ? 0 : estimate(bill, back);

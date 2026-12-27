@@ -101,8 +101,10 @@ export const test = base.extend<{ counter: Counter }>({
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => {
-      // The browser looks for an icon of the page by itself. The app has none.
-      if (message.type() === "error" && !message.location().url.endsWith("favicon.ico")) {
+      // The browser looks for an icon of the page by itself; the app has none. And the test's own script (catchPrints) may not run inside
+      // the frame for printing, which is just what we want.
+      const isExpected = message.location().url.endsWith("favicon.ico") || message.text().includes("'about:srcdoc'");
+      if (message.type() === "error" && !isExpected) {
         errors.push(message.text());
       }
     });
