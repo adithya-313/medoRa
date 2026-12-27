@@ -18,7 +18,8 @@ from cloud.sync.tasks import TaskError, open_tasks, solve_task
 
 # One request holds at most this many events. A counter with more sends them one request after the other.
 MAX_EVENTS = 100
-MAX_CONTENT = 200_000
+# A bill with 500 lines, the most that a counter allows, has about 300 KB.
+MAX_CONTENT = 600_000
 router = APIRouter()
 UseSync = Annotated[Access, Depends(Allow("sync.use"))]
 
@@ -86,7 +87,12 @@ def post_events(access: UseSync, request: Request, shop_id: UUID, body: EventsRe
     try:
         outcomes = receiver.receive([Event(**event.model_dump()) for event in body.events])
     except MissingEventError as error:
-        missing = {"code": "missing_event", "message": str(error), "expected": error.expected}
+        missing = {
+            "code": "missing_event",
+            "message": str(error),
+            "counter_id": str(error.counter_id),
+            "expected": error.expected,
+        }
         raise HTTPException(status_code=409, detail=missing) from error
     except EventConflictError as error:
         raise HTTPException(

@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactElement } from "react";
+import { useContext, useRef, useState, type ReactElement } from "react";
 import type { Job, Me } from "../../src/cloud/cloud.ts";
 import { OfficeContext } from "../office.ts";
 import { Frame, type FrameProps } from "../parts/Frame.tsx";
@@ -15,7 +15,7 @@ const TITLES: Readonly<Record<Step, [string, string]>> = {
   sign_in: ["Sign in as yourself", "Your browser opens. Sign in there, then come back to this window."],
   invitation: ["Type your invitation", "You do not work in any shop yet. The owner can give you the code of an invitation."],
   shop: ["Which shop is this?", "This computer will sell from the stock of this shop."],
-  letter: ["Which counter is this?", "Every counter of a shop needs its own letter, A to Z. It becomes part of every bill number, so two counters never print the same number."],
+  letter: ["Which counter is this?", "Every counter of a shop needs its own letter, A to Z, but not C: C means credit note. It becomes part of every bill number, so two counters never print the same number."],
   code: ["Write this code down", "If this computer breaks, only this code opens the backups. It is never shown again, and nobody at medoRa can find it for you. Keep it away from this computer."],
   printer: ["", ""],
   scanner: ["", ""],
@@ -37,6 +37,8 @@ export function SetupScreen(): ReactElement {
   const [places, setPlaces] = useState<Place[]>([]);
   const [shop, setShop] = useState<Place | null>(null);
   const [code, setCode] = useState("");
+  /** Chosen once, so that a second attempt with the same letter is the same counter. */
+  const counterId = useRef(crypto.randomUUID());
   const [backup, setBackup] = useState("");
 
   const goTo = (next: Step): void => {
@@ -63,8 +65,10 @@ export function SetupScreen(): ReactElement {
   };
   const load = async (letter: string): Promise<void> => {
     if (shop !== null) {
-      const data = await office.needCloud().counterData(shop.shop_id);
-      setCode(await office.world.setUp(letter, data));
+      const cloud = office.needCloud();
+      // First the letter: the cloud refuses one that another counter already prints on its bills.
+      await cloud.registerCounter(shop.shop_id, counterId.current, letter);
+      setCode(await office.world.setUp(letter, counterId.current, await cloud.changes(shop.shop_id, counterId.current, null)));
       // From here on the counter exists. The code comes first on the screen, whatever happens next.
       goTo("code");
       await office.keepSignIn();
@@ -89,7 +93,7 @@ export function SetupScreen(): ReactElement {
         }),
     },
     shop: { text: "Choose", isReady: false, act: () => undefined },
-    letter: { text: "Load the data", isReady: /^[A-Z]$/.test(typed), act: () => task.run(() => load(typed)) },
+    letter: { text: "Load the data", isReady: /^[ABD-Z]$/.test(typed), act: () => task.run(() => load(typed)) },
     code: { text: "I have written it down", isReady: true, act: () => goTo("printer") },
     printer: { text: "", isReady: false, act: () => undefined },
     scanner: { text: "", isReady: false, act: () => undefined },

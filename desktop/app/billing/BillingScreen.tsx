@@ -186,7 +186,7 @@ export function BillingScreen({ desk }: { desk: Desk }): ReactElement {
         <Menu here="billing" extras={extras} />
         <button onClick={() => (isOnBill ? void desk.undo() : desk.back())}>{isOnBill ? "Undo" : "Back"}</button>
         <span className="who">
-          {office.person}, {office.isOnline ? "online" : "offline"}
+          {office.person}, {office.connection}
         </span>
       </header>
       {/* The length of the name is part of the key: stage.ts marks a long name on the element, and a new name must be measured again. */}

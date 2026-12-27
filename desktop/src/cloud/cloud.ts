@@ -12,11 +12,14 @@ import type { CachedPass, PublicKey } from "../identity/offline_pass.ts";
 export class CloudError extends Error {
   readonly code: string;
   readonly status: number;
+  /** Everything else that the cloud has said about it. */
+  readonly detail: Readonly<Record<string, unknown>>;
 
-  constructor(code: string, message: string, status: number) {
+  constructor(code: string, message: string, status: number, detail: Readonly<Record<string, unknown>> = {}) {
     super(message);
     this.code = code;
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -118,6 +121,20 @@ export type Preview = {
   products: { product_id: string; name: string; units_in_stock: number; class_before: string; class_after: string; new_flags: string[]; ended_flags: string[] }[];
   rules: { begin: { rule: string; reason: string; citation: string }[]; end: { rule: string; reason: string; citation: string }[] };
 };
+/** Something that this or another counter has done (cloud/sync/events.py). `content` is a text that only the cloud reads. */
+export type SyncEvent = { counter_id: string; sequence: number; event_id: string; kind: string; hlc: string; content: string };
+/** Something that a person has to clear up, for example a batch of which more was sold than there was. */
+export type ShopTask = {
+  task_id: number;
+  kind: string;
+  detail: string;
+  created_at: string;
+  bill_number: string | null;
+  product: string | null;
+  batch_id: string | null;
+  batch_number: string | null;
+  units_in_stock: number | null;
+};
 /** Both days are included, as texts such as "2026-12-01". */
 export type Days = { from: string; to: string };
 
@@ -197,8 +214,18 @@ export class Cloud {
   /** The shops that this person may see in the current job. */
   shops = (): Promise<{ shop_id: string; name: string }[]> => this.ask("GET", "/shops");
   shop = (shopId: string): Promise<{ shop_id: string; name: string }> => this.ask("GET", `/shops/${shopId}`);
-  /** The file is handed on to the core as it is, so nothing in it can change on the way. */
-  counterData = (shopId: string): Promise<string> => this.send("GET", `/shops/${shopId}/sync/changes`);
+  /** Products, stock and rules: all of them, or what has changed since the cursor of the last answer. The text goes to the core unread. */
+  changes = (shopId: string, counterId: string, cursor: number | null): Promise<string> =>
+    this.send("GET", `/shops/${shopId}/sync/changes?counter_id=${counterId}${cursor === null ? "" : `&cursor=${cursor}`}`);
+  /** Tells the cloud that there is a new counter. It refuses a letter that another counter of the shop has. */
+  registerCounter = (shopId: string, counter_id: string, letter: string): Promise<unknown> =>
+    this.ask("POST", `/shops/${shopId}/counters`, { counter_id, letter });
+  /** Returns the last event of every counter that the cloud has now. */
+  sendEvents = async (shopId: string, events: readonly SyncEvent[]): Promise<Record<string, number>> =>
+    (await this.ask<{ last: Record<string, number> }>("POST", `/shops/${shopId}/sync/events`, { events })).last;
+  tasks = (shopId: string): Promise<ShopTask[]> => this.ask("GET", `/shops/${shopId}/tasks`);
+  solveTask = (shopId: string, taskId: number, solution: string, counted_units: number | null): Promise<unknown> =>
+    this.ask("POST", `/shops/${shopId}/tasks/${taskId}/solution`, { solution, counted_units });
   duty = async (shopId: string): Promise<Duty> => (await this.ask<{ on_duty: Duty }>("GET", `/shops/${shopId}/duty`)).on_duty;
   goOnDuty = (shopId: string): Promise<unknown> => this.ask("POST", `/shops/${shopId}/duty`);
   goOffDuty = (shopId: string): Promise<unknown> => this.ask("DELETE", `/shops/${shopId}/duty`);
@@ -253,8 +280,9 @@ function errorFrom(status: number, body: string): CloudError {
   if (typeof detail === "string") {
     return new CloudError(`http_${status}`, detail, status);
   }
-  const { code, message } = (Array.isArray(detail) ? {} : (detail ?? {})) as { code?: string; message?: string };
-  return new CloudError(code ?? `http_${status}`, message ?? `the server answered ${status}`, status);
+  const fields = (Array.isArray(detail) ? {} : (detail ?? {})) as Record<string, unknown>;
+  const { code, message } = fields as { code?: string; message?: string };
+  return new CloudError(code ?? `http_${status}`, message ?? `the server answered ${status}`, status, fields);
 }
 
 /** True if the person has to sign in again. */

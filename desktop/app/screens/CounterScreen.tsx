@@ -5,12 +5,13 @@ import { Frame } from "../parts/Frame.tsx";
 import { Options, pickByKey, type Answer } from "../parts/Options.tsx";
 import { printPage } from "../parts/printPage.ts";
 import { useTask } from "../parts/useTask.ts";
+import { NetworkStep } from "./NetworkStep.tsx";
 import { PrinterStep } from "./PrinterStep.tsx";
 import { ScannerStep } from "./ScannerStep.tsx";
 
-type Part = "list" | "printer" | "scanner" | "backup" | "council";
+type Part = "list" | "network" | "printer" | "scanner" | "backup" | "council";
 
-/** Everything about this computer: who is here, who is the pharmacist on duty, printer, scanner, customer screen, backup. */
+/** Everything about this computer: who is here, who is the pharmacist on duty, the way to the cloud and the other counters, printer, scanner, customer screen, backup. */
 export function CounterScreen(): ReactElement {
   const office = useContext(OfficeContext);
   const task = useTask();
@@ -42,6 +43,9 @@ export function CounterScreen(): ReactElement {
   if (part === "scanner") {
     return <ScannerStep top={top} onDone={list} />;
   }
+  if (part === "network") {
+    return <NetworkStep onDone={list} />;
+  }
   const isMine = duty !== null && duty.person_id === me?.person_id;
   const changeDuty = (): void =>
     task.run(async () => {
@@ -62,6 +66,7 @@ export function CounterScreen(): ReactElement {
   }
   answers.push(
     { text: "Somebody else signs in", sub: `now: ${office.person}`, act: () => task.run(async () => (await office.signIn(), task.say(`Hello ${office.person}`))) },
+    { text: "Internet and other counters", sub: office.connection, act: () => setPart("network") },
     { text: "Receipt printer", sub: `${office.settings.paper} mm`, act: () => setPart("printer") },
     { text: "Scanner", sub: "test scan", act: () => setPart("scanner") },
     { text: "Screen for customers", sub: "second window", act: () => task.run(() => world.showCustomerScreen()) },

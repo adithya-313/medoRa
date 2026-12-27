@@ -35,6 +35,10 @@ LINE_COLUMNS = (
 )  # fmt: skip
 
 
+# (product, day) -> (class of prescription, banned)
+Laws = dict[tuple[str, date], tuple[str, bool]]
+
+
 class UnusableSaleError(Exception):
     """The sale cannot be stored as it is. It is parked, not thrown away."""
 
@@ -48,7 +52,13 @@ def read_prescription(content: dict[str, Any] | None) -> Prescription | None:
 
 
 def store_synced_sale(
-    connection: Connection, tenant_id: UUID, shop_id: UUID, letter: str, sale: dict[str, Any], seller: Seller
+    connection: Connection,
+    tenant_id: UUID,
+    shop_id: UUID,
+    letter: str,
+    sale: dict[str, Any],
+    seller: Seller,
+    laws: Laws,
 ) -> UUID:
     """Store bill, prescription, lines, payments and stock, and write tasks for what needs a person.
 
@@ -59,6 +69,7 @@ def store_synced_sale(
         letter: The counter's letter.
         sale: The content of the event, as desktop/core/src/store.rs writes it.
         seller: From the signed pass.
+        laws: Answers of law_on that are known already. New ones are added.
 
     Returns:
         The bill's ID. The counter has chosen it.
@@ -75,7 +86,7 @@ def store_synced_sale(
     prescription = read_prescription(sale["prescription"])
     was_used_up = prescription is not None and is_used_up(connection, prescription)
     classes = {
-        line["product_id"]: law_on(connection, line["product_id"], billed_at.astimezone(INDIA).date())
+        line["product_id"]: law_on(connection, laws, line["product_id"], billed_at.astimezone(INDIA).date())
         for line in lines
     }
     needs_prescription = any(class_name != "none" for class_name, _ in classes.values())
@@ -166,15 +177,21 @@ def is_used_up(connection: Connection, given: Prescription) -> bool:
     return bool(row and row[0])
 
 
-def law_on(connection: Connection, product_id: str, day: date) -> tuple[str, bool]:
-    """What the law really said about a product on the day of the sale: class of prescription, and whether it was banned."""
-    row = connection.execute(
-        "SELECT prescription_class(%(product)s, %(day)s), "
-        "EXISTS (SELECT 1 FROM product_flags(%(product)s, %(day)s) WHERE flag = 'banned')",
-        {"product": product_id, "day": day},
-    ).fetchone()
-    assert row is not None  # A SELECT without FROM always returns one row.
-    return str(row[0]), bool(row[1])
+def law_on(connection: Connection, laws: Laws, product_id: str, day: date) -> tuple[str, bool]:
+    """What the law really said about a product on the day of the sale: class of prescription, and whether it was banned.
+
+    The question goes through all legal lists and takes about 15 ms. After a day without internet, a hundred bills arrive in one request and
+    ask about the same few products again and again. So the answers are kept in `laws` for this one request.
+    """
+    if (product_id, day) not in laws:
+        row = connection.execute(
+            "SELECT prescription_class(%(product)s, %(day)s), "
+            "EXISTS (SELECT 1 FROM product_flags(%(product)s, %(day)s) WHERE flag = 'banned')",
+            {"product": product_id, "day": day},
+        ).fetchone()
+        assert row is not None  # A SELECT without FROM always returns one row.
+        laws[product_id, day] = (str(row[0]), bool(row[1]))
+    return laws[product_id, day]
 
 
 def is_covered_by_duty(connection: Connection, approval_id: UUID | None, billed_at: datetime) -> bool:

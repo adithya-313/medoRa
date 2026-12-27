@@ -27,6 +27,8 @@ use crate::error::{Result, error};
 /// The login page only answers to this address. It is registered there (cloud/identity/keycloak/medora-realm.json).
 pub const CALLBACK_PORT: u16 = 43110;
 const PATIENCE: Duration = Duration::from_secs(30);
+/// A dead line must be noticed fast: what waits for the cloud is sent within seconds after the internet comes back.
+const CONNECT_PATIENCE: Duration = Duration::from_secs(4);
 /// Time for a password, a one-time code, and a customer in between.
 pub const SIGN_IN_PATIENCE: Duration = Duration::from_secs(300);
 /// 100,000 products need about 60 MB.
@@ -88,6 +90,7 @@ fn send(request: &Request) -> Result<Answer> {
     }
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(PATIENCE))
+        .timeout_connect(Some(CONNECT_PATIENCE))
         // Never follow the server to another address: it would get the token.
         .max_redirects(0)
         // 404 and the like are answers that the screen understands, not failures of the connection.

@@ -65,6 +65,7 @@ function storedLine(line: PreparedLine, priced: PricedLine): Record<string, unkn
     igst_paise: priced.igstPaise,
     total_paise: priced.totalPaise,
     override_reason: line.overrideReason,
+    ...(line.isInHand ? { is_in_hand: true } : {}),
     findings: line.decisions.map(({ rule_key, outcome, citation, detail }) => ({ rule_key, outcome, citation, detail })),
   };
 }

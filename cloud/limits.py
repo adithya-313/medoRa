@@ -23,6 +23,10 @@ WINDOW_SECONDS = 60.0
 JSON_TEXT = re.compile(rb'"(?:[^"\\]|\\.)*"', re.DOTALL)
 
 
+# The only route that takes large requests (cloud/api/sync_routes.py).
+EVENTS_PATH = "/sync/events"
+
+
 class RateLimiter:
     """Counts requests per name within one minute.
 
@@ -125,9 +129,10 @@ class RequestLimitsMiddleware:
         if wait_seconds > 0:
             await send_refusal(send, 429, "too many requests", {"retry-after": str(wait_seconds)})
             return
-        body = await self.read_body(receive)
+        most = self.limits.events_bytes if scope["path"].endswith(EVENTS_PATH) else self.limits.body_bytes
+        body = await self.read_body(receive, most)
         if body is None:
-            await send_refusal(send, 413, f"the request is larger than {self.limits.body_bytes} bytes")
+            await send_refusal(send, 413, f"the request is larger than {most} bytes")
             return
         if json_depth(body) > self.limits.json_depth:
             await send_refusal(
@@ -136,7 +141,7 @@ class RequestLimitsMiddleware:
             return
         await self.app(scope, replay_body(body, receive), send)
 
-    async def read_body(self, receive: Receive) -> bytes | None:
+    async def read_body(self, receive: Receive, most: int) -> bytes | None:
         """Read the body piece by piece; None as soon as it is too large.
 
         The header Content-Length is not trusted, because the sender writes it. Only received bytes count.
@@ -149,7 +154,7 @@ class RequestLimitsMiddleware:
                 return b"".join(parts)  # The sender hung up.
             part = message.get("body", b"")
             size += len(part)
-            if size > self.limits.body_bytes:
+            if size > most:
                 return None
             parts.append(part)
             if not message.get("more_body", False):

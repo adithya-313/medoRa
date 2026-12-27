@@ -32,8 +32,9 @@ CLIENT_IDS = {"desktop": "medora-desktop", "owner": "medora-owner", "admin": "me
 class FakeIssuer:
     """Signs access tokens that look like Keycloak's."""
 
-    def __init__(self) -> None:
-        """Start with one signing key."""
+    def __init__(self, address: str = ISSUER) -> None:
+        """Start with one signing key. `address` stands in every token."""
+        self.address = address
         self.private_keys: dict[str, ec.EllipticCurvePrivateKey] = {}
         self.current = ""
         self.change_key()
@@ -73,7 +74,7 @@ class FakeIssuer:
         """
         now = int(time.time())
         claims: dict[str, Any] = {
-            "iss": ISSUER,
+            "iss": self.address,
             "aud": "medora-api",
             "sub": subject,
             "azp": CLIENT_IDS[app],

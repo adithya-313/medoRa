@@ -18,10 +18,11 @@ import type { PaperWidth } from "../src/hardware/escpos.ts";
 import { USUAL_GAP } from "../src/hardware/scanner.ts";
 import { openOffline, type CachedPass, type PassContent, type PassStore, type RefusalReason } from "../src/identity/offline_pass.ts";
 import { sellerFrom } from "../src/identity/person.ts";
+import { SyncWorker } from "../src/sync/worker.ts";
 import type { World } from "./world.ts";
 
 export type Phase = "loading" | "setup" | "sign_in" | "open";
-export type ScreenName = "billing" | "returns" | "packs" | "recalls" | "registers" | "counter";
+export type ScreenName = "billing" | "returns" | "packs" | "recalls" | "registers" | "tasks" | "counter";
 export type Settings = { paper: PaperWidth; scannerGap: number };
 
 const USUAL_SETTINGS: Settings = { paper: 80, scannerGap: USUAL_GAP };
@@ -57,6 +58,7 @@ export class Office {
   /** null until somebody has signed in since the computer was set up. Works only with internet. */
   cloud: Cloud | null = null;
   readonly world: World;
+  readonly sync: SyncWorker;
   /** Draws the app again. Set by App.tsx. */
   changed: () => void = () => undefined;
   private pass: PassContent | null = null;
@@ -65,6 +67,13 @@ export class Office {
 
   constructor(world: World) {
     this.world = world;
+    this.sync = new SyncWorker({
+      core: world.sync,
+      cloud: () => this.cloud,
+      shopId: () => this.shopId,
+      changed: () => this.syncChanged(),
+      now: () => world.now(),
+    });
   }
 
   private get seconds(): number {
@@ -78,6 +87,26 @@ export class Office {
     },
     save: (cached) => this.world.saveSecret("offline_pass", JSON.stringify(cached)),
   };
+
+  /** After every round of the worker. When the internet comes back, the pass is renewed at once and not only after five minutes. */
+  private syncChanged(): void {
+    const { isCloudThere } = this.sync.status;
+    if (isCloudThere && !this.isOnline) {
+      void this.renewPass();
+    } else if (!isCloudThere && this.cloud !== null) {
+      this.isOnline = false;
+    }
+    this.changed();
+  }
+
+  /** For the top line: "online", or what waits. Nobody has to do anything about it. */
+  get connection(): string {
+    const { waiting } = this.sync.status;
+    if (this.isOnline) {
+      return "online";
+    }
+    return waiting === 0 ? "offline" : `offline, ${waiting} waiting`;
+  }
 
   open(screen: ScreenName): void {
     this.screen = screen;
@@ -129,9 +158,11 @@ export class Office {
     this.timer = setInterval(() => void this.renewPass(), RENEW_MILLISECONDS);
     // Not waited for: without internet it can take long, and selling must not wait.
     void this.renewPass();
+    this.sync.start();
   }
 
   close(): void {
+    this.sync.stop();
     clearInterval(this.timer);
   }
 
@@ -215,6 +246,7 @@ export class Office {
     this.cloud = cloud;
     this.isOnline = true;
     await this.checkPass();
+    this.sync.refresh();
   }
 
   // ---------- settings ----------

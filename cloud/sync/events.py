@@ -29,7 +29,7 @@ from cloud.identity.offline_pass import OfflineKeys
 from cloud.stock.ledger import IdempotencyConflictError
 from cloud.sync.clock import is_clock, limited
 from cloud.sync.contacts import store_contact
-from cloud.sync.sales import UnusableSaleError, store_synced_sale
+from cloud.sync.sales import Laws, UnusableSaleError, store_synced_sale
 from cloud.sync.sellers import UnprovenSellerError, read_seller
 from cloud.sync.tasks import add_task
 
@@ -52,8 +52,9 @@ CONTENT_ERRORS = (
 class MissingEventError(Exception):
     """An event was sent before the one in front of it. `expected` is the number that has to come next."""
 
-    def __init__(self, expected: int) -> None:
+    def __init__(self, counter_id: UUID, expected: int) -> None:
         super().__init__(f"send event {expected} first")
+        self.counter_id = counter_id
         self.expected = expected
 
 
@@ -89,6 +90,7 @@ class Receiver:
         sender: Who sends. Used for parked events; the others are stored in the name of the seller.
         keys, issuer: To check offline passes.
         now: The cloud's time.
+        laws: What the law said about a product on a day, kept for this one request (sales.py, law_on).
     """
 
     connection: Connection
@@ -98,6 +100,7 @@ class Receiver:
     keys: OfflineKeys
     issuer: str
     now: datetime
+    laws: Laws = dataclasses.field(default_factory=dict)
 
     def receive(self, events: Sequence[Event]) -> list[str]:
         """Take several events of one or more counters, in the order in which they were sent.
@@ -126,7 +129,9 @@ class Receiver:
                     return KNOWN
                 outcome = STORED
                 if event.kind == SALE:
-                    store_synced_sale(connection, self.tenant_id, self.shop_id, letter, content, seller)
+                    store_synced_sale(
+                        connection, self.tenant_id, self.shop_id, letter, content, seller, self.laws
+                    )
                 elif event.kind == CONTACT:
                     is_newest = store_contact(
                         connection, self.tenant_id, content, event.hlc, seller.actor, self.now
@@ -149,7 +154,7 @@ class Receiver:
             raise LookupError("this counter is not registered in this shop")
         letter, last = row
         if event.sequence > last + 1:
-            raise MissingEventError(last + 1)
+            raise MissingEventError(event.counter_id, last + 1)
         if event.sequence == last + 1:
             return str(letter)
         stored = connection.execute(

@@ -84,6 +84,32 @@ const GIVEN: Prescription = {
 };
 
 describe("counter sale", () => {
+  it("sells a pack from the seller's hand at zero stock, but never an expired or recalled one", () => {
+    const [batch] = file.data.batches.filter((one) => one.product_id === sell("Dolo 650", 1).line.product_id && one.recall === "none");
+    assert.ok(batch);
+    const inHand = { batch_id: batch.batch_id, override_reason: "in hand", is_in_hand: true };
+    const with_ = (changes: object): SaleData => ({
+      ...file.data,
+      batches: file.data.batches.map((one) => (one.batch_id === batch.batch_id ? { ...one, units: 0, expires_on: null, ...changes } : one)),
+    });
+    const { lines, priced } = sell("Dolo 650", 30, inHand).run(with_({}));
+    assert.deepStrictEqual(lines.map((line) => [line.batch.batch_id, line.units, line.isInHand]), [[batch.batch_id, 30, true]]);
+    assert.ok(priced.payablePaise > 0);
+    const codeOf = (units: number, changes: object): string => {
+      try {
+        sell("Dolo 650", units, inHand).run(with_(changes));
+        return "sold";
+      } catch (error) {
+        return (error as { code: string }).code;
+      }
+    };
+    assert.deepStrictEqual(
+      [codeOf(1, { expires_on: "2026-12-27" }), codeOf(1, { recall: "frozen" }), codeOf(0, {}), codeOf(1, { expires_on: "2026-12-28" })],
+      ["expired", "unknown_batch", "not_enough", "sold"],
+    );
+    assert.throws(() => sell("Dolo 650", 30).run(with_({ units: 0 })) && sell("Dolo 650", 1_000_000).run(), { code: "not_enough" });
+  });
+
   it("gives the cloud's answer for 400 sales", () => {
     assert.strictEqual(file.sales.length, 400);
     for (const stored of file.sales) {

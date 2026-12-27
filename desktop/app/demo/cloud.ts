@@ -3,7 +3,7 @@
  * the offline pass with its own key, so that the app checks it like a real one.
  */
 
-import type { Bill, FoundBill, Recall, RegisterRow } from "../../src/cloud/cloud.ts";
+import type { Bill, FoundBill, Recall, RegisterRow, ShopTask } from "../../src/cloud/cloud.ts";
 import { sha256, toBase64Url } from "../../src/cloud/device.ts";
 import type { Answer, Request } from "../../src/cloud/login.ts";
 
@@ -58,6 +58,17 @@ export class DemoCloud {
     makeBill("bill-1", "K1A/2627/000039", [line(1, "Telma 40", 30, 15, 22_500), line(2, "Pan 40", 15, 15, 16_500), line(3, "Dolo 650", 7, 15, 1_568, 2)], "Joseph P", { cash: 40_568 }),
     makeBill("bill-2", "K1A/2627/000031", [line(1, "Shelcal 500", 15, 15, 13_500)], "Joseph P", { upi: 13_500 }),
   ];
+  /** What the pharmacist finds under "To check". */
+  tasks: ShopTask[] = [
+    {
+      task_id: 1, kind: "oversold", detail: "Telma 40, batch TL110: 30 more sold than there were. Count the shelf", created_at: "2026-12-28T05:00:00Z",
+      bill_number: "K1B/2627/000019", product: "Telma 40", batch_id: "b1", batch_number: "TL110", units_in_stock: -30,
+    },
+    {
+      task_id: 2, kind: "prescription_reused", detail: "Bill K1B/2627/000020: the prescription was used more often than the doctor has allowed",
+      created_at: "2026-12-28T05:10:00Z", bill_number: "K1B/2627/000020", product: null, batch_id: null, batch_number: null, units_in_stock: null,
+    },
+  ]; // prettier-ignore
   private recalls: Recall[] = [
     {
       ...ALERT, hold_id: 1, product: "Coldex syrup", batch_number: "CX4471", expires_on: "2028-04-30", supplier: "Kochi Medical", state: "frozen",
@@ -134,8 +145,12 @@ export class DemoCloud {
     switch (third) {
       case undefined:
         return parts[1] === undefined ? [{ shop_id: "demo-shop", name: "Lakshmi Medicals" }] : undefined;
-      case "counter-data":
-        return this.data;
+      case "counters":
+        return body;
+      case "sync":
+        return fourth === "changes" ? this.data : this.takeEvents(body["events"] as { counter_id: string; sequence: number }[]);
+      case "tasks":
+        return this.answerTask(fourth, body);
       case "duty":
         this.isOnDuty = request.method === "POST" || (request.method === "GET" && this.isOnDuty);
         return { on_duty: this.isOnDuty ? { person_id: BEENA.person_id, pharmacist_name: BEENA.name, council_number: BEENA.council_number } : null };
@@ -157,6 +172,19 @@ export class DemoCloud {
       default:
         return undefined;
     }
+  }
+
+  /** Only notes the last number of every counter. */
+  private takeEvents(events: { counter_id: string; sequence: number }[]): unknown {
+    return { outcomes: events.map(() => "stored"), last: Object.fromEntries(events.map((event) => [event.counter_id, event.sequence])) };
+  }
+
+  private answerTask(id: string | undefined, body: Record<string, unknown>): unknown {
+    if (id === undefined) {
+      return this.tasks;
+    }
+    this.tasks = this.tasks.filter((task) => String(task.task_id) !== id);
+    return { task_id: Number(id), units_in_stock: body["counted_units"] };
   }
 
   private answerRecall(hold: string | undefined, step: string | undefined): unknown {

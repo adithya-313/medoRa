@@ -10,6 +10,7 @@ import { RegistersScreen } from "./screens/RegistersScreen.tsx";
 import { ReturnsScreen } from "./screens/ReturnsScreen.tsx";
 import { SetupScreen } from "./screens/SetupScreen.tsx";
 import { SignInScreen } from "./screens/SignInScreen.tsx";
+import { TasksScreen } from "./screens/TasksScreen.tsx";
 import type { World } from "./world.ts";
 
 /** The part of the app that belongs to the state of the office. */
@@ -29,6 +30,7 @@ function CurrentScreen({ office, desk }: { office: Office; desk: Desk }): ReactE
     packs: <PackScreen />,
     recalls: <RecallsScreen />,
     registers: <RegistersScreen />,
+    tasks: <TasksScreen />,
     counter: <CounterScreen />,
   };
   return screens[office.screen];
@@ -49,6 +51,7 @@ export function App({ world }: { world: World }): ReactElement {
         paper: () => office.settings.paper,
         findCustomers: async (text) => office.needCloud().findCustomers(text),
         maySell: office.checkPass,
+        stored: () => office.sync.nudge(),
         changed: () => office.changed(),
         now: () => world.now(),
       }),
