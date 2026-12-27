@@ -28,7 +28,7 @@ from psycopg.types.json import Jsonb
 from cloud.audit.log import append_entry
 from cloud.billing.storage import INDIA
 from cloud.database.connection import Connection
-from cloud.importing.finding import Found, ProductFinder, learn
+from cloud.importing.finding import Found, ProductFinder, learn, looks_alike
 from cloud.importing.tables import (
     TableError,
     read_count,
@@ -339,7 +339,7 @@ def resolve_row(
 
 
 def accept_new_products(connection: Connection, tenant_id: UUID, job_id: UUID, actor: str) -> int:
-    """Add every open line of a product list as a new product, if nothing looks like it and all its values are there.
+    """Add every open line of a product list as a new product, if no known name looks like it and all its values are there.
 
     Somebody who changes from another program has thousands of products. Only the doubtful ones are worth a person's time.
 
@@ -350,10 +350,14 @@ def accept_new_products(connection: Connection, tenant_id: UUID, job_id: UUID, a
     if job["kind"] != PRODUCTS:
         raise PurchaseError("wrong_kind", "only a list of products can be accepted as a whole")
     rows = connection.execute(
-        "SELECT row_number, content FROM import_rows WHERE job_id = %s AND state = 'review' AND suggestions = '[]' ORDER BY row_number",
+        "SELECT row_number, content, suggestions FROM import_rows WHERE job_id = %s AND state = 'review' ORDER BY row_number",
         (job_id,),
     ).fetchall()
-    clear = [number for number, content in rows if problem_of_row(PRODUCTS, content) is None]
+    clear = []
+    for number, content, suggestions in rows:
+        may_be_known = any(looks_alike(content["name"], one["name"]) for one in suggestions)
+        if not may_be_known and problem_of_row(PRODUCTS, content) is None:
+            clear.append(number)
     for number in clear:
         resolve_row(connection, tenant_id, job_id, number, Choice(is_new=True), actor)
     return len(clear)

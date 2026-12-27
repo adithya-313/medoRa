@@ -2,7 +2,7 @@
 
     1. learned    a person has matched exactly this text of this supplier before
     2. code       the barcode number is known and belongs to one product
-    3. name       the name fits one product clearly better than all others (cloud/catalogue/matching.py, measured in ADR-007)
+    3. name       the search is sure (cloud/catalogue/matching.py, measured in ADR-007), and brand, strengths and additions are the same
     4. person     none of these: the line waits in the review queue with the best suggestions
 
 A wrong match would put a medicine under the name of another one. So everything that is not clear goes to a person.
@@ -14,7 +14,8 @@ import dataclasses
 from uuid import UUID
 
 from cloud.catalogue.gtin import normalise_gtin
-from cloud.catalogue.matching import ProductMatcher
+from cloud.catalogue.matching import ProductMatcher, differs_by_one_letter
+from cloud.catalogue.names import parse_name
 from cloud.database.connection import Connection
 
 MOST_SUGGESTIONS = 5
@@ -32,6 +33,27 @@ class Found:
 def supplier_text(name: str) -> str:
     """Small letters and single spaces, so that "DOLO  650" and "Dolo 650" are the same."""
     return " ".join(name.lower().split())
+
+
+def is_same_medicine(name: str, other: str) -> bool:
+    """True if two names say the same brand, the same strengths and the same additions such as "Forte".
+
+    The search is allowed to be sure although a word differs, because somebody at the counter sees its answer. Here nobody looks, and the goods
+    would be booked under the wrong name. "DOLO 650 TAB 15S" and "Dolo 650 Tablet" are the same; "Dolo Forte" and "Dolo 650" are not.
+    """
+    one, two = parse_name(name), parse_name(other)
+    if one.words != two.words or one.modifiers != two.modifiers or len(one.strengths) != len(two.strengths):
+        return False
+    return all(any(amount.means_the_same(known) for known in two.strengths) for amount in one.strengths)
+
+
+def looks_alike(name: str, other: str) -> bool:
+    """True if two names could mean the same brand: their first words are equal or differ by one letter.
+
+    "Crocin 650" and "Crocin Advance" look alike, "Dolo 650" and "Dollo 650" too, "Dolo 650" and "Crocin 650" do not.
+    """
+    first, second = supplier_text(name).split(" ")[0], supplier_text(other).split(" ")[0]
+    return first == second or differs_by_one_letter(first, second)
 
 
 class ProductFinder:
@@ -76,7 +98,7 @@ class ProductFinder:
             return Found(same[0], "name")
         result = self.matcher.search(name, MOST_SUGGESTIONS)
         suggestions = tuple((UUID(str(one.product)), one.name) for one in result.candidates)
-        if result.is_sure and suggestions:
+        if result.is_sure and suggestions and is_same_medicine(name, suggestions[0][1]):
             return Found(suggestions[0][0], "name", suggestions)
         return Found(None, None, suggestions)
 

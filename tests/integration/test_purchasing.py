@@ -84,7 +84,7 @@ def bring_to(buyer: Buyer, product: uuid.UUID, state: str) -> uuid.UUID:
     return order
 
 
-@pytest.mark.parametrize(("start", "wanted"), itertools.product(orders.STEPS, repeat=2))
+@pytest.mark.parametrize(("start", "wanted"), list(itertools.product(orders.STEPS, repeat=2)))
 def test_every_step_of_an_order(buyer: Buyer, start: str, wanted: str) -> None:
     """All 25 pairs: the program and, asked directly, the database allow the same steps and no others."""
     order = bring_to(buyer, buyer.product(), start)
@@ -280,7 +280,7 @@ def test_what_cannot_be_claimed(buyer: Buyer) -> None:
     assert error.value.code == "wrong_step"
 
 
-@pytest.mark.parametrize(("start", "wanted"), itertools.product(claims.STEPS, repeat=2))
+@pytest.mark.parametrize(("start", "wanted"), list(itertools.product(claims.STEPS, repeat=2)))
 def test_every_step_of_a_claim_in_the_database(buyer: Buyer, start: str, wanted: str) -> None:
     """The database refuses the same steps as the program, even if somebody writes the state directly."""
     claim, _ = claim_of(buyer, 30)

@@ -15,6 +15,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from cloud.importing.finding import is_same_medicine
 from cloud.importing.tables import TableError, read_count, read_day, read_money, read_percent, read_table
 from cloud.purchasing.e_invoice import paise, read_e_invoice
 from cloud.purchasing.invoices import InvoiceLine, NewPurchase, check_invoice, find_mismatch, line_amounts
@@ -213,3 +214,18 @@ def test_the_file_and_the_reminder_for_a_supplier() -> None:
     late = "rder 12 of Sample Pharmacy was promised for 20 December and is 3 days late. When will it come?"
     assert reminder(order, 3) == f"O{late}"
     assert reminder(order | {"state": "part_received"}, 3) == f"The rest of o{late}"
+
+
+@pytest.mark.parametrize(
+    ("name", "other", "is_same"),
+    [
+        ("DOLO 650 TAB 15'S", "Dolo 650 Tablet", True),
+        ("Dolo Forte", "Dolo 650", False),
+        ("Dolo", "Dolo 650", False),
+        ("Dollo 650", "Dolo 650", False),
+        ("Telma H 40", "Telma 40", False),
+    ],
+)
+def test_only_the_same_medicine_is_booked_without_a_person(name: str, other: str, is_same: bool) -> None:
+    """The examples of the description, and a few more that would be expensive mistakes."""
+    assert is_same_medicine(name, other) is is_same

@@ -492,7 +492,7 @@ GRANTS = [
     ("SELECT, INSERT", "purchase_lines"),
     ("SELECT, INSERT, UPDATE (product_id, actor)", "supplier_products"),
     ("SELECT, INSERT, UPDATE (state, purchase_id)", "import_jobs"),
-    ("SELECT, INSERT, UPDATE (state, product_id, matched_by, problem)", "import_rows"),
+    ("SELECT, INSERT, UPDATE (content, state, product_id, matched_by, problem)", "import_rows"),
     ("SELECT, INSERT, UPDATE (state, claimed_paise, sent_at, closed_at, close_reason)", "expiry_claims"),
     ("SELECT, INSERT, DELETE", "claim_lines"),
     ("SELECT, INSERT, UPDATE (claim_id)", "supplier_credits"),
