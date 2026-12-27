@@ -102,7 +102,7 @@ def test_every_tenant_table_is_isolated(migrated_url: str) -> None:
             WHERE a.attname = 'tenant_id' AND c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace
             """
         ).fetchall()
-    assert len(rows) == 33
+    assert len(rows) == 45
     assert [name for name, isolated in rows if not isolated] == []
 
 

@@ -1309,6 +1309,7 @@ dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "openpyxl" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "pyyaml" },
@@ -1339,6 +1340,7 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
     { name = "testcontainers" },
+    { name = "types-openpyxl" },
     { name = "types-pyyaml" },
     { name = "uvicorn" },
 ]
@@ -1356,6 +1358,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
     { name = "fastapi", specifier = ">=0.162.5" },
     { name = "httpx", specifier = ">=0.28.1" },
+    { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.8" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
     { name = "pyyaml" },
@@ -1384,6 +1387,7 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.4" },
     { name = "testcontainers", specifier = ">=4.15.0" },
+    { name = "types-openpyxl", specifier = ">=3.1.5.20261227" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261103" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]
@@ -2439,6 +2443,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ae/ca/e9b1db4efec88d2d1ee8f0f6ba6319cec0ae1194762b6909c9cd7abcfafa/typeguard-4.7.0.tar.gz", hash = "sha256:060e0465dd9e0429301f5f9fa6b39d53de271e9415de85461037b4631a7e6f2c", size = 88483, upload-time = "2026-12-06T16:49:27.502Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d3/1e/c766744774d5cdf7733f183b52941ca80e201e9f523900aceb00d832bdb1/typeguard-4.7.0-py3-none-any.whl", hash = "sha256:18464521f97ed12123218be0feaa0ede5ec4e55c09ee30ebe3ada7b2266d5674", size = 38022, upload-time = "2026-12-06T16:49:26.062Z" },
+]
+
+[[package]]
+name = "types-openpyxl"
+version = "3.1.5.20261227"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/97/6a/2a63238972959cbe5f3dfab1041f170c1237cf2b336592bf2bc79f40edd2/types_openpyxl-3.1.5.20261227.tar.gz", hash = "sha256:819bdc8ea711f1e7cb1d4abf4fc245124cf5efe86ed426df90f1e1fd97874bd0", size = 103476, upload-time = "2026-12-27T07:55:43.388Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/82/5b/a6b0fa397a2b6cbd1c7207e1651a2213d0acc674cca7c74c59940ccd80fd/types_openpyxl-3.1.5.20261227-py3-none-any.whl", hash = "sha256:7295b4a9f7e93ba2a03e55654f9bcca22137f0358baae824b0aa197963542e7e", size = 167017, upload-time = "2026-12-27T07:55:42.141Z" },
 ]
 
 [[package]]

@@ -297,6 +297,20 @@ What a new product inherits from its category
 | is_discreet | boolean | yes | Neutral name on customer screens |
 | document_key | text | yes | The document that says so |
 
+## claim_lines
+
+The batches of a claim
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| claim_id | uuid | yes |  |
+| line_number | integer | yes |  |
+| product_id | uuid | yes |  |
+| batch_id | uuid | yes |  |
+| units | integer | yes |  |
+| value_paise | bigint | yes | Purchase price of these units, with GST |
+
 ## compliance_rules
 
 What is checked at every sale, as data. Read by cloud/compliance/rules.py
@@ -439,6 +453,25 @@ Experiments that compare variants between shops
 | status | text | yes |  |
 | created_at | timestamp with time zone | yes |  |
 
+## expiry_claims
+
+Goods that go back to a supplier because they expire, and the money for them
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| claim_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| supplier_id | uuid | yes |  |
+| number | bigint | yes | 1, 2, 3 ... for every shop |
+| state | text | yes | The steps stand in cloud/purchasing/claims.py |
+| claimed_paise | bigint | yes | Purchase price with GST. Fixed when the goods leave |
+| sent_at | timestamp with time zone |  | When the goods left the shop |
+| closed_at | timestamp with time zone |  |  |
+| close_reason | text |  | Why less money was accepted |
+| created_at | timestamp with time zone | yes |  |
+| actor | text | yes |  |
+
 ## exposures
 
 Which shop saw which variant of an experiment
@@ -490,6 +523,40 @@ What a person decided about a held batch. The newest decision counts
 | reason | text | yes | What was compared |
 | actor | text | yes |  |
 | decided_at | timestamp with time zone | yes |  |
+
+## import_jobs
+
+A file that is being imported
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| job_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| kind | text | yes |  |
+| file_name | text | yes |  |
+| file_sha256 | text | yes | Recognises a file that was imported before |
+| header | jsonb | yes | What belongs to the whole file, such as the number of the invoice |
+| state | text | yes |  |
+| purchase_id | uuid |  | The delivery that came out of it |
+| created_at | timestamp with time zone | yes |  |
+| actor | text | yes |  |
+
+## import_rows
+
+One line of such a file. Those in state review form the queue for a person
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| job_id | uuid | yes |  |
+| row_number | integer | yes |  |
+| content | jsonb | yes | The values as they were read |
+| state | text | yes |  |
+| product_id | uuid |  |  |
+| matched_by | text |  | learned, code, name or person |
+| suggestions | jsonb | yes | Products that could be meant, the best one first |
+| problem | text |  | Why a person has to look |
 
 ## invitations
 
@@ -741,6 +808,93 @@ Everything a store can sell, with its tax, legal and storage rules
 | dosage_form | text |  | tablet, capsule, ...; empty: not known or no medicine |
 | alcohol_percent | numeric(4,1) |  | Alcohol by volume in oral liquids; empty: not known |
 
+## purchase_lines
+
+The lines of a supplier's invoice, each with its batch
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| purchase_id | uuid | yes |  |
+| line_number | integer | yes |  |
+| product_id | uuid | yes |  |
+| batch_id | uuid | yes |  |
+| units_per_pack | integer | yes | At the time of the invoice |
+| packs | integer | yes | Packs that have to be paid |
+| free_packs | integer | yes | Goods from a scheme such as 10 + 1 |
+| received_units | integer | yes | What really was in the box, with the free goods |
+| pack_price_paise | bigint | yes | Without GST, before the discount |
+| discount_paise | bigint | yes | On the whole line |
+| hsn_code | text | yes |  |
+| gst_rate_basis_points | integer | yes | 500 is 5% |
+| taxable_paise | bigint | yes |  |
+| cgst_paise | bigint | yes |  |
+| sgst_paise | bigint | yes |  |
+| igst_paise | bigint | yes |  |
+| mismatch | text |  | What did not fit the order or the box. NULL: everything was right |
+
+## purchase_order_lines
+
+The products of an order
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| order_id | uuid | yes |  |
+| line_number | integer | yes |  |
+| product_id | uuid | yes |  |
+| units | integer | yes | Tablets, not strips |
+| pack_price_paise | bigint |  | Agreed price without GST. NULL: not agreed |
+
+## purchase_orders
+
+What a shop has ordered from a supplier
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| order_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| supplier_id | uuid | yes |  |
+| number | bigint | yes | 1, 2, 3 ... for every shop |
+| state | text | yes | The steps stand in cloud/purchasing/orders.py |
+| expected_on | date |  | The day that was agreed. Needed before sending, because lateness is counted from it |
+| sent_at | timestamp with time zone |  |  |
+| sent_through | text |  | How it went out: printed, file, or the name of a distributor system |
+| closed_at | timestamp with time zone |  |  |
+| close_reason | text |  | Why nothing more is expected, if goods were still missing |
+| created_at | timestamp with time zone | yes |  |
+| actor | text | yes | Who wrote it |
+
+## purchases
+
+Suppliers' invoices whose goods have arrived. Never changed; a mistake is corrected by a return or a count
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| purchase_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| supplier_id | uuid | yes |  |
+| order_id | uuid |  | The order that it answers. NULL: nobody had ordered with medoRa |
+| invoice_number | text | yes | As printed by the supplier |
+| invoice_date | date | yes |  |
+| financial_year | text | yes | Invoice numbers begin again every April |
+| received_on | date | yes | The day in India on which the goods came |
+| irn | text |  | Reference number of an e-invoice |
+| source | text | yes |  |
+| is_inter_state | boolean | yes | True: IGST instead of CGST and SGST |
+| taxable_paise | bigint | yes |  |
+| cgst_paise | bigint | yes |  |
+| sgst_paise | bigint | yes |  |
+| igst_paise | bigint | yes |  |
+| other_paise | bigint | yes | Freight and similar, and the rounding of the supplier |
+| total_paise | bigint | yes | What the supplier wants to be paid |
+| actor | text | yes |  |
+| idempotency_key | uuid | yes | The same request again does not book the goods twice |
+| request_sha256 | text | yes |  |
+| created_at | timestamp with time zone | yes |  |
+
 ## recall_steps
 
 What the shop did about a recall, as the CDSCO guidelines ask for
@@ -936,6 +1090,38 @@ Every document a fact was taken from
 | is_official_copy | boolean | yes | False: read on another website, still to be compared with the official text |
 | content_sha256 | text |  | Fingerprint of the downloaded file; empty if read by hand |
 
+## stock_count_lines
+
+What was found on the shelf
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| count_id | uuid | yes |  |
+| batch_id | uuid | yes |  |
+| product_id | uuid | yes |  |
+| expected_units | integer | yes | The ledger at the moment of counting |
+| counted_units | integer | yes |  |
+| reason | text |  | Needed if both differ |
+| counted_at | timestamp with time zone | yes |  |
+
+## stock_counts
+
+Counting the shelves
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| count_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| state | text | yes |  |
+| counted_by | uuid | yes | This person cannot approve it |
+| actor | text | yes | The same person in words |
+| created_at | timestamp with time zone | yes |  |
+| submitted_at | timestamp with time zone |  |  |
+| decided_at | timestamp with time zone |  |  |
+| decided_by | text |  |  |
+
 ## stock_guards
 
 One row per product and shop that a sale locks before it looks at the stock. Holds no numbers
@@ -968,6 +1154,35 @@ The stock ledger: every change of stock, forever. Current stock is the sum of qu
 | occurred_at | timestamp with time zone | yes | When it happened, in UTC |
 | recorded_at | timestamp with time zone | yes | When it reached the cloud. Later than occurred_at if the till was offline |
 | duty_shift_id | uuid |  | For sales of controlled drugs: the shift of the responsible pharmacist. Set by the database |
+
+## supplier_credits
+
+Credit notes of suppliers
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| credit_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| supplier_id | uuid | yes |  |
+| note_number | text | yes | As printed by the supplier |
+| credited_on | date | yes |  |
+| amount_paise | bigint | yes |  |
+| claim_id | uuid |  | The claim that it pays. NULL: not matched yet |
+| created_at | timestamp with time zone | yes |  |
+| actor | text | yes |  |
+
+## supplier_products
+
+How a supplier calls a product. Learned when a person has matched a line once
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| supplier_id | uuid | yes |  |
+| supplier_text | text | yes | In small letters, single spaces |
+| product_id | uuid | yes |  |
+| actor | text | yes |  |
 
 ## suppliers
 
