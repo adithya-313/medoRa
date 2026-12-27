@@ -74,7 +74,7 @@ def changes_since(
         now: The cloud's time.
 
     Returns:
-        The data of cloud/counter/data_file.py, and in addition: cursor, is_full, seen, own, open_tasks, hlc and lan_key.
+        The data of cloud/counter/data_file.py, and in addition: cursor, is_full, gone, seen, own_serials, open_tasks, hlc and lan_key.
 
     Raises:
         LookupError: If this person sees no such shop.
@@ -83,6 +83,7 @@ def changes_since(
     is_full = needs_everything(connection, cursor, newest)
     batches = None if is_full or cursor is None else touched_batches(connection, shop_id, cursor)
     data = counter_data(connection, shop_id, now, only_batches=batches, with_empty_batches=True)
+    listed = {batch["batch_id"] for batch in data["batches"]}
     counters = rows_as_dicts(
         connection,
         "SELECT counter_id, letter, last_sequence FROM counters WHERE shop_id = %(shop)s",
@@ -98,6 +99,8 @@ def changes_since(
     return data | {
         "cursor": newest,
         "is_full": is_full,
+        # Touched, but no longer for sale: the product was switched off.
+        "gone": [batch_id for batch_id in batches or [] if batch_id not in listed],
         "hlc": clock_at(now),
         "seen": {str(counter["counter_id"]): counter["last_sequence"] for counter in counters},
         "own_serials": dict(serials),

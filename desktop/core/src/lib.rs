@@ -6,6 +6,9 @@
 //! | file         | what it does                                                        |
 //! |--------------|---------------------------------------------------------------------|
 //! | `store.rs`   | the local database: products, stock, search, bills                  |
+//! | `sync.rs`    | what the cloud and the other counters get to know, and tell us      |
+//! | `lan.rs`     | carries that between the computers of one shop                      |
+//! | `hlc.rs`     | a time that never runs backwards                                    |
 //! | `bill.rs`    | the checks before a bill is stored                                  |
 //! | `vault.rs`   | encrypts what belongs to patients                                   |
 //! | `device.rs`  | keeps the key safe on this computer (Windows)                       |
@@ -22,6 +25,9 @@ pub mod cloud;
 pub mod device;
 pub mod error;
 pub mod files;
+pub mod hlc;
+pub mod lan;
 pub mod printer;
 pub mod store;
+pub mod sync;
 pub mod vault;

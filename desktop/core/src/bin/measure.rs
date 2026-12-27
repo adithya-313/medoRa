@@ -84,6 +84,7 @@ fn bill(number: usize) -> NewBill {
             igst_paise: 0,
             total_paise: 10_500,
             override_reason: None,
+            is_in_hand: false,
             findings: vec![Finding { rule_key: "expiry.expired".into(), outcome: "allow".into(), citation: "c".into(), detail: None }],
         }
     };

@@ -333,7 +333,12 @@ fn a_backup_comes_back_on_a_new_computer_with_the_code() {
     let read = store.prescription_of(&bill.bill_id).expect("open").expect("there");
     assert_eq!(read.patient_name, bill.prescription.as_ref().expect("one").patient_name);
     let next = NewBill { prescription: None, bill_id: "next".into(), billed_at: bill.billed_at, ..bill_with_prescription(false) };
-    assert!(store.save_bill(&next).expect("stored").number.ends_with("/000002"));
+    // Perhaps more bills were made after the backup. The cloud knows their numbers, so nothing is sold before it was asked.
+    assert_eq!(code_of(store.save_bill(&next)), "needs_resume");
+    let mut answer: Value = serde_json::from_str(&data_file()).expect("JSON");
+    answer["own_serials"] = serde_json::json!({"2627": 4});
+    store.apply_changes(&answer.to_string(), None).expect("the cloud's answer");
+    assert!(store.save_bill(&next).expect("stored").number.ends_with("/000005"));
     drop(store);
     // From now on the new computer opens it by itself, and the old computer does not.
     Vault::open(&key_file, &Computer(2)).expect("opens");

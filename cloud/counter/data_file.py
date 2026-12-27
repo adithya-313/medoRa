@@ -78,7 +78,7 @@ FROM current_stock JOIN batches USING (tenant_id, batch_id, product_id)
 LEFT JOIN manufacturers USING (manufacturer_id)
 LEFT JOIN LATERAL batch_recall(batches.batch_id) AS recall ON true
 WHERE shop_id = %(shop)s AND product_id = ANY(%(products)s)
-  AND (quantity > 0 OR (%(with_empty)s AND (quantity <> 0 OR expires_on IS NULL OR expires_on >= %(today)s)))
+  AND (quantity > 0 OR %(batches)s::uuid[] IS NOT NULL OR (%(with_empty)s AND (quantity <> 0 OR expires_on IS NULL OR expires_on >= %(today)s)))
   AND (%(batches)s::uuid[] IS NULL OR batches.batch_id = ANY(%(batches)s))
 ORDER BY batch_number, batches.batch_id
 """
@@ -118,7 +118,8 @@ def counter_data(
         connection: Inside a tenant_transaction, best with one frozen view of the database.
         shop_id: The shop in which the counter stands.
         now: Moment with time zone. Its day in India is the first day of the legal states.
-        only_batches: Only these batches with their products, for a counter that has the rest already. The rules are always complete.
+        only_batches: Only these batches with their products, for a counter that has the rest already. They come also with zero units,
+            because the counter may still believe in more. The rules are always complete.
         with_empty_batches: Also batches that are sold out but still good. A pack can be in the seller's hand although the stock says zero.
 
     Returns:

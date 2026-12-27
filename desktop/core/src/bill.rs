@@ -29,6 +29,9 @@ pub struct BillLine {
     pub igst_paise: i64,
     pub total_paise: i64,
     pub override_reason: Option<String>,
+    /// The seller holds the pack, so it is sold even if the stock says that nothing is left.
+    #[serde(default)]
+    pub is_in_hand: bool,
     pub findings: Vec<Finding>,
 }
 

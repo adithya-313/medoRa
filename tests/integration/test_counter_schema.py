@@ -11,7 +11,8 @@ import pytest
 pytestmark = pytest.mark.integration
 SCHEMA = Path("desktop/core/src/schema.sql")
 # Tables that only the counter has.
-OWN_TABLES = {"settings", "secrets", "legal_states"}
+# "events" and "counters" say how far this counter is known elsewhere; in the cloud these are sync_events and counters.last_sequence.
+OWN_TABLES = {"settings", "secrets", "legal_states", "events", "counters"}
 # Columns that only the counter has, each for a reason that stands in schema.sql or data_file.py.
 OWN_COLUMNS = {
     ("products", "manufacturer"),  # the name instead of an ID: the counter has no table of manufacturers
@@ -20,6 +21,9 @@ OWN_COLUMNS = {
     ("batches", "recall"),
     ("batches", "recall_detail"),
     ("batches", "needs_pack_code"),
+    ("batches", "cloud_units"),
+    ("stock_movements", "counter_id"),  # which event brought the movement
+    ("stock_movements", "sequence"),
     ("prescriptions", "sealed"),  # patients' data is encrypted at the counter
     ("prescriptions", "prescription_fingerprint"),
     ("prescriptions", "patient_fingerprint"),

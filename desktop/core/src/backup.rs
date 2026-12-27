@@ -118,5 +118,8 @@ pub fn restore(backup: &Path, code: &str, target: &Path, protector: &dyn Protect
     let (vault, key_file) = Vault::recover(&locked, code, protector)?;
     check_file(backup)?;
     fs::copy(backup, target)?;
-    Ok((Store::open(target, vault)?, key_file))
+    let store = Store::open(target, vault)?;
+    // Bills that were made after the backup are missing here, but their numbers are used up. sync.rs asks the cloud before anything is sold.
+    store.set_setting("needs_resume", "yes")?;
+    Ok((store, key_file))
 }
