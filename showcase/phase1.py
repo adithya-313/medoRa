@@ -143,6 +143,11 @@ class CheckRecorder:
         self.problems.append(
             f"{meaning}: expected exit code {expected}, got {result.exit_code} {result.error}"
         )
+        # The mutation gate prints one PROBLEM line for each function whose bugs went unnoticed. Without these lines
+        # the CI log says only that the gate failed, not where.
+        for line in result.output.splitlines():
+            if line.startswith("PROBLEM "):
+                self.problems.append(f"{meaning}: {line}")
         return False
 
     def finish(self) -> CheckResult:
