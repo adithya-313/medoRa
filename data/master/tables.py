@@ -81,7 +81,19 @@ SHAPES: dict[str, TableShape] = {
         ("rule_key",),
     ),
     "banned_combinations": TableShape(
-        ("notification", "printed_name", "salts", "names_every_salt", "starts_on", "ends_on", "document_key"),
+        # strengths is empty, or names the strength of every salt in the same order, such as "50 mg|125 mg".
+        (
+            "notification",
+            "printed_name",
+            "salts",
+            "strengths",
+            "names_every_salt",
+            "only_form",
+            "condition",
+            "starts_on",
+            "ends_on",
+            "document_key",
+        ),
         ("notification",),
     ),
     "pack_code_fields": TableShape(("position", "field_name", "document_key"), ("position",)),
@@ -116,6 +128,21 @@ SHAPES: dict[str, TableShape] = {
             "document_key",
         ),
         ("ceiling_key",),
+    ),
+    # composition looks like "Amoxicillin 500 mg|Clavulanic acid 125 mg"; it is empty if it could not be read safely.
+    "brand_medicines": TableShape(
+        (
+            "brand_code",
+            "name",
+            "trade_name",
+            "supplier",
+            "generic_name",
+            "printed_form",
+            "dosage_form",
+            "composition",
+            "document_key",
+        ),
+        ("brand_code",),
     ),
     "jan_aushadhi_products": TableShape(
         ("drug_code", "generic_name", "unit_size", "mrp_paise", "group_name", "document_key"), ("drug_code",)

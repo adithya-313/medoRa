@@ -69,6 +69,8 @@ The salts of a forbidden combination
 | --- | --- | --- | --- |
 | notification | text | yes |  |
 | salt_id | uuid | yes |  |
+| strength | numeric |  | Only this strength is banned; empty: every strength |
+| strength_unit | text |  |  |
 
 ## banned_combinations
 
@@ -82,6 +84,8 @@ Fixed-dose combinations that may not be sold (Section 26A)
 | starts_on | date | yes | First day of the ban |
 | ends_on | date |  | First day without the ban; empty: still banned |
 | document_key | text | yes | The document that says so |
+| only_form | text |  | The ban covers only this dosage form; empty: every form |
+| condition | text |  | What a person has to check, such as a court decision; empty: nothing |
 
 ## batches
 
@@ -103,6 +107,34 @@ One delivery batch of one product. Expiry, price and origin belong to the batch
 | purchase_price_paise | bigint | yes | Price paid for one pack, in paise |
 | mrp_paise | bigint | yes | Maximum retail price of one pack, in paise |
 | created_at | timestamp with time zone | yes |  |
+
+## brand_medicine_salts
+
+Which salts a brand contains, and how much of each. No row: the composition is not known
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| brand_code | text | yes |  |
+| salt_id | uuid | yes |  |
+| strength | numeric | yes | Amount of the salt, such as 250 |
+| strength_unit | text | yes | mg, mcg, g, ml, IU or unit |
+| per_amount | numeric |  | 5 in '250 mg per 5 ml'. Empty: per tablet, vial or puff |
+| per_unit | text |  | ml in '250 mg per 5 ml' |
+
+## brand_medicines
+
+Medicine brands sold in India, from the government's list. No prices, pack sizes or tax rates
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| brand_code | text | yes | Number of the brand in the Common Drug Codes for India |
+| name | text | yes | Full name, such as Dolo 650 mg oral tablet |
+| trade_name | text | yes | The brand alone, such as Dolo |
+| supplier | text | yes | The company behind the brand |
+| generic_name | text |  | Ingredients, strengths and form as printed; empty: not in the list |
+| printed_form | text |  | Dosage form as printed, such as Film-coated oral tablet |
+| dosage_form | text |  | Our word for it, as in products.dosage_form |
+| document_key | text | yes |  |
 
 ## catalogue_snapshots
 

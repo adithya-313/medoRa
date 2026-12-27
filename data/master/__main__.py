@@ -2,7 +2,7 @@
 
     python -m data.master build --out FOLDER                         only the hand-checked files
     python -m data.master build --out FOLDER --download              also downloads the price list and the national list
-    python -m data.master build --out FOLDER --prices FILE.pdf --nlem FILE.pdf --jan-aushadhi FILE.csv
+    python -m data.master build --out FOLDER --prices FILE.pdf --nlem FILE.pdf --jan-aushadhi FILE.csv --brands FILE.zip
     python -m data.master compare OLD_FOLDER NEW_FOLDER              what changed (read this before loading)
     python -m data.master load FOLDER DATABASE_ADDRESS
 
@@ -22,6 +22,7 @@ from pathlib import Path
 
 import httpx
 
+from data.master.brands import read_brands
 from data.master.curated import read_curated
 from data.master.difference import report
 from data.master.loader import load_snapshot
@@ -80,6 +81,16 @@ JAN_AUSHADHI = OfficialFile(
     "jan-aushadhi", "janaushadhi", "https://janaushadhi.gov.in/", "Product list, day of download", "", ""
 )
 
+# Only from a file: the site asks for the letters in a picture before it hands the package out.
+BRAND_LIST = OfficialFile(
+    "cdci-2026-12",
+    "cdci",
+    "https://www.nrces.in/services/national-releases",
+    "Common Drug Codes for India (Flat Files Package), release of 15 December 2026",
+    "2026-12-15",
+    "2026-12-15",
+)
+
 
 def download(official: OfficialFile, folder: Path) -> Path:
     """Get an official file from its site.
@@ -120,7 +131,9 @@ def set_document(tables: Tables, row: Row) -> None:
     tables["documents"] = [*others, row]
 
 
-def build(prices: Path | None, nlem: Path | None, jan_aushadhi: Path | None) -> Tables:
+def build(
+    prices: Path | None, nlem: Path | None, jan_aushadhi: Path | None, brands: Path | None = None
+) -> Tables:
     """Put a snapshot together from the hand-checked files and the official ones that are at hand.
 
     Returns:
@@ -147,6 +160,14 @@ def build(prices: Path | None, nlem: Path | None, jan_aushadhi: Path | None) -> 
     if jan_aushadhi is not None:
         set_document(tables, document_row(JAN_AUSHADHI, jan_aushadhi))
         tables["jan_aushadhi_products"] = read_jan_aushadhi(jan_aushadhi, JAN_AUSHADHI.document_key)
+    if brands is not None:
+        # Last, so that the ingredients can be matched with all salts of the other lists.
+        set_document(tables, document_row(BRAND_LIST, brands))
+        problems = read_brands(brands, tables, BRAND_LIST.document_key)
+        readable = sum(1 for row in tables["brand_medicines"] if row["composition"])
+        print(f"brands: {len(tables['brand_medicines'])} read, {readable} with all ingredients")
+        for problem in problems:
+            print(f"COMPOSITION NOT KNOWN: {problem}")
     check_quality(tables)
     return tables
 
@@ -177,6 +198,7 @@ def main() -> None:
     build_step.add_argument("--prices", type=Path)
     build_step.add_argument("--nlem", type=Path)
     build_step.add_argument("--jan-aushadhi", type=Path)
+    build_step.add_argument("--brands", type=Path)
     compare_step = steps.add_parser("compare")
     compare_step.add_argument("before", type=Path)
     compare_step.add_argument("after", type=Path)
@@ -195,7 +217,7 @@ def main() -> None:
             if options.download:
                 prices = prices or download(PRICE_LIST, Path(folder))
                 nlem = nlem or download(NATIONAL_LIST, Path(folder))
-            tables = build(prices, nlem, options.jan_aushadhi)
+            tables = build(prices, nlem, options.jan_aushadhi, options.brands)
         manifest = write_snapshot(tables, options.out)
         print_source_counts(tables)
         print(f"snapshot {manifest.sha256}")

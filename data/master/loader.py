@@ -33,6 +33,7 @@ REPLACED_TABLES = (
     "essential_medicines",
     "price_ceilings",
     "jan_aushadhi_products",
+    "brand_medicines",
     "pack_code_fields",
 )
 # Any number that nothing else uses. It makes two loads wait for each other instead of mixing their rows.
@@ -133,17 +134,33 @@ def load_rules(connection: Connection, tables: Tables, salt_id: Callable[[str], 
         stored["salt_id"] = salt_id(row["salt"])
     insert(connection, "schedule_rules", rules)
     bans = tables["banned_combinations"]
-    ban_columns = ("notification", "printed_name", "names_every_salt", "starts_on", "ends_on", "document_key")
-    insert(connection, "banned_combinations", as_columns(bans, *ban_columns))
-    insert(
-        connection,
-        "banned_combination_salts",
-        [
-            {"notification": row["notification"], "salt_id": salt_id(name)}
-            for row in bans
-            for name in split_list(row["salts"])
-        ],
+    ban_columns = (
+        "notification",
+        "printed_name",
+        "names_every_salt",
+        "only_form",
+        "condition",
+        "starts_on",
+        "ends_on",
+        "document_key",
     )
+    insert(connection, "banned_combinations", as_columns(bans, *ban_columns))
+    ban_salts: list[dict[str, Any]] = []
+    for row in bans:
+        names = split_list(row["salts"])
+        # Without strengths, every salt gets an empty one. "50 mg" is taken apart into number and unit.
+        strengths = split_list(row["strengths"]) or [""] * len(names)
+        for name, strength in zip(names, strengths, strict=True):
+            number, _, unit = strength.partition(" ")
+            ban_salts.append(
+                {
+                    "notification": row["notification"],
+                    "salt_id": salt_id(name),
+                    "strength": value(number),
+                    "strength_unit": value(unit),
+                }
+            )
+    insert(connection, "banned_combination_salts", ban_salts)
     insert(
         connection,
         "pack_code_fields",
@@ -196,6 +213,40 @@ def load_official_lists(
     insert(connection, "price_ceiling_salts", ceiling_salts)
     shop_columns = ("drug_code", "generic_name", "unit_size", "mrp_paise", "group_name", "document_key")
     insert(connection, "jan_aushadhi_products", as_columns(tables["jan_aushadhi_products"], *shop_columns))
+
+
+def load_brands(connection: Connection, tables: Tables, salt_id: Callable[[str], UUID | None]) -> None:
+    """Load the medicine brands and their ingredients.
+
+    There are almost 100,000 of them. COPY sends all rows in one stream, which is much faster than one INSERT per row.
+    """
+    columns = (
+        "brand_code",
+        "name",
+        "trade_name",
+        "supplier",
+        "generic_name",
+        "printed_form",
+        "dosage_form",
+        "document_key",
+    )
+    with connection.cursor() as cursor:
+        with cursor.copy(f"COPY brand_medicines ({', '.join(columns)}) FROM STDIN") as copy:
+            for row in tables["brand_medicines"]:
+                copy.write_row([value(row[column]) for column in columns])
+        with cursor.copy(
+            "COPY brand_medicine_salts (brand_code, salt_id, strength, strength_unit, per_amount, per_unit) FROM STDIN"
+        ) as copy:
+            for row in tables["brand_medicines"]:
+                for part in split_list(row["composition"]):
+                    name, strength, unit = part.rsplit(" ", 2)  # "Cefixime 100 mg/5ml"
+                    unit, _, per = unit.partition("/")
+                    # "5ml" is taken apart where the digits end.
+                    per_unit = per.lstrip("0123456789.")
+                    per_amount = per.removesuffix(per_unit)
+                    copy.write_row(
+                        [row["brand_code"], salt_id(name), strength, unit, value(per_amount), value(per_unit)]
+                    )
 
 
 def category_id(connection: Connection, name: str, parent: UUID | None) -> UUID:
@@ -252,6 +303,7 @@ def load_tables(connection: Connection, tables: Tables, snapshot_sha256: str) ->
         salt_id = load_salts(connection, tables)
         load_rules(connection, tables, salt_id)
         load_official_lists(connection, tables, salt_id)
+        load_brands(connection, tables, salt_id)
         load_store_wide(connection, tables)
         connection.execute(
             "INSERT INTO catalogue_snapshots (snapshot_sha256, row_counts, loaded_at) VALUES (%s, %s, clock_timestamp())",
