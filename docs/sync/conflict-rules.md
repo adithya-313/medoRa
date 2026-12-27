@@ -36,8 +36,8 @@ pharmacist** when something is wrong:
 | `approved_off_duty` | the pharmacist had gone off duty on another computer |
 | `parked` | the event could not be stored at all. It is kept whole, the events behind it go on, and it can be tried again |
 
-What is **never** sold, also not without internet: expired, recalled and banned medicine, as far as the counter knows. (Owner's ruling of
-28 December 2026: selling at zero stock is possible, but only with the pack in the hand.)
+What is **never** sold, also not without internet: expired, recalled and banned medicine, as far as the counter knows. (The
+plan allows selling at zero stock without internet. That the pack must be in the seller's hand is our addition of 28 December 2026.)
 
 ## Clocks
 

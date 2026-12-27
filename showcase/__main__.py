@@ -20,9 +20,11 @@ from showcase.phase3 import run_phase3
 from showcase.phase4 import run_phase4
 from showcase.phase5 import run_phase5
 from showcase.phase6 import run_phase6
+from showcase.phase8 import run_phase8
 from showcase.render import render_report
 
-SUPPORTED_PHASES = [0, 1, 2, 3, 4, 5, 6]
+# Phase 7 has none: its result is the app itself.
+SUPPORTED_PHASES = [0, 1, 2, 3, 4, 5, 6, 8]
 OUTPUT_FOLDER = Path("showcase/out")
 
 
@@ -42,6 +44,8 @@ def runner_for(phase: int) -> Callable[[Path], Report]:
         return run_phase5
     if phase == 6:
         return run_phase6
+    if phase == 8:
+        return run_phase8
     raise ValueError(f"phase {phase} has no showcase")
 
 

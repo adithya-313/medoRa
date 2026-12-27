@@ -50,6 +50,18 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --frozen
+      # The chaos test drives the counter's real core and its TypeScript.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: drive-${{ runner.os }}-${{ hashFiles('desktop/Cargo.lock') }}
+      - run: cargo build --locked --release -p medora-core --bin drive
+        working-directory: desktop
       - run: uv run pytest -p no:cacheprovider -m integration -q
 
   gitleaks:
