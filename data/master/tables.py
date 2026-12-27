@@ -97,6 +97,22 @@ SHAPES: dict[str, TableShape] = {
         ),
         ("notification",),
     ),
+    # What is checked at every sale. applies_to and broken_if hold conditions, such as "ban is not none|ban is banned".
+    "compliance_rules": TableShape(
+        (
+            "rule_key",
+            "outcome",
+            "applies_to",
+            "broken_if",
+            "reason",
+            "remedy",
+            "citation",
+            "starts_on",
+            "ends_on",
+            "document_key",
+        ),
+        ("rule_key", "starts_on"),
+    ),
     "pack_code_fields": TableShape(("position", "field_name", "document_key"), ("position",)),
     "gst_rates": TableShape(
         ("rate_key", "hsn_code", "rate_basis_points", "entry", "covers", "document_key"), ("rate_key",)

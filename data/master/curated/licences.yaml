@@ -91,3 +91,19 @@ licences:
     may_load: true
     may_redistribute: true
     legal_review: not_needed
+  - source_key: nmc
+    title: Regulations for doctors
+    publisher: National Medical Commission (formerly Medical Council of India)
+    terms: Text of a regulation from the Gazette of India. Single rules are quoted, not the whole text.
+    terms_url: https://www.nmc.org.in/
+    may_load: true
+    may_redistribute: false
+    legal_review: pending
+  - source_key: kerala_drugs_control
+    title: Orders and announcements of the Drugs Control Department of Kerala
+    publisher: Drugs Control Department, Government of Kerala
+    terms: No reuse terms were found. Single rules are quoted, not whole texts.
+    terms_url: https://dc.kerala.gov.in/
+    may_load: true
+    may_redistribute: false
+    legal_review: pending

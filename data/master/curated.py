@@ -22,6 +22,7 @@ FILES = {
     "sources": ("licences.yaml", "licences"),
     "documents": ("documents.yaml", "documents"),
     "schedule_rules": ("schedule_rules.yaml", "rules"),
+    "compliance_rules": ("compliance_rules.yaml", "rules"),
     "pack_code_fields": ("pack_code_fields.yaml", "fields"),
     "gst_rates": ("gst_rates.yaml", "rates"),
     "category_templates": ("category_templates.yaml", "templates"),
@@ -29,6 +30,7 @@ FILES = {
 # Columns that have a shorter name in the YAML files.
 SHORT_NAMES = {
     "documents": {"document_key": "name"},
+    "compliance_rules": {"rule_key": "rule"},
     "gst_rates": {"rate_key": "name", "hsn_code": "hsn"},
     "category_templates": {"rate_key": "gst", "is_discreet": "discreet"},
 }
@@ -176,6 +178,68 @@ def add_controlled_medicines(folder: Path, tables: Tables) -> None:
         )
 
 
+def new_salt(tables: Tables, salt_of: dict[str, str], entry: dict[str, Any], document: str) -> str:
+    """Find the salt of an entry, or add it with its spellings.
+
+    Example: "Amikacin" with the alias "Amikacin Sulphate" is known from another list already, so only the missing alias is added.
+
+    Returns:
+        The name under which medoRa knows the salt.
+
+    Raises:
+        ValueError: If a spelling already belongs to another salt.
+    """
+    spellings = [entry["name"], *entry.get("aliases", [])]
+    known = {salt_of[spelling_key(text)] for text in spellings if spelling_key(text) in salt_of}
+    if len(known) > 1:
+        raise ValueError(f"{entry['name']}: its spellings belong to several salts: {sorted(known)}")
+    if known:
+        salt = known.pop()
+    else:
+        salt = entry["name"]
+        tables["salts"].append({"name": salt, "document_key": document})
+    for text in spellings:
+        if spelling_key(text) not in salt_of:
+            salt_of[spelling_key(text)] = salt
+            tables["salt_spellings"].append({"spelling": spelling_key(text), "salt": salt})
+    return salt
+
+
+def add_schedules(folder: Path, tables: Tables) -> None:
+    """Add Schedule H and Schedule X from schedule_h.yaml: one dated rule for every ingredient and for every named group.
+
+    Creams and gels are exempt from Schedule H, except those with a steroid. Schedule X knows no exemption.
+    """
+    content = read_yaml((folder / "schedule_h.yaml").read_text(encoding="utf-8"))
+    document = content["document"]
+    salt_of = {row["spelling"]: row["salt"] for row in tables["salt_spellings"]}
+    has_class = {(row["salt"], row["drug_class"]) for row in tables["salt_classes"]}
+    subjects: list[tuple[str, dict[str, str], bool]] = [
+        ("schedule_h", {"drug_class": name}, True) for name in content["classes"]
+    ]
+    for entry in content["schedule_h"]:
+        salt = new_salt(tables, salt_of, entry, document)
+        subjects.append(("schedule_h", {"salt": salt}, not entry.get("steroid", False)))
+        if entry.get("antimicrobial") and (salt, "antimicrobial") not in has_class:
+            tables["salt_classes"].append(
+                {"salt": salt, "drug_class": "antimicrobial", "document_key": TEMPLATE_DOCUMENT}
+            )
+    for entry in content["schedule_x"]:
+        subjects.append(("schedule_x", {"salt": new_salt(tables, salt_of, entry, document)}, False))
+    empty = dict.fromkeys(SHAPES["schedule_rules"].columns, "")
+    for flag, subject, is_exempt_as_cream in subjects:
+        tables["schedule_rules"].append(
+            empty
+            | subject
+            | {
+                "flag": flag,
+                "not_for_topical": cell(is_exempt_as_cream),
+                "starts_on": cell(content["starts_on"]),
+                "document_key": document,
+            }
+        )
+
+
 def read_curated(folder: Path = CURATED_FOLDER) -> Tables:
     """Read all hand-checked files.
 
@@ -188,6 +252,7 @@ def read_curated(folder: Path = CURATED_FOLDER) -> Tables:
         tables[table] = read_rows(folder, table)
     tables["banned_combinations"] = read_bans(folder)
     add_controlled_medicines(folder, tables)
+    add_schedules(folder, tables)
     for row in tables["schedule_rules"]:
         row["rule_key"] = rule_key(row)
     for row in tables["category_templates"]:

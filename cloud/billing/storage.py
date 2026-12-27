@@ -4,12 +4,13 @@ What happens for one bill, all in one transaction (so all of it is saved, or not
 
     1. lock the stock of the products     nobody else can sell them now
     2. was this key used before?          then the stored bill is the answer, and nothing is written
-    3. choose batches                     fefo.py
-    4. calculate the price                pricing.py
-    5. store bill, lines, payments        the database gives out the number
-    6. store the debt, if any             the database checks the credit limit
-    7. store the stock movements          cloud/stock/ledger.py, each with its audit entry
-    8. store the audit entry of the bill
+    3. choose batches                     fefo.py; recalled batches are left out
+    4. ask the legal rules                cloud/compliance; one broken rule can stop the sale
+    5. calculate the price                pricing.py
+    6. store bill, prescription, lines    the database gives out the number and writes the registers
+    7. store payments and debt            the database checks the credit limit
+    8. store the stock movements          cloud/stock/ledger.py, each with its audit entry
+    9. store the audit entry of the bill
 
 Every function expects to be called inside tenant_transaction. The order of the locks is explained in migration 0013.
 """
@@ -36,6 +37,9 @@ from cloud.billing.pricing import (
     PricedLine,
     price_cart,
 )
+from cloud.compliance.approvals import approve, content_fingerprint, is_pharmacist_on_duty, is_valid_approval
+from cloud.compliance.facts import CheckedLine, LineToCheck, Prescription, check_sale, refuse_if_blocked
+from cloud.compliance.rules import WARN, Decision
 from cloud.database.connection import Connection
 from cloud.stock.ledger import IdempotencyConflictError, NewMovement, record_movement
 
@@ -64,6 +68,7 @@ class WantedLine:
         pack_price_paise: Price of one pack; None for the MRP of the batch.
         batch_id: Only if a pharmacist insists on this batch; None: the first to expire.
         override_reason: Why; required together with batch_id.
+        scanned_code: Text of the code on the pack, if it was scanned (Schedule H2).
     """
 
     product_id: UUID
@@ -72,6 +77,7 @@ class WantedLine:
     pack_price_paise: int | None = None
     batch_id: UUID | None = None
     override_reason: str | None = None
+    scanned_code: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -89,6 +95,8 @@ class NewBill:
         customer_id: None for an anonymous customer.
         is_business_sale: True: the customer's tax number goes on the bill.
         price_includes_tax: False if the prices were quoted without GST.
+        prescription: What was copied from the prescription; needed for prescription medicines.
+        approval_id: The pharmacist's approval, if somebody else sells. A pharmacist on duty needs none.
     """
 
     shop_id: UUID
@@ -101,6 +109,8 @@ class NewBill:
     customer_id: UUID | None = None
     is_business_sale: bool = False
     price_includes_tax: bool = True
+    prescription: Prescription | None = None
+    approval_id: UUID | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -128,7 +138,10 @@ class NewReturn:
 
 @dataclasses.dataclass(frozen=True)
 class StoredBill:
-    """The answer: which bill it is, and whether it had been stored before."""
+    """The answer: which bill it is, and whether it had been stored before.
+
+    warnings: What the rules noticed without stopping the sale, as pairs of line number and decision. Empty for a stored bill.
+    """
 
     bill_id: UUID
     number: str
@@ -136,6 +149,7 @@ class StoredBill:
     round_off_paise: int
     payable_paise: int
     already_stored: bool
+    warnings: tuple[tuple[int, Decision], ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -147,12 +161,15 @@ class SoldLine:
     cart_line: CartLine
     hsn_code: str
     override_reason: str | None
+    scanned_code: str | None = None
 
 
 def fingerprint(request: NewBill | NewReturn) -> str:
     """Recognise the same request. Time and person may differ: a counter sends again later, maybe after a colleague took over."""
     content = dataclasses.asdict(request)
     del content["billed_at"], content["actor"]
+    # A sale that is sent again after a lost answer can carry a new approval. It is still the same sale.
+    content.pop("approval_id", None)
     # default=str writes IDs as text; sort_keys gives the same text for the same content.
     return hashlib.sha256(json.dumps(content, sort_keys=True, default=str).encode()).hexdigest()
 
@@ -184,10 +201,14 @@ def lock_stock(connection: Connection, shop_id: UUID, product_ids: Sequence[UUID
 def batches_in_stock(
     connection: Connection, shop_id: UUID, product_id: UUID
 ) -> dict[str, tuple[BatchStock, int]]:
-    """All batches of a product that have stock in a shop: ID -> (batch, MRP in paise)."""
+    """All batches of a product that have stock in a shop and may be sold: ID -> (batch, MRP in paise).
+
+    Recalled batches are left out, so the next good batch is taken without anybody having to think of it.
+    """
     rows = connection.execute(
         "SELECT batch_id, quantity, expires_on, mrp_paise FROM current_stock JOIN batches USING (tenant_id, batch_id, product_id) "
-        "WHERE shop_id = %s AND product_id = %s",
+        "WHERE shop_id = %s AND product_id = %s "
+        "AND NOT EXISTS (SELECT 1 FROM batch_recall(batch_id) WHERE state = 'frozen')",
         (shop_id, product_id),
     ).fetchall()
     return {str(row[0]): (BatchStock(str(row[0]), int(row[1]), row[2]), int(row[3])) for row in rows}
@@ -227,8 +248,31 @@ def sold_lines_for(
         price = mrp if wanted.pack_price_paise is None else wanted.pack_price_paise
         cart_line = CartLine(pick.units, units_per_pack, price, mrp, gst_rate, wanted.discount_basis_points)
         reason = wanted.override_reason if chosen_batch else None
-        lines.append(SoldLine(wanted.product_id, UUID(pick.batch_id), cart_line, hsn_code, reason))
+        lines.append(
+            SoldLine(wanted.product_id, UUID(pick.batch_id), cart_line, hsn_code, reason, wanted.scanned_code)
+        )
     return lines
+
+
+def choose_lines(connection: Connection, new: NewBill) -> list[SoldLine]:
+    """Step 3 for the whole bill."""
+    today = new.billed_at.astimezone(INDIA).date()
+    taken: dict[str, int] = {}
+    return [part for wanted in new.lines for part in sold_lines_for(connection, new, wanted, taken, today)]
+
+
+def check_before_sale(connection: Connection, new: NewBill) -> list[CheckedLine]:
+    """Ask the rules without selling, so that the counter can show early what is still missing.
+
+    The same batches are chosen as in a sale at this moment. Nothing is locked and nothing is stored, so a sale a minute later can
+    still have another answer; create_bill asks again. Payments and prices are not looked at.
+    """
+    is_approved, _ = approval_for(connection, new)
+    lines = [
+        LineToCheck(part.product_id, part.batch_id, part.cart_line.units, part.scanned_code)
+        for part in choose_lines(connection, new)
+    ]
+    return check_sale(connection, lines, new.prescription, is_approved, new.billed_at)
 
 
 def tax_situation(connection: Connection, new: NewBill) -> tuple[str | None, bool]:
@@ -263,7 +307,7 @@ def check_payments(payments: dict[str, int], payable: int, customer_id: UUID | N
 
 
 def insert_bill(connection: Connection, tenant_id: UUID, values: dict[str, Any]) -> StoredBill:
-    """Step 5a. The database fills in number, serial and financial year.
+    """Step 6a. The database fills in number, serial and financial year.
 
     Raises:
         IdempotencyConflictError: If the key was used for another request that did not touch the same products.
@@ -286,7 +330,7 @@ def insert_bill(connection: Connection, tenant_id: UUID, values: dict[str, Any])
 def insert_lines(
     connection: Connection, tenant_id: UUID, bill_id: UUID, rows: Sequence[dict[str, Any]]
 ) -> None:
-    """Step 5b. All rows have the same columns."""
+    """Step 6c. All rows have the same columns."""
     columns = list(rows[0])
     statement = (
         f"INSERT INTO bill_lines (tenant_id, bill_id, line_number, {', '.join(columns)}) "
@@ -299,7 +343,7 @@ def insert_lines(
 def insert_payments(
     connection: Connection, tenant_id: UUID, bill: StoredBill, kind: str, payments: dict[str, int]
 ) -> None:
-    """Step 5c."""
+    """Step 7a."""
     for method, amount in payments.items():
         connection.execute(
             "INSERT INTO bill_payments (tenant_id, bill_id, kind, method, amount_paise) VALUES (%s, %s, %s, %s, %s)",
@@ -316,7 +360,7 @@ def insert_debt(
     request: NewBill | NewReturn,
     customer_id: UUID,
 ) -> None:
-    """Step 6. The database refuses a sale above the customer's limit."""
+    """Step 7b. The database refuses a sale above the customer's limit."""
     connection.execute(
         "INSERT INTO credit_entries (tenant_id, customer_id, kind, amount_paise, bill_id, actor, occurred_at, "
         "idempotency_key) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
@@ -367,7 +411,7 @@ def line_row(part: SoldLine, line: PricedLine) -> dict[str, Any]:
 def record_sold_stock(
     connection: Connection, tenant_id: UUID, new: NewBill, number: str, sold: Sequence[SoldLine]
 ) -> None:
-    """Step 7. The keys are made from the bill's key, so the ledger also recognises a repeated bill."""
+    """Step 8. The keys are made from the bill's key, so the ledger also recognises a repeated bill."""
     for position, part in enumerate(sold):
         movement = NewMovement(
             shop_id=new.shop_id,
@@ -384,6 +428,73 @@ def record_sold_stock(
         record_movement(connection, tenant_id, movement)
 
 
+def approval_for(connection: Connection, new: NewBill) -> tuple[bool, UUID | None]:
+    """Find out whether this sale is approved.
+
+    Returns:
+        True and the ID of an approval that was given before; True and None if the seller is the pharmacist on duty, whose approval
+        is written together with the bill; False and None if nobody has approved it.
+
+    Raises:
+        BillingError: If the approval that was sent does not fit: too old, already used, or for other medicines.
+    """
+    if new.approval_id is not None:
+        content = content_fingerprint(
+            new.shop_id, [(line.product_id, line.units) for line in new.lines], new.prescription
+        )
+        if not is_valid_approval(connection, new.approval_id, new.shop_id, content):
+            raise BillingError(
+                "approval_invalid", "the approval is too old, used, or was given for something else"
+            )
+        return True, new.approval_id
+    return is_pharmacist_on_duty(connection, new.shop_id), None
+
+
+def check_rules(
+    connection: Connection, new: NewBill, sold: Sequence[SoldLine], is_approved: bool
+) -> list[CheckedLine]:
+    """Step 4. Ask the legal rules about every line.
+
+    Raises:
+        SaleBlockedError: If a rule forbids the sale as it is.
+    """
+    lines = [
+        LineToCheck(part.product_id, part.batch_id, part.cart_line.units, part.scanned_code) for part in sold
+    ]
+    checked = check_sale(connection, lines, new.prescription, is_approved, new.billed_at)
+    refuse_if_blocked(checked)
+    return checked
+
+
+def insert_prescription(
+    connection: Connection, tenant_id: UUID, bill_id: UUID, prescription: Prescription
+) -> None:
+    """Step 6b. The rules have checked that nothing is missing, and the database checks it again."""
+    values = dataclasses.asdict(prescription)
+    connection.execute(
+        f"INSERT INTO prescriptions (tenant_id, bill_id, {', '.join(values)}) "
+        f"VALUES (%s, %s, {', '.join(['%s'] * len(values))})",
+        (tenant_id, bill_id, *values.values()),
+    )
+
+
+def insert_findings(
+    connection: Connection, tenant_id: UUID, bill_id: UUID, checked: Sequence[CheckedLine]
+) -> None:
+    """Step 6d. Keep what every rule said, so that a bill can still be explained years later."""
+    rows = [
+        (tenant_id, bill_id, line.line_number, found.rule_key, found.outcome, found.citation, found.detail)
+        for line in checked
+        for found in line.decisions
+    ]
+    with connection.cursor() as cursor:
+        cursor.executemany(
+            "INSERT INTO bill_findings (tenant_id, bill_id, line_number, rule_key, outcome, citation, detail) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            rows,
+        )
+
+
 def store_sale(
     connection: Connection,
     tenant_id: UUID,
@@ -392,8 +503,10 @@ def store_sale(
     cart: Cart,
     priced: PricedBill,
     buyer_gstin: str | None,
+    checked: Sequence[CheckedLine],
+    approval_id: UUID | None,
 ) -> StoredBill:
-    """Steps 5 to 8: write everything that belongs to a finished bill."""
+    """Steps 6 to 9: write everything that belongs to a finished bill."""
     values = {
         "shop_id": new.shop_id,
         "kind": "sale",
@@ -409,10 +522,15 @@ def store_sale(
         "actor": new.actor,
         "idempotency_key": new.idempotency_key,
         "request_sha256": fingerprint(new),
+        "approval_id": approval_id,
     }
     bill = insert_bill(connection, tenant_id, values)
+    # Before the lines: when a line is stored, the database looks for the prescription.
+    if new.prescription is not None and any(line.prescription_class != "none" for line in checked):
+        insert_prescription(connection, tenant_id, bill.bill_id, new.prescription)
     rows = [line_row(part, line) for part, line in zip(sold, priced.lines, strict=True)]
     insert_lines(connection, tenant_id, bill.bill_id, rows)
+    insert_findings(connection, tenant_id, bill.bill_id, checked)
     insert_payments(connection, tenant_id, bill, "sale", new.payments)
     if CREDIT in new.payments and new.customer_id is not None:
         insert_debt(connection, tenant_id, bill, "sale", new.payments[CREDIT], new, new.customer_id)
@@ -442,6 +560,7 @@ def create_bill(connection: Connection, tenant_id: UUID, new: NewBill) -> Stored
         BillingError: If product, customer or payments do not fit.
         PricingError: If a price or discount is impossible (pricing.py).
         BatchChoiceError: If there is not enough good stock (fefo.py).
+        SaleBlockedError: If a legal rule forbids the sale as it is (cloud/compliance).
         IdempotencyConflictError: If the key belongs to a different request.
         psycopg.errors.IntegrityError: If the database refuses, for example because of the credit limit or because no
             pharmacist is on duty for a controlled drug.
@@ -455,9 +574,10 @@ def create_bill(connection: Connection, tenant_id: UUID, new: NewBill) -> Stored
         return stored
     lock_customer(connection, new.customer_id)
 
-    today = new.billed_at.astimezone(INDIA).date()
-    taken: dict[str, int] = {}
-    sold = [part for wanted in new.lines for part in sold_lines_for(connection, new, wanted, taken, today)]
+    sold = choose_lines(connection, new)
+    is_approved, approval_id = approval_for(connection, new)
+    checked = check_rules(connection, new, sold, is_approved)
+
     buyer_gstin, is_inter_state = tax_situation(connection, new)
     cart = Cart(
         tuple(part.cart_line for part in sold),
@@ -467,4 +587,14 @@ def create_bill(connection: Connection, tenant_id: UUID, new: NewBill) -> Stored
     )
     priced = price_cart(cart)
     check_payments(new.payments, priced.payable_paise, new.customer_id)
-    return store_sale(connection, tenant_id, new, sold, cart, priced, buyer_gstin)
+    if approval_id is None and is_approved and any(line.needs_pharmacist for line in checked):
+        # The seller is the pharmacist on duty. The approval is written down all the same, so every register line has one.
+        content = content_fingerprint(
+            new.shop_id, [(line.product_id, line.units) for line in new.lines], new.prescription
+        )
+        approval_id = approve(connection, tenant_id, new.shop_id, content, new.actor)
+    bill = store_sale(connection, tenant_id, new, sold, cart, priced, buyer_gstin, checked, approval_id)
+    warnings = tuple(
+        (line.line_number, found) for line in checked for found in line.decisions if found.outcome == WARN
+    )
+    return dataclasses.replace(bill, warnings=warnings)

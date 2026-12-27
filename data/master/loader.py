@@ -34,6 +34,7 @@ REPLACED_TABLES = (
     "price_ceilings",
     "jan_aushadhi_products",
     "brand_medicines",
+    "compliance_rules",
     "pack_code_fields",
 )
 # Any number that nothing else uses. It makes two loads wait for each other instead of mixing their rows.
@@ -162,6 +163,15 @@ def load_rules(connection: Connection, tables: Tables, salt_id: Callable[[str], 
                 }
             )
     insert(connection, "banned_combination_salts", ban_salts)
+    insert(
+        connection,
+        "compliance_rules",
+        [
+            {name: value(text) for name, text in row.items()}
+            | {name: split_list(row[name]) for name in ("applies_to", "broken_if")}
+            for row in tables["compliance_rules"]
+        ],
+    )
     insert(
         connection,
         "pack_code_fields",
