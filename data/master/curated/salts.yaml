@@ -83,7 +83,6 @@ salts:
     document: fdc-ban-2026
   - name: Chromium picolinate
     document: fdc-ban-2026
-    aliases: [Chromium]
   - name: Clidinium bromide
     document: fdc-ban-2026
     aliases: [Clidinium]
@@ -229,3 +228,934 @@ salts:
   - name: Zolpidem
     document: h1-original-2013
     aliases: [Zolpidem tartrate]
+  # From the lists of prohibited medicines of 2021, 2023 and 2024.
+  - name: Acebrophylline
+    document: prohibited-list-2021
+  - name: Aceclofenac
+    document: prohibited-list-2021
+  - name: Acetic acid
+    document: prohibited-list-2021
+  - name: Acetylcysteine
+    document: prohibited-list-2021
+    aliases: [N-Acetylcysteine, Acetyl cysteine]
+  - name: Acriflavine
+    document: prohibited-list-2021
+  - name: Acrivastine
+    document: prohibited-list-2021
+  - name: Activated charcoal
+    document: prohibited-list-2021
+  - name: Adapalene
+    document: fdc-ban-2024
+  - name: Ademetionine
+    document: fdc-ban-2024
+    aliases: [S-adenosyl methionine]
+  - name: Adenosine triphosphate
+    document: fdc-ban-2024
+  - name: Adrenochrome monosemicarbazone
+    document: prohibited-list-2021
+  - name: Alcohol
+    document: prohibited-list-2021
+  - name: Alginic acid
+    document: prohibited-list-2021
+  - name: Allobarbitone
+    document: prohibited-list-2021
+    aliases: [Allobarbital]
+  - name: Alpha galactosidase
+    document: fdc-ban-2024
+  - name: Alpha lipoic acid
+    document: fdc-ban-2024
+  - name: Aluminium hydroxide
+    document: prohibited-list-2021
+    aliases: [Aluminum hydroxide, Dried aluminium hydroxide gel]
+  - name: Ambroxol
+    document: prohibited-list-2021
+  - name: Amidopyrine
+    document: prohibited-list-2021
+    aliases: [Aminopyrine, Aminophenazone]
+  - name: Aminexil
+    document: fdc-ban-2024
+  - name: Aminophylline
+    document: prohibited-list-2021
+  - name: Ammonium chloride
+    document: prohibited-list-2021
+  - name: Ammonium citrate
+    document: prohibited-list-2021
+  - name: Amylase
+    document: fdc-ban-2024
+    aliases: [Alpha-amylase]
+  - name: Anaesthetic ether
+    document: prohibited-list-2021
+  - name: Antimony potassium tartrate
+    document: prohibited-list-2021
+  - name: Antipyrine
+    document: prohibited-list-2021
+    aliases: [Phenazone]
+  - name: Arbutin
+    document: fdc-ban-2024
+  - name: Arginine
+    document: prohibited-list-2021
+    aliases: [L-Arginine]
+  - name: Aromatic spirit of ammonia
+    document: fdc-ban-2024
+  - name: Arteether
+    document: prohibited-list-2021
+    aliases: [Alpha/beta-arteether]
+  - name: Artemether
+    document: prohibited-list-2021
+  - name: Artesunate
+    document: prohibited-list-2021
+  - name: Astemizole
+    document: prohibited-list-2021
+  - name: Atorvastatin
+    document: prohibited-list-2021
+  - name: Atropine
+    document: prohibited-list-2021
+  - name: Azelaic acid
+    document: fdc-ban-2024
+  - name: Azelastine
+    document: fdc-ban-2024
+  - name: Azithromycin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Bacillus mesentericus
+    document: prohibited-list-2021
+  - name: Beclomethasone
+    document: prohibited-list-2021
+    aliases: [Beclomethasone dipropionate]
+  - name: Belladonna
+    document: prohibited-list-2021
+  - name: Benfotiamine
+    document: prohibited-list-2021
+  - name: Benzocaine
+    document: fdc-ban-2024
+  - name: Benzyl alcohol
+    document: prohibited-list-2021
+  - name: Beta-gluconase
+    document: fdc-ban-2024
+  - name: Betacyclodextrin
+    document: fdc-ban-2024
+  - name: Betahistine
+    document: prohibited-list-2021
+  - name: Betamethasone
+    document: prohibited-list-2021
+    aliases: [Betamethasone valerate, Betamethasone dipropionate, Betamethasone sodium phosphate]
+  - name: Bismuth ammonium citrate
+    document: fdc-ban-2024
+  - name: Borax
+    document: prohibited-list-2021
+    aliases: [Sodium borate]
+  - name: Boric acid
+    document: prohibited-list-2021
+  - name: Boron
+    document: prohibited-list-2021
+  - name: Boswellia serrata
+    document: prohibited-list-2021
+  - name: Brilliant green
+    document: prohibited-list-2021
+  - name: Bromelain
+    document: fdc-ban-2024
+  - name: Bromhexine
+    document: prohibited-list-2021
+  - name: Bromocriptine
+    document: prohibited-list-2021
+  - name: Bromosalicylchloranilide
+    document: prohibited-list-2021
+    aliases: [5-bromosalicyl-4-chloranilide]
+  - name: Caffeine
+    document: prohibited-list-2021
+  - name: Calamine
+    document: fdc-ban-2024
+  - name: Calcium
+    document: prohibited-list-2021
+  - name: Calcium carbonate
+    document: prohibited-list-2021
+  - name: Calcium gluconate
+    document: prohibited-list-2021
+  - name: Calcium pantothenate
+    document: prohibited-list-2021
+  - name: Camphor
+    document: prohibited-list-2021
+  - name: Camphorated opium tincture
+    document: fdc-ban-2024
+  - name: Camylofin
+    document: fdc-ban-2024
+  - name: Capsaicin
+    document: fdc-ban-2024
+  - name: Carbocisteine
+    document: prohibited-list-2021
+  - name: Cardamom tincture
+    document: fdc-ban-2024
+  - name: Carmellose
+    document: prohibited-list-2021
+    aliases: [Carboxymethylcellulose, Sodium carboxymethylcellulose, Carboxymethylcellulose sodium]
+  - name: Casein hydrolysate
+    document: fdc-ban-2024
+  - name: Cellulase
+    document: fdc-ban-2024
+  - name: Cephalexin
+    document: prohibited-list-2021
+    aliases: [Cefalexin]
+    antimicrobial: true
+  - name: Cetirizine
+    document: prohibited-list-2021
+  - name: Cetrimide
+    document: prohibited-list-2021
+  - name: Cetyl myristate
+    document: prohibited-list-2021
+  - name: Cetyl myristate oleate
+    document: prohibited-list-2021
+  - name: Cetyl myristoleate
+    document: fdc-ban-2024
+  - name: Chloral hydrate
+    document: prohibited-list-2021
+  - name: Chloramphenicol
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Chlorhexidine
+    document: fdc-ban-2024
+    aliases: [Chlorhexidine gluconate]
+  - name: Chlormezanone
+    document: prohibited-list-2021
+  - name: Chlorobutanol
+    document: prohibited-list-2021
+    aliases: [Chlorobutol]
+  - name: Chlorocresol
+    document: prohibited-list-2021
+  - name: Chloroform
+    document: prohibited-list-2021
+  - name: Chlorphenesin
+    document: fdc-ban-2024
+  - name: Chlorpheniramine
+    document: prohibited-list-2021
+    aliases: [Chlorphenamine]
+  - name: Chlorpromazine
+    document: prohibited-list-2021
+  - name: Chlorthalidone
+    document: prohibited-list-2021
+    aliases: [Chlortalidone]
+  - name: Chlorzoxazone
+    document: prohibited-list-2021
+  - name: Choline bitartrate
+    document: fdc-ban-2024
+  - name: Choline theophyllinate
+    document: prohibited-list-2021
+  - name: Chondroitin
+    document: prohibited-list-2021
+    aliases: [Sodium chondroitin]
+  - name: Chromium
+    document: fdc-ban-2024
+  - name: Chromium polynicotinate
+    document: prohibited-list-2021
+  - name: Ciprofloxacin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Cisapride
+    document: prohibited-list-2021
+  - name: Citric acid
+    document: fdc-ban-2024
+  - name: Clavulanic acid
+    document: prohibited-list-2021
+  - name: Clindamycin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Clioquinol
+    document: prohibited-list-2021
+    aliases: [Iodochlorhydroxyquinoline, Iodochlorohydroxyquinoline]
+  - name: Clobetasol
+    document: prohibited-list-2021
+    aliases: [Clobetasol propionate]
+  - name: Clomiphene
+    document: prohibited-list-2021
+    aliases: [Clomifene]
+  - name: Clostridium butyricum
+    document: prohibited-list-2021
+  - name: Clotrimazole
+    document: prohibited-list-2021
+  - name: Cod liver oil
+    document: fdc-ban-2024
+  - name: Colchicine
+    document: prohibited-list-2021
+  - name: Colistin
+    document: fdc-ban-2024
+    antimicrobial: true
+  - name: Colloidal silicon dioxide
+    document: fdc-ban-2024
+  - name: Copper
+    document: prohibited-list-2021
+  - name: Copper sulphate
+    document: fdc-ban-2024
+    aliases: [Copper sulfate]
+  - name: Cupric oxide
+    document: fdc-ban-2024
+  - name: Cyanocobalamin
+    document: prohibited-list-2021
+    aliases: [Vitamin B12]
+  - name: Cyproheptadine
+    document: prohibited-list-2021
+  - name: DL-methionine
+    document: prohibited-list-2021
+  - name: Demeclocycline
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Desloratadine
+    document: prohibited-list-2021
+  - name: Dexamethasone
+    document: prohibited-list-2021
+    aliases: [Dexamethasone sodium phosphate]
+  - name: Dexfenfluramine
+    document: prohibited-list-2021
+  - name: Dextromethorphan
+    document: prohibited-list-2021
+  - name: Dextropropoxyphene
+    document: prohibited-list-2021
+    aliases: [Propoxyphene]
+  - name: Diacerein
+    document: fdc-ban-2024
+  - name: Diaveridine
+    document: fdc-ban-2024
+  - name: Dibasic calcium phosphate
+    document: prohibited-list-2021
+  - name: Diclofenac
+    document: prohibited-list-2021
+    aliases: [Diclofenac diethylammonium, Diclofenac diethylamine]
+  - name: Dicloxacillin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Diethylcarbamazine
+    document: prohibited-list-2021
+  - name: Dihydralazine
+    document: prohibited-list-2021
+  - name: Dimethyl sulfone
+    document: prohibited-list-2021
+    aliases: [Methylsulfonylmethane, Methyl sulfonyl methane, Methyl sulphonyl methane, MSM]
+  - name: Diphenhydramine
+    document: prohibited-list-2021
+  - name: Disodium hydrogen citrate
+    document: prohibited-list-2021
+    aliases: [Disodium citrate]
+  - name: Domperidone
+    document: prohibited-list-2021
+  - name: Doxycycline
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Doxylamine
+    document: prohibited-list-2021
+  - name: Drotaverine
+    document: prohibited-list-2021
+  - name: Enrofloxacin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Ergotamine
+    document: prohibited-list-2021
+  - name: Erythromycin
+    document: fdc-ban-2024
+    antimicrobial: true
+  - name: Escitalopram
+    document: prohibited-list-2021
+  - name: Esomeprazole
+    document: fdc-restricted-2024
+  - name: Estradiol
+    document: prohibited-list-2021
+    aliases: [Estradiol valerate]
+  - name: Ethylmorphine
+    document: prohibited-list-2021
+  - name: Etodolac
+    document: prohibited-list-2021
+  - name: Etofylline
+    document: prohibited-list-2021
+    aliases: [Hydroxyethyltheophylline]
+  - name: Famotidine
+    document: prohibited-list-2021
+  - name: Fenfluramine
+    document: prohibited-list-2021
+  - name: Fenpiverinium
+    document: prohibited-list-2021
+    aliases: [Fenpiverinium bromide]
+  - name: Ferrous sulphate
+    document: fdc-ban-2024
+    aliases: [Ferrous sulfate]
+  - name: Flavoxate
+    document: fdc-ban-2024
+  - name: Fluconazole
+    document: prohibited-list-2021
+  - name: Flunarizine
+    document: prohibited-list-2021
+  - name: Fluocinolone
+    document: prohibited-list-2021
+    aliases: [Fluocinolone acetonide]
+  - name: Fluorometholone
+    document: fdc-ban-2024
+  - name: Flupentixol
+    document: prohibited-list-2021
+    aliases: [Flupenthixol]
+  - name: Flupirtine
+    document: fdc-ban-2024
+  - name: Fluticasone
+    document: prohibited-list-2021
+    aliases: [Fluticasone propionate, Fluticasone furoate]
+  - name: Folic acid
+    document: prohibited-list-2021
+  - name: Fungal diastase
+    document: prohibited-list-2021
+  - name: Furazolidone
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Fusidic acid
+    document: prohibited-list-2021
+    aliases: [Sodium fusidate]
+    antimicrobial: true
+  - name: Gabapentin
+    document: prohibited-list-2021
+  - name: Gamma linolenic acid
+    document: fdc-ban-2024
+  - name: Gatifloxacin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Gentamicin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Gentian violet
+    document: prohibited-list-2021
+    aliases: [Methylrosanilinium chloride]
+  - name: Ginger tincture
+    document: fdc-ban-2024
+  - name: Ginkgo biloba
+    document: prohibited-list-2021
+    aliases: [Ginkgo biloba extract]
+  - name: Ginseng
+    document: fdc-ban-2024
+  - name: Glimepiride
+    document: prohibited-list-2021
+  - name: Glipizide
+    document: prohibited-list-2021
+  - name: Glucoamylase
+    document: fdc-ban-2024
+  - name: Glucosamine
+    document: prohibited-list-2021
+    aliases: [Glucosamine sulfate potassium chloride, Glucosamine sulphate potassium chloride]
+  - name: Guaiphenesin
+    document: prohibited-list-2021
+    aliases: [Guaifenesin]
+  - name: Haemoglobin
+    document: prohibited-list-2021
+    aliases: [Hemoglobin]
+  - name: Hemicellulase
+    document: fdc-ban-2024
+  - name: Heparin
+    document: prohibited-list-2021
+  - name: Hydralazine
+    document: prohibited-list-2021
+  - name: Hydrochlorothiazide
+    document: prohibited-list-2021
+  - name: Hydroquinone
+    document: fdc-ban-2024
+  - name: Hydroxymethylcellulose
+    document: fdc-ban-2024
+  - name: Hyoscine
+    document: prohibited-list-2021
+    aliases: [Scopolamine, Hyoscine butylbromide]
+  - name: Hyoscyamine
+    document: prohibited-list-2021
+  - name: Hypromellose
+    document: fdc-ban-2024
+    aliases: [Hydroxypropylmethylcellulose, HPMC]
+  - name: Ibuprofen
+    document: prohibited-list-2021
+  - name: Imipramine
+    document: prohibited-list-2021
+  - name: Inositol
+    document: fdc-ban-2024
+  - name: Invertase
+    document: fdc-ban-2024
+  - name: Ipecacuanha tincture
+    document: fdc-ban-2024
+  - name: Ketoconazole
+    document: prohibited-list-2021
+  - name: Ketoprofen
+    document: prohibited-list-2021
+  - name: Ketorolac
+    document: fdc-ban-2024
+    aliases: [Ketorolac tromethamine]
+  - name: Ketotifen
+    document: prohibited-list-2021
+  - name: Kojic acid
+    document: fdc-ban-2024
+  - name: L-methylfolate
+    document: prohibited-list-2021
+    aliases: [Levomefolic acid]
+  - name: L-ornithine L-aspartate
+    document: fdc-ban-2024
+  - name: Lactase
+    document: fdc-ban-2024
+  - name: Lactic acid
+    document: prohibited-list-2021
+  - name: Lactobacillus
+    document: prohibited-list-2021
+  - name: Lactobacillus reuteri
+    document: fdc-ban-2024
+  - name: Lactobacillus rhamnosus
+    document: fdc-ban-2024
+  - name: Lavender oil
+    document: prohibited-list-2021
+  - name: Levetiracetam
+    document: fdc-ban-2024
+  - name: Levocarnitine
+    document: prohibited-list-2021
+  - name: Levocetirizine
+    document: prohibited-list-2021
+  - name: Levothyroxine
+    document: prohibited-list-2021
+    aliases: [Thyroxine]
+  - name: Lindane
+    document: fdc-ban-2024
+    aliases: [Gamma benzene hexachloride]
+  - name: Linezolid
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Linseed oil
+    document: fdc-ban-2024
+    aliases: [Oleum lini]
+  - name: Lipase
+    document: fdc-ban-2024
+  - name: Liquid paraffin
+    document: prohibited-list-2021
+  - name: Loperamide
+    document: prohibited-list-2021
+  - name: Loratadine
+    document: prohibited-list-2021
+  - name: Lornoxicam
+    document: prohibited-list-2021
+  - name: Losartan
+    document: prohibited-list-2021
+  - name: Lycopene
+    document: prohibited-list-2021
+  - name: Lysine
+    document: prohibited-list-2021
+  - name: Magaldrate
+    document: prohibited-list-2021
+  - name: Magnesium carbonate
+    document: fdc-ban-2024
+  - name: Magnesium hydroxide
+    document: prohibited-list-2021
+  - name: Magnesium orotate
+    document: fdc-ban-2024
+  - name: Magnesium trisilicate
+    document: prohibited-list-2021
+  - name: Malt diastase
+    document: fdc-ban-2024
+  - name: Manganese
+    document: prohibited-list-2021
+  - name: Manganese chloride
+    document: fdc-ban-2024
+  - name: Manganese sulphate
+    document: prohibited-list-2021
+    aliases: [Manganese sulfate]
+  - name: Mebeverine
+    document: prohibited-list-2021
+  - name: Meclizine
+    document: fdc-ban-2024
+    aliases: [Meclozine]
+  - name: Mecobalamin
+    document: prohibited-list-2021
+    aliases: [Methylcobalamin]
+  - name: Mefenamic acid
+    document: prohibited-list-2021
+  - name: Melitracen
+    document: prohibited-list-2021
+  - name: Menadione sodium bisulphite
+    document: prohibited-list-2021
+  - name: Menthol
+    document: prohibited-list-2021
+  - name: Metadoxine
+    document: fdc-ban-2024
+  - name: Metamizole
+    document: prohibited-list-2021
+    aliases: [Analgin, Dipyrone]
+  - name: Metformin
+    document: prohibited-list-2021
+  - name: Methapyrilene
+    document: prohibited-list-2021
+  - name: Methaqualone
+    document: prohibited-list-2021
+  - name: Methenamine
+    document: prohibited-list-2021
+    aliases: [Methenamine mandelate]
+  - name: Methocarbamol
+    document: fdc-ban-2024
+  - name: Methyl salicylate
+    document: fdc-ban-2024
+  - name: Methylcellulose
+    document: fdc-ban-2024
+  - name: Methylparaben
+    document: prohibited-list-2021
+    aliases: [Methyl hydroxybenzoate, Sodium methylparaben]
+  - name: Metronidazole
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Miconazole
+    document: prohibited-list-2021
+  - name: Milk calcium
+    document: prohibited-list-2021
+  - name: Minoxidil
+    document: fdc-ban-2024
+  - name: Montelukast
+    document: prohibited-list-2021
+  - name: Mulberry
+    document: fdc-ban-2024
+  - name: Naphazoline
+    document: prohibited-list-2021
+  - name: Naproxen
+    document: prohibited-list-2021
+  - name: Neomycin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Nialamide
+    document: prohibited-list-2021
+  - name: Nicergoline
+    document: fdc-ban-2024
+  - name: Nicotinamide
+    document: prohibited-list-2021
+    aliases: [Niacinamide]
+  - name: Nimesulide
+    document: prohibited-list-2021
+  - name: Nimorazole
+    document: prohibited-list-2021
+  - name: Nitazoxanide
+    document: prohibited-list-2021
+  - name: Nitrofurantoin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Norfloxacin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Noscapine
+    document: prohibited-list-2021
+  - name: Nux vomica tincture
+    document: fdc-ban-2024
+  - name: Octinoxate
+    document: fdc-ban-2024
+    aliases: [Octyl methoxycinnamate]
+  - name: Ofloxacin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Olmesartan
+    document: prohibited-list-2021
+    aliases: [Olmesartan medoxomil]
+  - name: Omega-3 fatty acids
+    document: prohibited-list-2021
+  - name: Omeprazole
+    document: prohibited-list-2021
+  - name: Ondansetron
+    document: prohibited-list-2021
+  - name: Ornidazole
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Oxcarbazepine
+    document: fdc-ban-2024
+  - name: Oxetacaine
+    document: prohibited-list-2021
+    aliases: [Oxethazaine]
+  - name: Oxybenzone
+    document: fdc-ban-2024
+  - name: Oxyphenbutazone
+    document: prohibited-list-2021
+  - name: Oxytetracycline
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Pancreatin
+    document: prohibited-list-2021
+  - name: Pantoprazole
+    document: prohibited-list-2021
+  - name: Papain
+    document: prohibited-list-2021
+  - name: Papaverine
+    document: fdc-ban-2024
+  - name: Pectinase
+    document: fdc-ban-2024
+  - name: Penicillin
+    document: prohibited-list-2021
+    aliases: [Benzylpenicillin, Penicillin G]
+    antimicrobial: true
+  - name: Peppermint spirit
+    document: fdc-ban-2024
+  - name: Peptone
+    document: prohibited-list-2021
+  - name: Permethrin
+    document: prohibited-list-2021
+  - name: Phenacetin
+    document: prohibited-list-2021
+  - name: Phenazopyridine
+    document: prohibited-list-2021
+  - name: Phenformin
+    document: prohibited-list-2021
+  - name: Pheniramine
+    document: prohibited-list-2021
+  - name: Phenobarbitone
+    document: prohibited-list-2021
+    aliases: [Phenobarbital]
+  - name: Phenylbutazone
+    document: prohibited-list-2021
+  - name: Phenylephrine
+    document: prohibited-list-2021
+  - name: Phenylethyl alcohol
+    document: fdc-ban-2024
+  - name: Phenylisopropyl pyrazolone
+    document: prohibited-list-2021
+  - name: Phenylpropanolamine
+    document: prohibited-list-2021
+  - name: Phenytoin
+    document: prohibited-list-2021
+  - name: Pholcodine
+    document: prohibited-list-2021
+  - name: Phospho-dimethyl-isopropyl-pyrazolone
+    document: prohibited-list-2021
+  - name: Phytomenadione
+    document: fdc-ban-2024
+    aliases: [Vitamin K1, Phytonadione]
+  - name: Pine bark extract
+    document: fdc-ban-2024
+  - name: Pioglitazone
+    document: prohibited-list-2021
+  - name: Piracetam
+    document: prohibited-list-2021
+  - name: Pitofenone
+    document: prohibited-list-2021
+  - name: Potassium guaiacolsulphonate
+    document: fdc-ban-2024
+    aliases: [Potassium guaiacolsulfonate]
+  - name: Povidone iodine
+    document: fdc-ban-2024
+  - name: Practolol
+    document: prohibited-list-2021
+  - name: Prednisolone
+    document: prohibited-list-2021
+  - name: Primrose oil
+    document: fdc-ban-2024
+  - name: Proanthocyanidin
+    document: prohibited-list-2021
+  - name: Prochlorperazine
+    document: fdc-ban-2024
+  - name: Promethazine
+    document: prohibited-list-2021
+  - name: Propantheline
+    document: prohibited-list-2021
+    aliases: [Propantheline bromide]
+  - name: Propranolol
+    document: prohibited-list-2021
+  - name: Propylene glycol
+    document: prohibited-list-2021
+  - name: Propylparaben
+    document: prohibited-list-2021
+  - name: Propyphenazone
+    document: prohibited-list-2021
+  - name: Protease
+    document: fdc-ban-2024
+  - name: Pseudoephedrine
+    document: prohibited-list-2021
+  - name: Pyridoxine
+    document: prohibited-list-2021
+    aliases: [Vitamin B6]
+  - name: R-sibutramine
+    document: prohibited-list-2021
+  - name: Rabeprazole
+    document: prohibited-list-2021
+  - name: Ramipril
+    document: prohibited-list-2021
+  - name: Ranitidine
+    document: prohibited-list-2021
+  - name: Riboflavin
+    document: prohibited-list-2021
+    aliases: [Vitamin B2]
+  - name: Rimonabant
+    document: prohibited-list-2021
+  - name: Rofecoxib
+    document: prohibited-list-2021
+  - name: Rosiglitazone
+    document: prohibited-list-2021
+  - name: Roxithromycin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Rutin
+    document: prohibited-list-2021
+    aliases: [Rutoside]
+  - name: Salbutamol
+    document: prohibited-list-2021
+    aliases: [Albuterol]
+  - name: Salicylic acid
+    document: prohibited-list-2021
+  - name: Saw palmetto
+    document: fdc-ban-2024
+  - name: Secnidazole
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Selenium
+    document: prohibited-list-2021
+  - name: Selenium dioxide
+    document: prohibited-list-2021
+  - name: Sibutramine
+    document: prohibited-list-2021
+  - name: Sildenafil
+    document: prohibited-list-2021
+  - name: Silver sulphadiazine
+    document: fdc-ban-2024
+    aliases: [Silver sulfadiazine]
+    antimicrobial: true
+  - name: Silymarin
+    document: prohibited-list-2021
+  - name: Simethicone
+    document: prohibited-list-2021
+    aliases: [Activated dimethicone, Dimethylpolysiloxane]
+  - name: Sodium ascorbyl phosphate
+    document: fdc-ban-2024
+  - name: Sodium bicarbonate
+    document: prohibited-list-2021
+  - name: Sodium bromide
+    document: prohibited-list-2021
+  - name: Sodium chloride
+    document: prohibited-list-2021
+  - name: Sodium citrate
+    document: prohibited-list-2021
+  - name: Sodium salicylate
+    document: prohibited-list-2021
+  - name: Sodium selenite
+    document: fdc-ban-2024
+  - name: Squill tincture
+    document: fdc-ban-2024
+  - name: Stabilized oxychloro complex
+    document: fdc-ban-2024
+  - name: Starch
+    document: fdc-ban-2024
+  - name: Streptococcus faecalis
+    document: prohibited-list-2021
+  - name: Streptomycin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Sucralfate
+    document: prohibited-list-2021
+  - name: Sulfaquinoxaline
+    document: fdc-ban-2024
+    antimicrobial: true
+  - name: Sulphacetamide
+    document: fdc-ban-2024
+    aliases: [Sulfacetamide]
+    antimicrobial: true
+  - name: Tamsulosin
+    document: prohibited-list-2021
+  - name: Taurine
+    document: fdc-ban-2024
+  - name: Tea extract
+    document: prohibited-list-2021
+  - name: Tegaserod
+    document: prohibited-list-2021
+  - name: Telmisartan
+    document: prohibited-list-2021
+  - name: Terbinafine
+    document: prohibited-list-2021
+  - name: Terbutaline
+    document: prohibited-list-2021
+  - name: Terfenadine
+    document: prohibited-list-2021
+  - name: Terpin
+    document: prohibited-list-2021
+    aliases: [Terpin hydrate]
+  - name: Tetracycline
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Tetrahydrozoline
+    document: fdc-ban-2024
+    aliases: [Tetryzoline]
+  - name: Theophylline
+    document: prohibited-list-2021
+  - name: Thiamine
+    document: prohibited-list-2021
+    aliases: [Vitamin B1, Thiamine mononitrate]
+  - name: Thiocolchicoside
+    document: fdc-ban-2024
+  - name: Thymol
+    document: prohibited-list-2021
+  - name: Thyroid
+    document: prohibited-list-2021
+  - name: Tinidazole
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Tizanidine
+    document: prohibited-list-2021
+  - name: Tobramycin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Tolnaftate
+    document: prohibited-list-2021
+  - name: Tolu balsam
+    document: prohibited-list-2021
+  - name: Tranexamic acid
+    document: prohibited-list-2021
+  - name: Tricholine citrate
+    document: fdc-ban-2024
+  - name: Triclosan
+    document: prohibited-list-2021
+  - name: Trifluoperazine
+    document: prohibited-list-2021
+  - name: Trihexyphenidyl
+    document: prohibited-list-2021
+  - name: Trimethoprim
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Triprolidine
+    document: prohibited-list-2021
+  - name: Trithioparamethoxyphenylpropene
+    document: fdc-ban-2024
+    aliases: [Anethole trithione]
+  - name: Trypsin
+    document: prohibited-list-2021
+  - name: Tulsi
+    document: prohibited-list-2021
+  - name: Ubidecarenone
+    document: prohibited-list-2021
+    aliases: [Coenzyme Q10]
+  - name: Urea
+    document: prohibited-list-2021
+  - name: Ursodeoxycholic acid
+    document: prohibited-list-2021
+    aliases: [Ursodiol]
+  - name: Valdecoxib
+    document: prohibited-list-2021
+  - name: Valproic acid
+    document: fdc-ban-2024
+    aliases: [Valproate, Divalproex, Sodium valproate, Magnesium valproate]
+  - name: Vancomycin
+    document: prohibited-list-2021
+    antimicrobial: true
+  - name: Vasaka
+    document: prohibited-list-2021
+  - name: Vinpocetine
+    document: prohibited-list-2021
+  - name: Vitamin C
+    document: prohibited-list-2021
+    aliases: [Ascorbic acid]
+  - name: Vitamin D3
+    document: prohibited-list-2021
+    aliases: [Cholecalciferol, Colecalciferol]
+  - name: Vitamin K
+    document: fdc-ban-2024
+  - name: Voglibose
+    document: prohibited-list-2021
+  - name: Xylanase
+    document: fdc-ban-2024
+  - name: Zinc
+    document: prohibited-list-2021
+  - name: Zinc acetate
+    document: prohibited-list-2021
+  - name: Zinc bisglycinate
+    document: prohibited-list-2021
+  - name: Zinc carnosine
+    document: prohibited-list-2021
+  - name: Zinc gluconate
+    document: prohibited-list-2021
+  - name: Zinc oxide
+    document: prohibited-list-2021
+  - name: Zinc pyrithione
+    document: fdc-ban-2024
+    aliases: [ZPTO]
+  - name: Zinc sulphate
+    document: prohibited-list-2021
+    aliases: [Zinc sulfate]

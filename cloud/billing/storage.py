@@ -11,7 +11,7 @@ What happens for one bill, all in one transaction (so all of it is saved, or not
     7. store the stock movements          cloud/stock/ledger.py, each with its audit entry
     8. store the audit entry of the bill
 
-Every function expects to be called inside tenant_transaction. The order of the locks is explained in migration 0012.
+Every function expects to be called inside tenant_transaction. The order of the locks is explained in migration 0013.
 """
 
 from __future__ import annotations
@@ -334,7 +334,7 @@ def insert_debt(
 
 
 def lock_customer(connection: Connection, customer_id: UUID | None) -> None:
-    """Take the lock on the customer before the bill is stored (see migration 0012 for the reason)."""
+    """Take the lock on the customer before the bill is stored (see migration 0013 for the reason)."""
     if customer_id is None:
         return
     row = connection.execute("SELECT lock_customer(%s)", (customer_id,)).fetchone()

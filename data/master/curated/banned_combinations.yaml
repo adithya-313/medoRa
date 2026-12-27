@@ -1,106 +1,3083 @@
-# Fixed-dose combinations whose sale is forbidden (Section 26A of the Drugs and Cosmetics Act).
+# Medicines whose sale is forbidden or restricted (Section 26A of the Drugs and Cosmetics Act), one group per official list.
 #
-# printed_name is the text of the gazette. salts are the same ingredients under medoRa's names (salts.yaml). A product is
-# flagged if it contains exactly these ingredients, whatever their strength: a ban names the combination, not the brand.
+# list_number   the number in the list, so that every line can be compared with the document
+# printed_name  the text of the list, with its spelling mistakes
+# salts         the same ingredients under medoRa's names (salts.yaml)
+# covers        exact            exactly these ingredients (if nothing is written)
+#               any_medicine     every medicine that contains them: "Cisapride and its formulations"
+#               any_combination  they are forbidden together with any other ingredient, but allowed alone
+#               at_least         the list is not exact ("Herbal"); a person has to look
+# strengths     only these strengths are forbidden, in the order of the salts
+# only_form     only this dosage form is forbidden
+# condition     something no program can check, such as a court decision. The answer is then "check_ban" and shows this text
+# starts_on     if it differs from the date of the group
 #
-# names_every_salt is false where the gazette is not exact ("Herbal"). Such a ban cannot be checked by a program, so
-# products that contain at least the named ingredients are marked "check by hand" instead of "banned".
+# not_entered lists every line that medoRa cannot check, with the reason. A test makes sure that each number of the list is either
+# in "bans" or in "not_entered". So "no warning" does not mean "allowed".
 #
-# GAP: the older bans (156 in August 2024, 14 in June 2023, and those before) are not in this file yet.
-bans:
-  - notification: S.O. 3068(E)
-    printed_name: Acetyl Salicylic Acid + Ethoheptazine
-    salts: [Acetylsalicylic acid, Ethoheptazine]
-    names_every_salt: true
-    document: fdc-ban-2026
+# GAP: news reports of 31 December 2025 name a ban of nimesulide tablets above 100 mg (gazette of 29 December 2025). It is not here,
+# because we have not read the gazette, and a ban "above" an amount needs a new column.
+groups:
+  - document: fdc-ban-2026
     starts_on: 2026-06-15
-  - notification: S.O. 3069(E)
-    printed_name: Aloe vera + Jojoba oil + Wheat germ oil + Tea tree oil
-    salts: [Aloe vera, Jojoba oil, Wheat germ oil, Tea tree oil]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3070(E)
-    printed_name: Amoxicillin + Serratiopeptidase + Lactobacillus Sporogenes
-    salts: [Amoxicillin, Serratiopeptidase, Lactobacillus sporogenes]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3071(E)
-    printed_name: Dicyclomine + Paracetamol + Clidinium Bromide + Chlordiazepoxide
-    salts: [Dicyclomine, Paracetamol, Clidinium bromide, Chlordiazepoxide]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3072(E)
-    printed_name: Amoxicillin + Serratiopeptidase
-    salts: [Amoxicillin, Serratiopeptidase]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3073(E)
-    printed_name: Aloe Extract + Allantoin + Alphatocopherol Acetate + D-Penthenol + Vitamin A
-    salts: [Aloe vera, Allantoin, Vitamin E, Panthenol, Vitamin A]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3074(E)
-    printed_name: Aloe Extract + Vitamin E + Dimethicone + Glycerine
-    salts: [Aloe vera, Vitamin E, Dimethicone, Glycerine]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3075(E)
-    printed_name: Aloe Vera + Jojoba Oil + Vitamin E
-    salts: [Aloe vera, Jojoba oil, Vitamin E]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3076(E)
-    printed_name: Aloe vera + Orange oil
-    salts: [Aloe vera, Orange oil]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3077(E)
-    printed_name: Aloe vera + Vitamin E + Herbal
-    salts: [Aloe vera, Vitamin E]
-    names_every_salt: false
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3078(E)
-    printed_name: Dicyclomine + Paracetamol + Clidinium Bromide
-    salts: [Dicyclomine, Paracetamol, Clidinium bromide]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3079(E)
-    printed_name: Paracetamol + Lignocaine
-    salts: [Paracetamol, Lignocaine]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3080(E)
-    printed_name: Gliclazide + Chromium Picolinate
-    salts: [Gliclazide, Chromium picolinate]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3081(E)
-    printed_name: Amoxicillin + Cloxacillin + Lactic acid bacillus + Serratiopeptidase
-    salts: [Amoxicillin, Cloxacillin, Lactobacillus sporogenes, Serratiopeptidase]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3082(E)
-    printed_name: Cefadroxyl + Probenecid
-    salts: [Cefadroxil, Probenecid]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
-  - notification: S.O. 3083(E)
-    printed_name: Cefuroxime + Serratiopeptidase
-    salts: [Cefuroxime, Serratiopeptidase]
-    names_every_salt: true
-    document: fdc-ban-2026
-    starts_on: 2026-06-15
+    bans:
+      - list_number: 1
+        notification: S.O. 3068(E)
+        printed_name: Acetyl Salicylic Acid + Ethoheptazine
+        salts: [Acetylsalicylic acid, Ethoheptazine]
+      - list_number: 2
+        notification: S.O. 3069(E)
+        printed_name: Aloe vera + Jojoba oil + Wheat germ oil + Tea tree oil
+        salts: [Aloe vera, Jojoba oil, Wheat germ oil, Tea tree oil]
+      - list_number: 3
+        notification: S.O. 3070(E)
+        printed_name: Amoxicillin + Serratiopeptidase + Lactobacillus Sporogenes
+        salts: [Amoxicillin, Serratiopeptidase, Lactobacillus sporogenes]
+      - list_number: 4
+        notification: S.O. 3071(E)
+        printed_name: Dicyclomine + Paracetamol + Clidinium Bromide + Chlordiazepoxide
+        salts: [Dicyclomine, Paracetamol, Clidinium bromide, Chlordiazepoxide]
+      - list_number: 5
+        notification: S.O. 3072(E)
+        printed_name: Amoxicillin + Serratiopeptidase
+        salts: [Amoxicillin, Serratiopeptidase]
+      - list_number: 6
+        notification: S.O. 3073(E)
+        printed_name: Aloe Extract + Allantoin + Alphatocopherol Acetate + D-Penthenol + Vitamin A
+        salts: [Aloe vera, Allantoin, Vitamin E, Panthenol, Vitamin A]
+      - list_number: 7
+        notification: S.O. 3074(E)
+        printed_name: Aloe Extract + Vitamin E + Dimethicone + Glycerine
+        salts: [Aloe vera, Vitamin E, Dimethicone, Glycerine]
+      - list_number: 8
+        notification: S.O. 3075(E)
+        printed_name: Aloe Vera + Jojoba Oil + Vitamin E
+        salts: [Aloe vera, Jojoba oil, Vitamin E]
+      - list_number: 9
+        notification: S.O. 3076(E)
+        printed_name: Aloe vera + Orange oil
+        salts: [Aloe vera, Orange oil]
+      - list_number: 10
+        notification: S.O. 3077(E)
+        printed_name: Aloe vera + Vitamin E + Herbal
+        salts: [Aloe vera, Vitamin E]
+        covers: at_least
+      - list_number: 11
+        notification: S.O. 3078(E)
+        printed_name: Dicyclomine + Paracetamol + Clidinium Bromide
+        salts: [Dicyclomine, Paracetamol, Clidinium bromide]
+      - list_number: 12
+        notification: S.O. 3079(E)
+        printed_name: Paracetamol + Lignocaine
+        salts: [Paracetamol, Lignocaine]
+      - list_number: 13
+        notification: S.O. 3080(E)
+        printed_name: Gliclazide + Chromium Picolinate
+        salts: [Gliclazide, Chromium picolinate]
+      - list_number: 14
+        notification: S.O. 3081(E)
+        printed_name: Amoxicillin + Cloxacillin + Lactic acid bacillus + Serratiopeptidase
+        salts: [Amoxicillin, Cloxacillin, Lactobacillus sporogenes, Serratiopeptidase]
+      - list_number: 15
+        notification: S.O. 3082(E)
+        printed_name: Cefadroxyl + Probenecid
+        salts: [Cefadroxil, Probenecid]
+      - list_number: 16
+        notification: S.O. 3083(E)
+        printed_name: Cefuroxime + Serratiopeptidase
+        salts: [Cefuroxime, Serratiopeptidase]
+  - document: fdc-ban-2024-etodolac
+    starts_on: 2024-08-12
+    bans:
+      - list_number: 1
+        notification: S.O. 3284(E)
+        printed_name: S(+) Etodolac + Paracetamol
+        salts: [Etodolac, Paracetamol]
+        condition: only the S(+) form of etodolac
+  - document: fdc-restricted-2024
+    starts_on: 2024-08-12
+    bans:
+      - list_number: 1
+        notification: S.O. 3266(E)
+        printed_name: Naproxen IP 375mg + Esomeprazole Magnesium Trihydrate IP 20mg hard gelatin Capsules or Tablets
+        salts: [Naproxen, Esomeprazole]
+        strengths: ["375 mg", "20 mg"]
+        condition: not banned but restricted; the notification says how
+      - list_number: 2
+        notification: "S.O. 3267(E), strength 1"
+        printed_name: Naproxen IP 250/500mg + Pantoprazole IP 20mg hard gelatin Capsules or Tablets
+        salts: [Naproxen, Pantoprazole]
+        strengths: ["250 mg", "20 mg"]
+        condition: not banned but restricted; the notification says how
+      - list_number: 2
+        notification: "S.O. 3267(E), strength 2"
+        printed_name: Naproxen IP 250/500mg + Pantoprazole IP 20mg hard gelatin Capsules or Tablets
+        salts: [Naproxen, Pantoprazole]
+        strengths: ["500 mg", "20 mg"]
+        condition: not banned but restricted; the notification says how
+  - document: fdc-ban-2024
+    starts_on: 2024-08-02
+    bans:
+      - list_number: 1
+        notification: S.O. 3285(E)
+        printed_name: Amylase + Protease + Glucoamylase + Pectinase + Alpha Galactosidase + Lactase + Beta-Gluconase + Cellulase + Lipase + Bromelain + Xylanase + Hemicellulase + Malt diastase + Invertase + Papain
+        salts: [Amylase, Protease, Glucoamylase, Pectinase, Alpha galactosidase, Lactase, Beta-gluconase, Cellulase, Lipase, Bromelain, Xylanase, Hemicellulase, Malt diastase, Invertase, Papain]
+      - list_number: 2
+        notification: S.O. 3286(E)
+        printed_name: Antimony Potassium Tartrate + Dried Ferrous Sulphate
+        salts: [Antimony potassium tartrate, Ferrous sulphate]
+      - list_number: 3
+        notification: S.O. 3287(E)
+        printed_name: Benfotiamine + Silymarin + L-Ornithine L-aspartate + Sodium Selenite + Folic acid + Pyridoxine hydrochloride
+        salts: [Benfotiamine, Silymarin, L-ornithine L-aspartate, Sodium selenite, Folic acid, Pyridoxine]
+      - list_number: 4
+        notification: S.O. 3288(E)
+        printed_name: Bismuth Ammonium Citrate + Papain
+        salts: [Bismuth ammonium citrate, Papain]
+      - list_number: 5
+        notification: S.O. 3289(E)
+        printed_name: Cyproheptadine HCl + Thiamine HCl + Riboflavine + Pyridoxine HCl + Niacinamide
+        salts: [Cyproheptadine, Thiamine, Riboflavin, Pyridoxine, Nicotinamide]
+      - list_number: 6
+        notification: S.O. 3290(E)
+        printed_name: Cyproheptadine Hydrochloride + Tricholine Citrate + Thiamine Hydrochloride + Riboflavine + Pyridoxine Hydrochloride
+        salts: [Cyproheptadine, Tricholine citrate, Thiamine, Riboflavin, Pyridoxine]
+      - list_number: 7
+        notification: S.O. 3291(E)
+        printed_name: Rabeprazole Sodium (As enteric coated tablet) + Clidinium Bromide + Dicyclomine HCl + Chlordiazepoxide
+        salts: [Rabeprazole, Clidinium bromide, Dicyclomine, Chlordiazepoxide]
+      - list_number: 8
+        notification: S.O. 3292(E)
+        printed_name: Fungal Diastase + Papain + Nux vomica Tincture + Cardamom Tincture + Casein Hydrolysed + Alcohol
+        salts: [Fungal diastase, Papain, Nux vomica tincture, Cardamom tincture, Casein hydrolysate, Alcohol]
+      - list_number: 9
+        notification: S.O. 3293(E)
+        printed_name: Mefenamic Acid + Paracetamol Injection
+        salts: [Mefenamic acid, Paracetamol]
+        only_form: injection
+      - list_number: 10
+        notification: S.O. 3294(E)
+        printed_name: Omeprazole Magnesium + Dicyclomine HCl
+        salts: [Omeprazole, Dicyclomine]
+      - list_number: 11
+        notification: S.O. 3295(E)
+        printed_name: S-adenosyl methionine + Metadoxine + Ursodeoxycholicacid BP + L-Methylfolate Calcium eq. to L- Methylfolate + Choline bitartratee + Silymarin + L-ornithine Laspartate + Inositol + Taurine
+        salts: [Ademetionine, Metadoxine, Ursodeoxycholic acid, L-methylfolate, Choline bitartrate, Silymarin, L-ornithine L-aspartate, Inositol, Taurine]
+      - list_number: 12
+        notification: S.O. 3296(E)
+        printed_name: Silymarin + Thiamine Mononitrate + Riboflavin + Pyridoxine HCl + Niacinamide + Calcium pantothenate + Vitamin B12
+        salts: [Silymarin, Thiamine, Riboflavin, Pyridoxine, Nicotinamide, Calcium pantothenate, Cyanocobalamin]
+      - list_number: 13
+        notification: S.O. 3297(E)
+        printed_name: Silymarin + Pyridoxine HCl + Cyanocobalamin + Niacinamide + Folic Acid
+        salts: [Silymarin, Pyridoxine, Cyanocobalamin, Nicotinamide, Folic acid]
+      - list_number: 14
+        notification: S.O. 3298(E)
+        printed_name: Silymarin + Vitamin B6 + Vitamin B12 + Niacinamide + Folic acid + Tricholine Citrate
+        salts: [Silymarin, Pyridoxine, Cyanocobalamin, Nicotinamide, Folic acid, Tricholine citrate]
+      - list_number: 15
+        notification: S.O. 3299(E)
+        printed_name: "Sodium Citrate + Citric Acid Monohydrate Flavored with Cardamom Oil, Caraway Oil, Cinnamon Oil, Clove Oil, Ginger Oil + Alcohol"
+        salts: [Sodium citrate, Citric acid, Alcohol]
+        condition: "only if flavoured with cardamom, caraway, cinnamon, clove and ginger oil"
+      - list_number: 16
+        notification: S.O. 3300(E)
+        printed_name: Sucralfate + Acelofenac
+        salts: [Sucralfate, Aceclofenac]
+      - list_number: 17
+        notification: S.O. 3301(E)
+        printed_name: Sucralfate + Domperidone + Dimethicone
+        salts: [Sucralfate, Domperidone, Dimethicone]
+      - list_number: 18
+        notification: S.O. 3302(E)
+        printed_name: Sucralfate + Domperidone
+        salts: [Sucralfate, Domperidone]
+      - list_number: 19
+        notification: S.O. 3303(E)
+        printed_name: Tincture Ipecacuanha + Tincture Urgenia + Camphorated Opium Tincture + Aromatic Spirit of Ammonia + Chloroform + Alcohol
+        salts: [Ipecacuanha tincture, Squill tincture, Camphorated opium tincture, Aromatic spirit of ammonia, Chloroform, Alcohol]
+      - list_number: 20
+        notification: S.O. 3304(E)
+        printed_name: Ursodeoxycholic Acid + Metformin HCl
+        salts: [Ursodeoxycholic acid, Metformin]
+      - list_number: 21
+        notification: S.O. 3305(E)
+        printed_name: Weak Ginger tincture + Aromatic Spirit of Ammonia + Peppermint Spirit + Chloroform + Sodium Bicarbonate + Compound Cardamom + Alcohol
+        salts: [Ginger tincture, Aromatic spirit of ammonia, Peppermint spirit, Chloroform, Sodium bicarbonate, Cardamom tincture, Alcohol]
+      - list_number: 22
+        notification: S.O. 3306(E)
+        printed_name: Sucralfate + Pantoprazole Sodium + Zinc Gluconate + Light Magnesium Carbonate
+        salts: [Sucralfate, Pantoprazole, Zinc gluconate, Magnesium carbonate]
+      - list_number: 23
+        notification: S.O. 3307(E)
+        printed_name: Aloe + Vitamin E Soap
+        salts: [Aloe vera, Vitamin E]
+        condition: only soap
+      - list_number: 24
+        notification: S.O. 3308(E)
+        printed_name: Povidone Iodine + Metronidazole + Aloe
+        salts: [Povidone iodine, Metronidazole, Aloe vera]
+      - list_number: 25
+        notification: S.O. 3309(E)
+        printed_name: Azelaic acid + Tea Tree Oil + Salicylic acid + Allantoin + Zinc oxide + Aloe vera + Jojoba oil + Vitamin E + Soap noodles
+        salts: [Azelaic acid, Tea tree oil, Salicylic acid, Allantoin, Zinc oxide, Aloe vera, Jojoba oil, Vitamin E]
+        condition: only soap
+      - list_number: 26
+        notification: S.O. 3310(E)
+        printed_name: Azithromycin + Adapalene
+        salts: [Azithromycin, Adapalene]
+      - list_number: 27
+        notification: S.O. 3311(E)
+        printed_name: Calamine + Aloes + Allantoin
+        salts: [Calamine, Aloe vera, Allantoin]
+      - list_number: 28
+        notification: S.O. 3312(E)
+        printed_name: Calamine + Diphenhydramine Hydrochloride + Aloe + Glycerine + Camphor
+        salts: [Calamine, Diphenhydramine, Aloe vera, Glycerine, Camphor]
+      - list_number: 29
+        notification: S.O. 3313(E)
+        printed_name: Chlorphenesin + Zinc oxide + Starch
+        salts: [Chlorphenesin, Zinc oxide, Starch]
+      - list_number: 30
+        notification: S.O. 3314(E)
+        printed_name: Clindamycin Phosphate + Zinc acetate
+        salts: [Clindamycin, Zinc acetate]
+      - list_number: 31
+        notification: S.O. 3315(E)
+        printed_name: Gamma Benzene Hexachloride + Benzocaine
+        salts: [Lindane, Benzocaine]
+      - list_number: 32
+        notification: S.O. 3316(E)
+        printed_name: Glucosamine hydrochloride + Diacerein + Menthol + Camphor + Capsaicin
+        salts: [Glucosamine, Diacerein, Menthol, Camphor, Capsaicin]
+      - list_number: 33
+        notification: S.O. 3317(E)
+        printed_name: Hydroxyquinone 2.0%w/w + Octyl Methoxycinnamate 5.0% w/w + Oxybenzone 30 % w/w
+        salts: [Hydroquinone, Octinoxate, Oxybenzone]
+        condition: "only with 2.0%, 5.0% and 30%"
+      - list_number: 34
+        notification: S.O. 3318(E)
+        printed_name: Ketoconazole + Zinc Pyrithione + D-Panthenol + Tea Tree Oil + Aloes
+        salts: [Ketoconazole, Zinc pyrithione, Panthenol, Tea tree oil, Aloe vera]
+      - list_number: 35
+        notification: S.O. 3319(E)
+        printed_name: Ketoconazole + Aloe vera + Vitamin A Acetate
+        salts: [Ketoconazole, Aloe vera, Vitamin A]
+      - list_number: 36
+        notification: S.O. 3320(E)
+        printed_name: Ketoconazole + Aloes + ZPTO
+        salts: [Ketoconazole, Aloe vera, Zinc pyrithione]
+      - list_number: 37
+        notification: S.O. 3321(E)
+        printed_name: Kojic Acid + Arbutin + Octinoxate + Vitamin E + Mulberry
+        salts: [Kojic acid, Arbutin, Octinoxate, Vitamin E, Mulberry]
+      - list_number: 38
+        notification: S.O. 3322(E)
+        printed_name: Lornoxicam + capsaicin + menthol + camphor
+        salts: [Lornoxicam, Capsaicin, Menthol, Camphor]
+      - list_number: 39
+        notification: S.O. 3323(E)
+        printed_name: Lornoxicam + Thiocolchicoside + Oleum Lini + Menthol + Methyl salicylate
+        salts: [Lornoxicam, Thiocolchicoside, Linseed oil, Menthol, Methyl salicylate]
+      - list_number: 40
+        notification: S.O. 3324(E)
+        printed_name: Menthol + Aloe vera Topical Spray
+        salts: [Menthol, Aloe vera]
+        only_form: topical
+      - list_number: 41
+        notification: S.O. 3325(E)
+        printed_name: Menthol + Lignocaine HCl + Aloe vera gel + Clotrimazole + Diphenhydramine
+        salts: [Menthol, Lignocaine, Aloe vera, Clotrimazole, Diphenhydramine]
+      - list_number: 42
+        notification: S.O. 3326(E)
+        printed_name: Miconazole nitrate + Gentamicin + Fluocinolone Acetonide + Zinc Sulphate
+        salts: [Miconazole, Gentamicin, Fluocinolone, Zinc sulphate]
+      - list_number: 43
+        notification: S.O. 3327(E)
+        printed_name: Miconazole + Tinidazole
+        salts: [Miconazole, Tinidazole]
+      - list_number: 44
+        notification: S.O. 3328(E)
+        printed_name: Minoxidil + Aminexil + Alcohol
+        salts: [Minoxidil, Aminexil, Alcohol]
+      - list_number: 45
+        notification: S.O. 3329(E)
+        printed_name: Minoxidil + Azelaic acid + saw palmetto
+        salts: [Minoxidil, Azelaic acid, Saw palmetto]
+      - list_number: 46
+        notification: S.O. 3330(E)
+        printed_name: Minoxidil + Aminexil
+        salts: [Minoxidil, Aminexil]
+      - list_number: 47
+        notification: S.O. 3331(E)
+        printed_name: Pine Bark extract + Kojic acid + Sodium Ascorbyl Phosphate
+        salts: [Pine bark extract, Kojic acid, Sodium ascorbyl phosphate]
+      - list_number: 48
+        notification: S.O. 3332(E)
+        printed_name: Povidone Iodine + Tinidazole + Zinc sulphate
+        salts: [Povidone iodine, Tinidazole, Zinc sulphate]
+      - list_number: 49
+        notification: S.O. 3333(E)
+        printed_name: Povidone Iodine + Ornidazole + Dexpanthenol
+        salts: [Povidone iodine, Ornidazole, Panthenol]
+      - list_number: 50
+        notification: S.O. 3334(E)
+        printed_name: Salicyclic acid + Aloe vera + Allantoin + D-Panthenol
+        salts: [Salicylic acid, Aloe vera, Allantoin, Panthenol]
+      - list_number: 51
+        notification: S.O. 3335(E)
+        printed_name: Silver sulphadiazine + Chlorhexidine Gluconate solution + Allantoin + Aloe vera gel + Vitamin E acetate
+        salts: [Silver sulphadiazine, Chlorhexidine, Allantoin, Aloe vera, Vitamin E]
+      - list_number: 52
+        notification: S.O. 3336(E)
+        printed_name: Sodium salicylate + Zinc gluconate + Pyridoxine HCl
+        salts: [Sodium salicylate, Zinc gluconate, Pyridoxine]
+      - list_number: 53
+        notification: S.O. 3337(E)
+        printed_name: Tetracycline + Colistin Sulphate
+        salts: [Tetracycline, Colistin]
+      - list_number: 54
+        notification: S.O. 3338(E)
+        printed_name: Clomiphene + Ubidecarenone
+        salts: [Clomiphene, Ubidecarenone]
+      - list_number: 55
+        notification: S.O. 3339(E)
+        printed_name: Combikit of Clomiphene Citrate + Estradiol Valerate
+        salts: [Clomiphene, Estradiol]
+      - list_number: 56
+        notification: S.O. 3340(E)
+        printed_name: Flavoxate HCl + Ofloxacin
+        salts: [Flavoxate, Ofloxacin]
+      - list_number: 57
+        notification: S.O. 3341(E)
+        printed_name: Clomiphene Citrate + N-Acetylcysteine
+        salts: [Clomiphene, Acetylcysteine]
+      - list_number: 58
+        notification: S.O. 3342(E)
+        printed_name: Primerose Oil + Cod liver oil
+        salts: [Primrose oil, Cod liver oil]
+      - list_number: 59
+        notification: S.O. 3343(E)
+        printed_name: Sildenafil Citrate + Papaverine + L-Arginine
+        salts: [Sildenafil, Papaverine, Arginine]
+      - list_number: 60
+        notification: S.O. 3344(E)
+        printed_name: Tranexamic acid + Mefenamic acid + Vitamin K1
+        salts: [Tranexamic acid, Mefenamic acid, Phytomenadione]
+      - list_number: 61
+        notification: S.O. 3345(E)
+        printed_name: Divalproex Sodium + Oxcarbazepine
+        salts: [Valproic acid, Oxcarbazepine]
+      - list_number: 62
+        notification: S.O. 3346(E)
+        printed_name: Divalproex Sodium + Levetiracitam
+        salts: [Valproic acid, Levetiracetam]
+      - list_number: 63
+        notification: S.O. 3347(E)
+        printed_name: Ergotamine tartrate + Caffeine + Paracetamol + Prochlorperazine maleate
+        salts: [Ergotamine, Caffeine, Paracetamol, Prochlorperazine]
+      - list_number: 64
+        notification: S.O. 3348(E)
+        printed_name: Piracetam + Ginkgo biloba extracts + Vinpocetin
+        salts: [Piracetam, Ginkgo biloba, Vinpocetine]
+      - list_number: 65
+        notification: S.O. 3349(E)
+        printed_name: Ginkgo biloba + methylcobalamin
+        salts: [Ginkgo biloba, Mecobalamin]
+      - list_number: 66
+        notification: S.O. 3350(E)
+        printed_name: Ginkgo biloba + methylcobalamin + Alpha lipoic acid + Pyridoxine HCl
+        salts: [Ginkgo biloba, Mecobalamin, Alpha lipoic acid, Pyridoxine]
+      - list_number: 67
+        notification: S.O. 3351(E)
+        printed_name: Ginseng Extract + Dried extract of Ginkgo Biloba
+        salts: [Ginseng, Ginkgo biloba]
+      - list_number: 68
+        notification: S.O. 3352(E)
+        printed_name: Meclizine HCl + Paracetamol + Caffeine
+        salts: [Meclizine, Paracetamol, Caffeine]
+      - list_number: 69
+        notification: S.O. 3353(E)
+        printed_name: Nicergoline + Vinpocetine
+        salts: [Nicergoline, Vinpocetine]
+      - list_number: 70
+        notification: S.O. 3354(E)
+        printed_name: Gamma Linolenic Acid + Methylcobalamin
+        salts: [Gamma linolenic acid, Mecobalamin]
+      - list_number: 71
+        notification: S.O. 3355(E)
+        printed_name: Beclomethasone Dipropionate + Neomycin Sulphate + Clotrimazole + Lignocaine HCl
+        salts: [Beclomethasone, Neomycin, Clotrimazole, Lignocaine]
+      - list_number: 72
+        notification: S.O. 3356(E)
+        printed_name: Boric acid + Phenylephrine HCl + Naphazoline Nitrate + Menthol + Camphor
+        salts: [Boric acid, Phenylephrine, Naphazoline, Menthol, Camphor]
+      - list_number: 73
+        notification: S.O. 3357(E)
+        printed_name: Naphazoline HCl + Chlorpheniramine Maleate + Zinc Sulphate + Hydroxy Propyl Methyl Cellulose
+        salts: [Naphazoline, Chlorpheniramine, Zinc sulphate, Hypromellose]
+      - list_number: 74
+        notification: S.O. 3358(E)
+        printed_name: Chlorpheniramine Maleate + Naphazoline HCl + Zinc Sulphate + Sodium Chloride + Hydroxy Propyl Methyl Cellulose
+        salts: [Chlorpheniramine, Naphazoline, Zinc sulphate, Sodium chloride, Hypromellose]
+      - list_number: 75
+        notification: S.O. 3359(E)
+        printed_name: Chlorpheniramine Maleate + Naphazoline HCl + Hydroxy Propyl Methyl Cellulose
+        salts: [Chlorpheniramine, Naphazoline, Hypromellose]
+      - list_number: 76
+        notification: S.O. 3360(E)
+        printed_name: Chlorpheniramine Maleate + Sodium Chloride + Boric Acid + Tetrahydrozoline HCl
+        salts: [Chlorpheniramine, Sodium chloride, Boric acid, Tetrahydrozoline]
+      - list_number: 77
+        notification: S.O. 3361(E)
+        printed_name: Chlorpheniramine Maleate + Phenylephrine HCl + Antipyrine
+        salts: [Chlorpheniramine, Phenylephrine, Antipyrine]
+      - list_number: 78
+        notification: S.O. 3362(E)
+        printed_name: Ketorolac Tromethamine + Chlorpheniramine Maleate + Phenylephrine HCl + Hydroxy Propyl Methyl Cellulose
+        salts: [Ketorolac, Chlorpheniramine, Phenylephrine, Hypromellose]
+      - list_number: 79
+        notification: S.O. 3363(E)
+        printed_name: Ketorolac Tromethamine + Flurometholone
+        salts: [Ketorolac, Fluorometholone]
+      - list_number: 80
+        notification: S.O. 3364(E)
+        printed_name: Naphazoline HCl + Zinc Sulphate + Boric Acid + Sodium Chloride + Chlorpheniramine Maleate
+        salts: [Naphazoline, Zinc sulphate, Boric acid, Sodium chloride, Chlorpheniramine]
+      - list_number: 81
+        notification: S.O. 3365(E)
+        printed_name: Naphazoline HCl + Hydroxy Propyl Methyl Cellulose + Boric Acid + Borax + Menthol + Camphor
+        salts: [Naphazoline, Hypromellose, Boric acid, Borax, Menthol, Camphor]
+      - list_number: 82
+        notification: S.O. 3366(E)
+        printed_name: Naphazoline HCl + Hydroxy Propyl Methyl Cellulose + Chlorpheniramine Maleate + Boric Acid + Sodium Chloride + Zinc Sulphate
+        salts: [Naphazoline, Hypromellose, Chlorpheniramine, Boric acid, Sodium chloride, Zinc sulphate]
+      - list_number: 83
+        notification: S.O. 3367(E)
+        printed_name: Naphazoline HCl + Hydroxy Propyl Methyl Cellulose + Chlorpheniramine Maleate + Boric Acid
+        salts: [Naphazoline, Hypromellose, Chlorpheniramine, Boric acid]
+      - list_number: 84
+        notification: S.O. 3368(E)
+        printed_name: Naphazoline HCl + Chlorpheniramine Maleate + Methyl Cellulose
+        salts: [Naphazoline, Chlorpheniramine, Methylcellulose]
+      - list_number: 85
+        notification: S.O. 3369(E)
+        printed_name: Naphazoline HCl + Hydroxy Methyl Cellulose + Boric Acid + Menthol + Camphor
+        salts: [Naphazoline, Hydroxymethylcellulose, Boric acid, Menthol, Camphor]
+      - list_number: 86
+        notification: S.O. 3370(E)
+        printed_name: Naphazoline HCl + Boric Acid + Menthol + Camphor + Methyl Cellulose + Chlorpheniramine Maleate + Zinc Sulphate + Sodium Chloride
+        salts: [Naphazoline, Boric acid, Menthol, Camphor, Methylcellulose, Chlorpheniramine, Zinc sulphate, Sodium chloride]
+      - list_number: 87
+        notification: S.O. 3371(E)
+        printed_name: Naphazoline HCl + Phenylephrine HCl + HPMC + Chlorpheniramine Maleate + Menthol + Camphor
+        salts: [Naphazoline, Phenylephrine, Hypromellose, Chlorpheniramine, Menthol, Camphor]
+      - list_number: 88
+        notification: S.O. 3372(E)
+        printed_name: Naphazoline HCl + Hydroxy Propyl Methyl Cellulose + Chlorpheniramine Maleate + Boric Acid + Sodium Chloride + Zinc Sulphate + Menthol + Camphor
+        salts: [Naphazoline, Hypromellose, Chlorpheniramine, Boric acid, Sodium chloride, Zinc sulphate, Menthol, Camphor]
+      - list_number: 89
+        notification: S.O. 3373(E)
+        printed_name: Naphazoline HCl + Hydroxy Propyl Methyl Cellulose + Chlorpheniramine Maleate + Boric Acid + Zinc Sulphate
+        salts: [Naphazoline, Hypromellose, Chlorpheniramine, Boric acid, Zinc sulphate]
+      - list_number: 90
+        notification: S.O. 3374(E)
+        printed_name: Naphazoline HCl + Azelastine HCl + Sodium Carboxy Methyl Cellulose + Menthol + Camphor + Stabilized Oxychlorocomplex
+        salts: [Naphazoline, Azelastine, Carmellose, Menthol, Camphor, Stabilized oxychloro complex]
+      - list_number: 91
+        notification: S.O. 3375(E)
+        printed_name: Naphazoline HCl + Sodium Carboxy Methyl Cellulose + Menthol + Camphor + Stabilized Oxychloro complex
+        salts: [Naphazoline, Carmellose, Menthol, Camphor, Stabilized oxychloro complex]
+      - list_number: 92
+        notification: S.O. 3376(E)
+        printed_name: Naphazoline Nitrate + Chlorpheniramine Maleate + Phenylephrine HCl + Hydroxy Methyl Cellulose + Boric Acid + Menthol + Camphor
+        salts: [Naphazoline, Chlorpheniramine, Phenylephrine, Hydroxymethylcellulose, Boric acid, Menthol, Camphor]
+      - list_number: 93
+        notification: S.O. 3377(E)
+        printed_name: Naphazoline Nitrate + Chlorpheniramine Maleate + Zinc Sulphate + Boric Acid + Sodium Chloride
+        salts: [Naphazoline, Chlorpheniramine, Zinc sulphate, Boric acid, Sodium chloride]
+      - list_number: 94
+        notification: S.O. 3378(E)
+        printed_name: Norfloxacin + Tinidazole (with Betacyclodextrin) Eye ointment
+        salts: [Norfloxacin, Tinidazole]
+        only_form: other
+        condition: "only as eye ointment, with betacyclodextrin"
+      - list_number: 95
+        notification: S.O. 3379(E)
+        printed_name: Ofloxacin + Beclomethasone Dipropionate + Lignocaine HCl
+        salts: [Ofloxacin, Beclomethasone, Lignocaine]
+      - list_number: 96
+        notification: S.O. 3380(E)
+        printed_name: Naphazoline HCl + Chlorpheniramine Maleate + Phenylephrine HCl + Menthol + Camphor
+        salts: [Naphazoline, Chlorpheniramine, Phenylephrine, Menthol, Camphor]
+      - list_number: 97
+        notification: S.O. 3381(E)
+        printed_name: Phenylephrine HCl + Naphazoline HCl + Menthol + Camphor + Hydroxy Propyl Methyl Cellulose
+        salts: [Phenylephrine, Naphazoline, Menthol, Camphor, Hypromellose]
+      - list_number: 98
+        notification: S.O. 3382(E)
+        printed_name: Phenylephrine HCl + Naphazoline HCl + Menthol + Camphor
+        salts: [Phenylephrine, Naphazoline, Menthol, Camphor]
+      - list_number: 99
+        notification: S.O. 3383(E)
+        printed_name: Sulphacetamide Sodium + Zinc Sulphate + Chlorpheniramine Maleate + Boric acid + Sodium Chloride
+        salts: [Sulphacetamide, Zinc sulphate, Chlorpheniramine, Boric acid, Sodium chloride]
+      - list_number: 100
+        notification: S.O. 3384(E)
+        printed_name: Zinc Sulphate + Boric acid + Naphazoline HCl + Sodium Chloride + Phenyl Ethyl Alcohol
+        salts: [Zinc sulphate, Boric acid, Naphazoline, Sodium chloride, Phenylethyl alcohol]
+      - list_number: 101
+        notification: S.O. 3385(E)
+        printed_name: Cetirizine HCl + Paracetamol + Phenylephrine HCl
+        salts: [Cetirizine, Paracetamol, Phenylephrine]
+      - list_number: 102
+        notification: S.O. 3386(E)
+        printed_name: Cetirizine HCl + Phenylephrine HCl
+        salts: [Cetirizine, Phenylephrine]
+      - list_number: 103
+        notification: S.O. 3387(E)
+        printed_name: Levocetirizine + Phenylephrine HCl
+        salts: [Levocetirizine, Phenylephrine]
+      - list_number: 104
+        notification: S.O. 3388(E)
+        printed_name: Levocetirizine + Phenylephrine HCl + Paracetamol
+        salts: [Levocetirizine, Phenylephrine, Paracetamol]
+      - list_number: 105
+        notification: S.O. 3389(E)
+        printed_name: Phenylephrine HCl + Paracetamol + Levocetirizine HCl + Menthol
+        salts: [Phenylephrine, Paracetamol, Levocetirizine, Menthol]
+      - list_number: 106
+        notification: S.O. 3390(E)
+        printed_name: Levocetirizine HCl + Ambroxol HCl + Paracetamol
+        salts: [Levocetirizine, Ambroxol, Paracetamol]
+      - list_number: 107
+        notification: S.O. 3391(E)
+        printed_name: Levocetirizine HCl + Ambroxol HCl + Phenylephrine HCl
+        salts: [Levocetirizine, Ambroxol, Phenylephrine]
+      - list_number: 108
+        notification: S.O. 3392(E)
+        printed_name: Diethylcarbamazine Citrate + Chlorpheniramine maleate
+        salts: [Diethylcarbamazine, Chlorpheniramine]
+      - list_number: 109
+        notification: S.O. 3393(E)
+        printed_name: Diethylcarbamazine Citrate + Levocetirizine HCl
+        salts: [Diethylcarbamazine, Levocetirizine]
+      - list_number: 110
+        notification: S.O. 3394(E)
+        printed_name: Ambroxol HCl + Phenylephrine HCl + Guaiphenesin
+        salts: [Ambroxol, Phenylephrine, Guaiphenesin]
+      - list_number: 111
+        notification: S.O. 3395(E)
+        printed_name: Bromhexine HCl + Phenylephrine HCl
+        salts: [Bromhexine, Phenylephrine]
+      - list_number: 112
+        notification: S.O. 3396(E)
+        printed_name: Etofylline + Theophylline anhydrous eq. to Theophylline hydrate + Ambroxol HCl
+        salts: [Etofylline, Theophylline, Ambroxol]
+      - list_number: 113
+        notification: S.O. 3397(E)
+        printed_name: Etofylline + Theophylline anhydrous eq. to Theophylline hydrate + Montelukast
+        salts: [Etofylline, Theophylline, Montelukast]
+      - list_number: 114
+        notification: S.O. 3398(E)
+        printed_name: Ambroxol HCl + Terbutaline Sulphate + Ammonium Chloride + Guaiphenesin + Menthol
+        salts: [Ambroxol, Terbutaline, Ammonium chloride, Guaiphenesin, Menthol]
+      - list_number: 115
+        notification: S.O. 3399(E)
+        printed_name: Ambroxol HCl + Salbutamol Sulphate + Ammonium Chloride + Guaiphenesin + Menthol
+        salts: [Ambroxol, Salbutamol, Ammonium chloride, Guaiphenesin, Menthol]
+      - list_number: 116
+        notification: S.O. 3400(E)
+        printed_name: Cetirizine HCl + Terbutaline Sulphate + Ambroxol HCl + Guaiphenesin
+        salts: [Cetirizine, Terbutaline, Ambroxol, Guaiphenesin]
+      - list_number: 117
+        notification: S.O. 3401(E)
+        printed_name: Dextromethorphan Hydrobromide + Chlorpheniramine Maleate + Ammonium Chloride + Sodium Citrate + Menthol
+        salts: [Dextromethorphan, Chlorpheniramine, Ammonium chloride, Sodium citrate, Menthol]
+      - list_number: 118
+        notification: S.O. 3402(E)
+        printed_name: Salbutamol Sulphate + Bromhexine HCl + Guaiphenesin + Ammonium Chloride + Menthol
+        salts: [Salbutamol, Bromhexine, Guaiphenesin, Ammonium chloride, Menthol]
+      - list_number: 119
+        notification: S.O. 3403(E)
+        printed_name: Terbutaline Sulphate + Bromhexine HCl + Chlorpheniramine Maleate
+        salts: [Terbutaline, Bromhexine, Chlorpheniramine]
+      - list_number: 120
+        notification: S.O. 3404(E)
+        printed_name: Chlorpheniramine Maleate + P.G Sulphonate + Ammonium Chloride + Sodium Citrate + Menthol
+        salts: [Chlorpheniramine, Potassium guaiacolsulphonate, Ammonium chloride, Sodium citrate, Menthol]
+      - list_number: 121
+        notification: S.O. 3405(E)
+        printed_name: Aminophylline + Ammonium Chloride + Sodium Citrate
+        salts: [Aminophylline, Ammonium chloride, Sodium citrate]
+      - list_number: 122
+        notification: S.O. 3406(E)
+        printed_name: Paracetamol + Chlorpheniramine Maleate + Phenyl Propanolamine
+        salts: [Paracetamol, Chlorpheniramine, Phenylpropanolamine]
+      - list_number: 123
+        notification: S.O. 3407(E)
+        printed_name: Trithioparamethoxyphenyl Propene + Chlorpheniramine Maleate
+        salts: [Trithioparamethoxyphenylpropene, Chlorpheniramine]
+      - list_number: 124
+        notification: S.O. 3408(E)
+        printed_name: Aceclofenac 50mg + Paracetamol 125mg oral liquid
+        salts: [Aceclofenac, Paracetamol]
+        strengths: ["50 mg", "125 mg"]
+        only_form: oral_liquid
+      - list_number: 125
+        notification: S.O. 3409(E)
+        printed_name: Aceclofenac 50mg + Paracetamol 125mg tablet
+        salts: [Aceclofenac, Paracetamol]
+        strengths: ["50 mg", "125 mg"]
+        only_form: tablet
+      - list_number: 126
+        notification: S.O. 3410(E)
+        printed_name: Adenosine triphosphate diphosphate + Magnesium Orotate
+        salts: [Adenosine triphosphate, Magnesium orotate]
+      - list_number: 127
+        notification: S.O. 3411(E)
+        printed_name: Amoxicillin Trihydrate + Dicloxacillin Sodium + Lactobacillus
+        salts: [Amoxicillin, Dicloxacillin, Lactobacillus]
+      - list_number: 128
+        notification: S.O. 3412(E)
+        printed_name: Camylofin Dihydrochloride 25 mg + Paracetamol 300mg
+        salts: [Camylofin, Paracetamol]
+        strengths: ["25 mg", "300 mg"]
+      - list_number: 129
+        notification: S.O. 3413(E)
+        printed_name: Cefixime + Acetyl Cysteine
+        salts: [Cefixime, Acetylcysteine]
+      - list_number: 130
+        notification: S.O. 3414(E)
+        printed_name: Cephalexin Monohydrate + Serratiopeptidase
+        salts: [Cephalexin, Serratiopeptidase]
+      - list_number: 131
+        notification: S.O. 3415(E)
+        printed_name: Cetyl Myristoleate + glucosamine Sulphate Potassium + Methyl Sulfonyl methane
+        salts: [Cetyl myristoleate, Glucosamine, Dimethyl sulfone]
+      - list_number: 132
+        notification: S.O. 3416(E)
+        printed_name: Diacerin IP + Glucosamine Sulphate Potassium Chloride USP + MSM (Methylsulphonyl Methane) + Cetyl Myristoleate
+        salts: [Diacerein, Glucosamine, Dimethyl sulfone, Cetyl myristoleate]
+      - list_number: 133
+        notification: S.O. 3417(E)
+        printed_name: Paracetamol + Diclofenac Potassium + Caffeine Anhydrous
+        salts: [Paracetamol, Diclofenac, Caffeine]
+      - list_number: 134
+        notification: S.O. 3418(E)
+        printed_name: Diclofenac sodium + Thiocolchicoside Injection
+        salts: [Diclofenac, Thiocolchicoside]
+        only_form: injection
+      - list_number: 135
+        notification: S.O. 3419(E)
+        printed_name: Doxycycline + Ornidazole + Bromelain + Lactobacillus Rhamnosus + Lactobacillus Reuteri RC
+        salts: [Doxycycline, Ornidazole, Bromelain, Lactobacillus rhamnosus, Lactobacillus reuteri]
+      - list_number: 136
+        notification: S.O. 3420(E)
+        printed_name: Doxycycline HCl + Betacyclodextrin + Serratiopeptidase
+        salts: [Doxycycline, Betacyclodextrin, Serratiopeptidase]
+      - list_number: 137
+        notification: S.O. 3421(E)
+        printed_name: Erythromycin stearate eq.to Erythromycin + Lactic acid Bacillus
+        salts: [Erythromycin, Lactobacillus sporogenes]
+      - list_number: 138
+        notification: S.O. 3422(E)
+        printed_name: Etodolac + Paracetamol + Serratiopeptidase
+        salts: [Etodolac, Paracetamol, Serratiopeptidase]
+      - list_number: 139
+        notification: S.O. 3423(E)
+        printed_name: Flupirtine Maleate 400 mg + Paracetamol 325 mg tablet
+        salts: [Flupirtine, Paracetamol]
+        strengths: ["400 mg", "325 mg"]
+        only_form: tablet
+      - list_number: 140
+        notification: S.O. 3424(E)
+        printed_name: Glucosamine sulphate potassium chloride 410 mg + Chondroitin Sulphate 100 mg
+        salts: [Glucosamine, Chondroitin]
+        strengths: ["410 mg", "100 mg"]
+      - list_number: 141
+        notification: S.O. 3425(E)
+        printed_name: Glucosamine sulphate potassium chloride + Methyl Sulphonyl Methane (MSM) + Sodium Borate + Copper Sulphate pentahydrate + Manganese Sulphate + Vitamin D3
+        salts: [Glucosamine, Dimethyl sulfone, Borax, Copper sulphate, Manganese sulphate, Vitamin D3]
+      - list_number: 142
+        notification: S.O. 3426(E)
+        printed_name: Glucosamine Sulphate + Sodium chloride + Manganese + Boron + Zinc + Copper
+        salts: [Glucosamine, Sodium chloride, Manganese, Boron, Zinc, Copper]
+      - list_number: 143
+        notification: S.O. 3427(E)
+        printed_name: Glucosamine sulphate + Chondroitin sulphate + Methylsulfonylmethane + Vitamin D3 + Vitamin E + Vitamin C + Selenium + Elemental Zinc + Elemental Manganese + Elemental Chromium + Elemental Copper + Elemental Boron
+        salts: [Glucosamine, Chondroitin, Dimethyl sulfone, Vitamin D3, Vitamin E, Vitamin C, Selenium, Zinc, Manganese, Chromium, Copper, Boron]
+      - list_number: 144
+        notification: S.O. 3428(E)
+        printed_name: Glucosamine sulphate + Methyl sufonyl methane + manganese sulphate + Vit E acetate + calcium Carbonate
+        salts: [Glucosamine, Dimethyl sulfone, Manganese sulphate, Vitamin E, Calcium carbonate]
+      - list_number: 145
+        notification: S.O. 3429(E)
+        printed_name: Glucosamine Sulphate + Vitamin E acetate + Calcium Pantothenate + Vitamin D3
+        salts: [Glucosamine, Vitamin E, Calcium pantothenate, Vitamin D3]
+      - list_number: 146
+        notification: S.O. 3430(E)
+        printed_name: Glucosamine Sulphate Potassium chloride + Calcium Carbonate from an organic source (oyster shell) eq. to elemental calcium + Vitamin D3
+        salts: [Glucosamine, Calcium carbonate, Vitamin D3]
+      - list_number: 147
+        notification: S.O. 3431(E)
+        printed_name: Cetyl Myristoleate + Glucosamine Sulphate Potassium chloride + Methyl sulfonyl methane
+        salts: [Cetyl myristoleate, Glucosamine, Dimethyl sulfone]
+      - list_number: 148
+        notification: S.O. 3432(E)
+        printed_name: Glucosamine Sulphate Potassium chloride + Methyl sulfonyl methane + Calcium carbonate + Vitamin E + Manganese
+        salts: [Glucosamine, Dimethyl sulfone, Calcium carbonate, Vitamin E, Manganese]
+      - list_number: 149
+        notification: S.O. 3433(E)
+        printed_name: Glucosamine Sulphate Potassium chloride + Calcium carbonate + Methyl sulfonyl methane + Vit D3
+        salts: [Glucosamine, Calcium carbonate, Dimethyl sulfone, Vitamin D3]
+      - list_number: 150
+        notification: S.O. 3434(E)
+        printed_name: Glucosamine Sulphate Potassium + Methyl sulphate Sodium + Sulphonyl Methane + Chondroitin Sulphate Sodium + Calcium Carbonate + Vitamin D3 + Sodium Borate + Cupric Oxide + Colloidal Silicon Dioxide + Manganese Chloride
+        salts: [Glucosamine, Dimethyl sulfone, Chondroitin, Calcium carbonate, Vitamin D3, Borax, Cupric oxide, Colloidal silicon dioxide, Manganese chloride]
+      - list_number: 151
+        notification: S.O. 3435(E)
+        printed_name: Methocarbamol + Diclofenac Sodium Injection
+        salts: [Methocarbamol, Diclofenac]
+        only_form: injection
+      - list_number: 152
+        notification: S.O. 3436(E)
+        printed_name: Paracetamol + Pentazocin
+        salts: [Paracetamol, Pentazocine]
+      - list_number: 153
+        notification: S.O. 3437(E)
+        printed_name: Sucralfate + Domperidone + Simethicone
+        salts: [Sucralfate, Domperidone, Simethicone]
+      - list_number: 154
+        notification: S.O. 3438(E)
+        printed_name: Sulfaquinoxaline + Diaveridine HCl + Vitamin K
+        salts: [Sulfaquinoxaline, Diaveridine, Vitamin K]
+      - list_number: 155
+        notification: S.O. 3439(E)
+        printed_name: Tramadol HCl + Dicyclomine HCl + Domperidone
+        salts: [Tramadol, Dicyclomine, Domperidone]
+      - list_number: 156
+        notification: S.O. 3440(E)
+        printed_name: Tramadol HCl + Paracetamol + Caffeine + Taurine
+        salts: [Tramadol, Paracetamol, Caffeine, Taurine]
+  - document: fdc-ban-2023
+    starts_on: 2023-06-02
+    bans:
+      - list_number: 1
+        notification: S.O. 2394(E)
+        printed_name: Nimesulide + Paracetamol dispersible tablets
+        salts: [Nimesulide, Paracetamol]
+        condition: only dispersible tablets
+      - list_number: 2
+        notification: S.O. 2395(E)
+        printed_name: Amoxicillin + Bromhexine
+        salts: [Amoxicillin, Bromhexine]
+      - list_number: 3
+        notification: S.O. 2396(E)
+        printed_name: Pholcodine + Promethazine
+        salts: [Pholcodine, Promethazine]
+      - list_number: 4
+        notification: S.O. 2397(E)
+        printed_name: Chlorpheniramine maleate + Dextromethorphan + Guaiphenesin + Ammonium Chloride + Menthol
+        salts: [Chlorpheniramine, Dextromethorphan, Guaiphenesin, Ammonium chloride, Menthol]
+      - list_number: 5
+        notification: S.O. 2398(E)
+        printed_name: Chlopheniramine Maleate + Codeine Syrup
+        salts: [Chlorpheniramine, Codeine]
+        only_form: oral_liquid
+      - list_number: 6
+        notification: S.O. 2399(E)
+        printed_name: Ammomium Chloride + Bromhexine + Dextromethorphan
+        salts: [Ammonium chloride, Bromhexine, Dextromethorphan]
+      - list_number: 7
+        notification: S.O. 2400(E)
+        printed_name: Bromhexine + Dextromethorphan + Ammonium Chloride + Mentho
+        salts: [Bromhexine, Dextromethorphan, Ammonium chloride, Menthol]
+      - list_number: 8
+        notification: S.O. 2401(E)
+        printed_name: Dextromethorphan + Chlorpheniramine + Guaiphenesin + Ammonium Chloride
+        salts: [Dextromethorphan, Chlorpheniramine, Guaiphenesin, Ammonium chloride]
+      - list_number: 9
+        notification: S.O. 2402(E)
+        printed_name: Paracetamol + Bromhexine + Phenylephrine + Chlorpheniramine + Guaiphenesin
+        salts: [Paracetamol, Bromhexine, Phenylephrine, Chlorpheniramine, Guaiphenesin]
+      - list_number: 10
+        notification: S.O. 2403(E)
+        printed_name: Salbutamol + Bromhexine
+        salts: [Salbutamol, Bromhexine]
+      - list_number: 11
+        notification: S.O. 2404(E)
+        printed_name: Chlorpheniramine + Codeine Phosphate + Menthol Syrup
+        salts: [Chlorpheniramine, Codeine, Menthol]
+        only_form: oral_liquid
+      - list_number: 12
+        notification: S.O. 2405(E)
+        printed_name: Phenytoin + Phenobarbitone sodium
+        salts: [Phenytoin, Phenobarbitone]
+      - list_number: 13
+        notification: "S.O. 2406(E), strength 1"
+        printed_name: "Ammonium Chloride + Sodium Citrate + Chlorpheniramine Maleate + Menthol (100mg + 40mg + 2.5mg + 0.9mg) , (125mg + 55mg + 4mg + 1mg) , (110mg + 46mg + 3mg + 0.9mg) & (130mg + 55mg + 3mg + 0.5mg) per 5ml syrup"
+        salts: [Ammonium chloride, Sodium citrate, Chlorpheniramine, Menthol]
+        strengths: ["100 mg", "40 mg", "2.5 mg", "0.9 mg"]
+        only_form: oral_liquid
+      - list_number: 13
+        notification: "S.O. 2406(E), strength 2"
+        printed_name: "Ammonium Chloride + Sodium Citrate + Chlorpheniramine Maleate + Menthol (100mg + 40mg + 2.5mg + 0.9mg) , (125mg + 55mg + 4mg + 1mg) , (110mg + 46mg + 3mg + 0.9mg) & (130mg + 55mg + 3mg + 0.5mg) per 5ml syrup"
+        salts: [Ammonium chloride, Sodium citrate, Chlorpheniramine, Menthol]
+        strengths: ["125 mg", "55 mg", "4 mg", "1 mg"]
+        only_form: oral_liquid
+      - list_number: 13
+        notification: "S.O. 2406(E), strength 3"
+        printed_name: "Ammonium Chloride + Sodium Citrate + Chlorpheniramine Maleate + Menthol (100mg + 40mg + 2.5mg + 0.9mg) , (125mg + 55mg + 4mg + 1mg) , (110mg + 46mg + 3mg + 0.9mg) & (130mg + 55mg + 3mg + 0.5mg) per 5ml syrup"
+        salts: [Ammonium chloride, Sodium citrate, Chlorpheniramine, Menthol]
+        strengths: ["110 mg", "46 mg", "3 mg", "0.9 mg"]
+        only_form: oral_liquid
+      - list_number: 13
+        notification: "S.O. 2406(E), strength 4"
+        printed_name: "Ammonium Chloride + Sodium Citrate + Chlorpheniramine Maleate + Menthol (100mg + 40mg + 2.5mg + 0.9mg) , (125mg + 55mg + 4mg + 1mg) , (110mg + 46mg + 3mg + 0.9mg) & (130mg + 55mg + 3mg + 0.5mg) per 5ml syrup"
+        salts: [Ammonium chloride, Sodium citrate, Chlorpheniramine, Menthol]
+        strengths: ["130 mg", "55 mg", "3 mg", "0.5 mg"]
+        only_form: oral_liquid
+      - list_number: 14
+        notification: S.O. 2407(E)
+        printed_name: Salbutamol + Hydroxyethyltheophylline (Etofylline) + Bromhexine
+        salts: [Salbutamol, Etofylline, Bromhexine]
+  - document: prohibited-list-2021
+    starts_on: 2018-09-07
+    not_entered:
+      - reason: "names a group of medicines, such as vitamins or painkillers, and medoRa has no list of the members"
+        list_numbers: [2, 3, 9, 10, 11, 13, 15, 16, 25, 27, 29, 33, 34, 35, 36, 37, 38, 39, 41, 45, 46, 47, 48, 49, 50, 54, 55, 64, 66, 69, 70, 518]
+      - reason: "depends on an amount or a use that medoRa does not know"
+        list_numbers: [4, 5, 6, 26, 28, 30, 31, 32, 40, 51, 56, 81, 84, 89]
+      - reason: "not a medicine for people, or not a medicine"
+        list_numbers: [60, 78, 90]
+      - reason: "the ban was lifted again; conditions for the package leaflet remain"
+        list_numbers: [92, 94]
+      - reason: "a mixture that no list names by its ingredients (opium and ipecacuanha)"
+        list_numbers: [43, 44]
+      - reason: "names two forms of one ingredient. medoRa stores the ingredient once, and the usual medicine with one form is legal"
+        list_numbers: [188, 272]
+      - reason: "only slow-release tablets, and the usual tablet with the same ingredients is legal and very common"
+        list_numbers: [159]
+    bans:
+      - list_number: 1
+        notification: "G.S.R. 578(E), list no. 1"
+        printed_name: Amidopyrine
+        salts: [Amidopyrine]
+        covers: any_medicine
+        starts_on: 1983-07-23
+      - list_number: 7
+        notification: "G.S.R. 578(E), list no. 7 a"
+        printed_name: Fixed dose combinations of Sodium Bromide/chloral hydrate with other drugs
+        salts: [Sodium bromide]
+        covers: any_combination
+        starts_on: 1983-07-23
+      - list_number: 7
+        notification: "G.S.R. 578(E), list no. 7 b"
+        printed_name: Fixed dose combinations of Sodium Bromide/chloral hydrate with other drugs
+        salts: [Chloral hydrate]
+        covers: any_combination
+        starts_on: 1983-07-23
+      - list_number: 8
+        notification: "G.S.R. 578(E), list no. 8"
+        printed_name: Phenacetin
+        salts: [Phenacetin]
+        covers: any_medicine
+        starts_on: 1983-07-23
+      - list_number: 12
+        notification: "G.S.R. 578(E), list no. 12 a"
+        printed_name: Fixed dose combinations of any other Tetracycline with Vitamin C
+        salts: [Tetracycline, Vitamin C]
+        covers: any_medicine
+        starts_on: 1983-07-23
+      - list_number: 12
+        notification: "G.S.R. 578(E), list no. 12 b"
+        printed_name: Fixed dose combinations of any other Tetracycline with Vitamin C
+        salts: [Doxycycline, Vitamin C]
+        covers: any_medicine
+        starts_on: 1983-07-23
+      - list_number: 12
+        notification: "G.S.R. 578(E), list no. 12 c"
+        printed_name: Fixed dose combinations of any other Tetracycline with Vitamin C
+        salts: [Oxytetracycline, Vitamin C]
+        covers: any_medicine
+        starts_on: 1983-07-23
+      - list_number: 12
+        notification: "G.S.R. 578(E), list no. 12 d"
+        printed_name: Fixed dose combinations of any other Tetracycline with Vitamin C
+        salts: [Demeclocycline, Vitamin C]
+        covers: any_medicine
+        starts_on: 1983-07-23
+      - list_number: 14
+        notification: "G.S.R. 1057(E), list no. 14 a"
+        printed_name: Fixed dose combinations of Chloramphenicol with any other drug for internal use
+        salts: [Chloramphenicol]
+        covers: any_combination
+        only_form: tablet
+        starts_on: 1988-11-03
+      - list_number: 14
+        notification: "G.S.R. 1057(E), list no. 14 b"
+        printed_name: Fixed dose combinations of Chloramphenicol with any other drug for internal use
+        salts: [Chloramphenicol]
+        covers: any_combination
+        only_form: capsule
+        starts_on: 1988-11-03
+      - list_number: 14
+        notification: "G.S.R. 1057(E), list no. 14 c"
+        printed_name: Fixed dose combinations of Chloramphenicol with any other drug for internal use
+        salts: [Chloramphenicol]
+        covers: any_combination
+        only_form: oral_liquid
+        starts_on: 1988-11-03
+      - list_number: 14
+        notification: "G.S.R. 1057(E), list no. 14 d"
+        printed_name: Fixed dose combinations of Chloramphenicol with any other drug for internal use
+        salts: [Chloramphenicol]
+        covers: any_combination
+        only_form: injection
+        starts_on: 1988-11-03
+      - list_number: 17
+        notification: "G.S.R. 578(E), list no. 17"
+        printed_name: Penicillin skin/eye Ointment
+        salts: [Penicillin]
+        covers: any_medicine
+        only_form: topical
+        starts_on: 1983-07-23
+      - list_number: 18
+        notification: "G.S.R. 578(E), list no. 18"
+        printed_name: Tetracycline Liquid Oral preparations
+        salts: [Tetracycline]
+        covers: any_medicine
+        only_form: oral_liquid
+        starts_on: 1983-07-23
+      - list_number: 19
+        notification: "G.S.R. 578(E), list no. 19"
+        printed_name: Nialamide
+        salts: [Nialamide]
+        covers: any_medicine
+        starts_on: 1983-07-23
+      - list_number: 20
+        notification: "G.S.R. 578(E), list no. 20"
+        printed_name: Practolol
+        salts: [Practolol]
+        covers: any_medicine
+        starts_on: 1983-07-23
+      - list_number: 21
+        notification: "G.S.R. 578(E), list no. 21"
+        printed_name: "Methapyrilene, its salts"
+        salts: [Methapyrilene]
+        covers: any_medicine
+        starts_on: 1983-07-23
+      - list_number: 22
+        notification: "G.S.R. 49(E), list no. 22"
+        printed_name: Methaqualone
+        salts: [Methaqualone]
+        covers: any_medicine
+        starts_on: 1984-01-31
+      - list_number: 23
+        notification: "G.S.R. 322(E), list no. 23"
+        printed_name: Oxytetracycline Liquid Oral preparations
+        salts: [Oxytetracycline]
+        covers: any_medicine
+        only_form: oral_liquid
+        starts_on: 1984-05-03
+      - list_number: 24
+        notification: "G.S.R. 322(E), list no. 24"
+        printed_name: Demeclocycline Liquid Oral preparations
+        salts: [Demeclocycline]
+        covers: any_medicine
+        only_form: oral_liquid
+        starts_on: 1984-05-03
+      - list_number: 42
+        notification: "G.S.R. 304(E), list no. 42"
+        printed_name: Chloral Hydrate as a drug
+        salts: [Chloral hydrate]
+        covers: any_medicine
+        starts_on: 1991-06-07
+      - list_number: 52
+        notification: "G.S.R. 633(E), list no. 52 a"
+        printed_name: Fixed dose combination of Oxyphenbutazone or Phenylbutazone with any other drug
+        salts: [Oxyphenbutazone]
+        covers: any_combination
+        starts_on: 1995-09-13
+      - list_number: 52
+        notification: "G.S.R. 633(E), list no. 52 b"
+        printed_name: Fixed dose combination of Oxyphenbutazone or Phenylbutazone with any other drug
+        salts: [Phenylbutazone]
+        covers: any_combination
+        starts_on: 1995-09-13
+      - list_number: 53
+        notification: "G.S.R. 405(E), list no. 53"
+        printed_name: Fixed dose combination of Analgin with any other drug
+        salts: [Metamizole]
+        covers: any_combination
+        starts_on: 1996-06-03
+      - list_number: 57
+        notification: "G.S.R. 499(E), list no. 57"
+        printed_name: Fenfluramine
+        salts: [Fenfluramine]
+        covers: any_medicine
+        starts_on: 1998-08-14
+      - list_number: 58
+        notification: "G.S.R. 499(E), list no. 58"
+        printed_name: Dexfenfluramine
+        salts: [Dexfenfluramine]
+        covers: any_medicine
+        starts_on: 1998-08-14
+      - list_number: 59
+        notification: "G.S.R. 169(E), list no. 59"
+        printed_name: Fixed dose combination of Diazepam and Diphenhydramine Hydrochloride
+        salts: [Diazepam, Diphenhydramine]
+        starts_on: 2001-03-12
+      - list_number: 61
+        notification: "G.S.R. 93(E), list no. 61"
+        printed_name: "Parenteral preparations: fixed combination of streptomycin with penicillin"
+        salts: [Streptomycin, Penicillin]
+        covers: any_medicine
+        only_form: injection
+        starts_on: 1997-02-25
+      - list_number: 62
+        notification: "G.S.R. 702(E), list no. 62"
+        printed_name: "Fixed dose combination of Vitamin B1, Vitamin B6 and Vitamin B12 for human use"
+        salts: [Thiamine, Pyridoxine, Cyanocobalamin]
+        starts_on: 1999-10-14
+      - list_number: 63
+        notification: "G.S.R. 814(E), list no. 63"
+        printed_name: Fixed dose combination of haemoglobin in any form (natural or synthetic)
+        salts: [Haemoglobin]
+        covers: any_combination
+        starts_on: 1999-12-16
+      - list_number: 65
+        notification: "G.S.R. 170(E), list no. 65"
+        printed_name: Fixed dose combination of Nitrofurantoin and trimethoprim
+        salts: [Nitrofurantoin, Trimethoprim]
+        starts_on: 2001-03-12
+      - list_number: 67
+        notification: "G.S.R. 170(E), list no. 67 a"
+        printed_name: Fixed dose combination of Phenobarbitone with Hyoscin and/or Hyoscyamine
+        salts: [Phenobarbitone, Hyoscine]
+        covers: any_medicine
+        starts_on: 2001-03-12
+      - list_number: 67
+        notification: "G.S.R. 170(E), list no. 67 b"
+        printed_name: Fixed dose combination of Phenobarbitone with Hyoscin and/or Hyoscyamine
+        salts: [Phenobarbitone, Hyoscyamine]
+        covers: any_medicine
+        starts_on: 2001-03-12
+      - list_number: 68
+        notification: "G.S.R. 170(E), list no. 68 a"
+        printed_name: Fixed dose combination of Phenobarbitone with Ergotamine and/or Belladona
+        salts: [Phenobarbitone, Ergotamine]
+        covers: any_medicine
+        starts_on: 2001-03-12
+      - list_number: 68
+        notification: "G.S.R. 170(E), list no. 68 b"
+        printed_name: Fixed dose combination of Phenobarbitone with Ergotamine and/or Belladona
+        salts: [Phenobarbitone, Belladonna]
+        covers: any_medicine
+        starts_on: 2001-03-12
+      - list_number: 71
+        notification: "G.S.R. 170(E), list no. 71"
+        printed_name: Fixed dose combination of Loperamide Hydrochloride with Furazolidone
+        salts: [Loperamide, Furazolidone]
+        starts_on: 2001-03-12
+      - list_number: 72
+        notification: "G.S.R. 170(E), list no. 72 a"
+        printed_name: Fixed dose combination of Cyproheptadine with Lysine or Peptone
+        salts: [Cyproheptadine, Lysine]
+        covers: any_medicine
+        starts_on: 2001-03-12
+      - list_number: 72
+        notification: "G.S.R. 170(E), list no. 72 b"
+        printed_name: Fixed dose combination of Cyproheptadine with Lysine or Peptone
+        salts: [Cyproheptadine, Peptone]
+        covers: any_medicine
+        starts_on: 2001-03-12
+      - list_number: 73
+        notification: "G.S.R. 191(E), list no. 73"
+        printed_name: Astemizole
+        salts: [Astemizole]
+        covers: any_medicine
+        starts_on: 2003-03-05
+      - list_number: 74
+        notification: "G.S.R. 191(E), list no. 74"
+        printed_name: Terfinadine
+        salts: [Terfenadine]
+        covers: any_medicine
+        starts_on: 2003-03-05
+      - list_number: 75
+        notification: "G.S.R. 780(E), list no. 75"
+        printed_name: Phenformin
+        salts: [Phenformin]
+        covers: any_medicine
+        starts_on: 2003-10-01
+      - list_number: 76
+        notification: "G.S.R. 810(E), list no. 76"
+        printed_name: Rofecoxib and its formulations
+        salts: [Rofecoxib]
+        covers: any_medicine
+        starts_on: 2004-12-13
+      - list_number: 77
+        notification: "G.S.R. 510(E), list no. 77"
+        printed_name: Valdecoxib and its formulations
+        salts: [Valdecoxib]
+        covers: any_medicine
+        starts_on: 2005-07-28
+      - list_number: 79
+        notification: "G.S.R. 884(E), list no. 79"
+        printed_name: Rimonabant
+        salts: [Rimonabant]
+        covers: any_medicine
+        starts_on: 2009-12-11
+      - list_number: 80
+        notification: "G.S.R. 910(E), list no. 80"
+        printed_name: Rosiglitazone
+        salts: [Rosiglitazone]
+        covers: any_medicine
+        starts_on: 2010-11-12
+      - list_number: 82
+        notification: "G.S.R. 82(E), list no. 82"
+        printed_name: Cisapride and its formulations for human use
+        salts: [Cisapride]
+        covers: any_medicine
+        starts_on: 2011-02-10
+      - list_number: 83
+        notification: "G.S.R. 82(E), list no. 83"
+        printed_name: Phenylpropanolamine and its formulations for human use
+        salts: [Phenylpropanolamine]
+        covers: any_medicine
+        condition: put on hold by the High Court of Madras (status of November 2021)
+        starts_on: 2011-02-10
+      - list_number: 85
+        notification: "G.S.R. 82(E), list no. 85"
+        printed_name: Sibutramine and its formulations for human use
+        salts: [Sibutramine]
+        covers: any_medicine
+        starts_on: 2011-02-10
+      - list_number: 86
+        notification: "G.S.R. 82(E), list no. 86"
+        printed_name: R-Sibutramine and its formulations for human use
+        salts: [R-sibutramine]
+        covers: any_medicine
+        starts_on: 2011-02-10
+      - list_number: 87
+        notification: "G.S.R. 218(E), list no. 87 a"
+        printed_name: Gatifloxacin formulation for systemic use in human by any route including oral and injectable
+        salts: [Gatifloxacin]
+        covers: any_medicine
+        only_form: tablet
+        starts_on: 2011-03-16
+      - list_number: 87
+        notification: "G.S.R. 218(E), list no. 87 b"
+        printed_name: Gatifloxacin formulation for systemic use in human by any route including oral and injectable
+        salts: [Gatifloxacin]
+        covers: any_medicine
+        only_form: capsule
+        starts_on: 2011-03-16
+      - list_number: 87
+        notification: "G.S.R. 218(E), list no. 87 c"
+        printed_name: Gatifloxacin formulation for systemic use in human by any route including oral and injectable
+        salts: [Gatifloxacin]
+        covers: any_medicine
+        only_form: oral_liquid
+        starts_on: 2011-03-16
+      - list_number: 87
+        notification: "G.S.R. 218(E), list no. 87 d"
+        printed_name: Gatifloxacin formulation for systemic use in human by any route including oral and injectable
+        salts: [Gatifloxacin]
+        covers: any_medicine
+        only_form: injection
+        starts_on: 2011-03-16
+      - list_number: 88
+        notification: "G.S.R. 218(E), list no. 88"
+        printed_name: Tegaserod and its formulations
+        salts: [Tegaserod]
+        covers: any_medicine
+        starts_on: 2011-03-16
+      - list_number: 91
+        notification: "G.S.R. 332(E), list no. 91"
+        printed_name: Dextropropoxyphene and formulations containing Dextropropoxyphene for human use
+        salts: [Dextropropoxyphene]
+        covers: any_medicine
+        condition: "allowed since 13 April 2017 for cancer pain only, at most 300 mg a day"
+        starts_on: 2013-05-23
+      - list_number: 93
+        notification: "G.S.R. 498(E), list no. 93"
+        printed_name: Fixed dose combination of Flupenthixol + Melitracen for human use
+        salts: [Flupentixol, Melitracen]
+        starts_on: 2014-07-11
+      - list_number: 95
+        notification: S.O. 712(E)
+        printed_name: Nimesulide + Paracetamol dispersible tablets
+        salts: [Nimesulide, Paracetamol]
+        condition: only dispersible tablets; under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 96
+        notification: S.O. 713(E)
+        printed_name: Paracetamol + Phenylephrine + Caffeine
+        salts: [Paracetamol, Phenylephrine, Caffeine]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 97
+        notification: S.O. 777(E)
+        printed_name: Amoxicillin + Bromhexine
+        salts: [Amoxicillin, Bromhexine]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 98
+        notification: S.O. 789(E)
+        printed_name: Pholcodine + Promethazine
+        salts: [Pholcodine, Promethazine]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 99
+        notification: S.O. 795(E)
+        printed_name: Imipramine + Diazepam
+        salts: [Imipramine, Diazepam]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 100
+        notification: S.O. 869(E)
+        printed_name: Chlorpheniramine maleate + Dextromethorphan + Dextromethophan + Guaiphenesin + Ammonium chloride + menthol
+        salts: [Chlorpheniramine, Dextromethorphan, Guaiphenesin, Ammonium chloride, Menthol]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 101
+        notification: S.O. 909(E)
+        printed_name: Chlopheniramine Maleate + Codeine Syrup
+        salts: [Chlorpheniramine, Codeine]
+        only_form: oral_liquid
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 102
+        notification: S.O. 922(E)
+        printed_name: Ammonium Chloride + Bromhexine + Dextromethorphan
+        salts: [Ammonium chloride, Bromhexine, Dextromethorphan]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 103
+        notification: S.O. 926(E)
+        printed_name: Bromhexine + Dextromethorphan + Ammonium Chloride + Menthol
+        salts: [Bromhexine, Dextromethorphan, Ammonium chloride, Menthol]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 104
+        notification: S.O. 930(E)
+        printed_name: Dextromethorphan + Chlorpheniramine + Guaifenesin + Ammonium Chloride
+        salts: [Dextromethorphan, Chlorpheniramine, Guaiphenesin, Ammonium chloride]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 105
+        notification: S.O. 950(E)
+        printed_name: Caffeine + Paracetamol + Phenylephrine + Chlorpheniramine
+        salts: [Caffeine, Paracetamol, Phenylephrine, Chlorpheniramine]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 106
+        notification: S.O. 977(E)
+        printed_name: Paracetamol + Bromhexine + Phenylephrine + Chlorpheniramine + Guaifenesin
+        salts: [Paracetamol, Bromhexine, Phenylephrine, Chlorpheniramine, Guaiphenesin]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 107
+        notification: S.O. 978(E)
+        printed_name: Salbutamol + Bromhexine
+        salts: [Salbutamol, Bromhexine]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 108
+        notification: S.O. 983(E)
+        printed_name: Chlorpheniramine + Codeine phosphate + Menthol syrup
+        salts: [Chlorpheniramine, Codeine, Menthol]
+        only_form: oral_liquid
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 109
+        notification: S.O. 1028(E)
+        printed_name: Phenytoin + Phenobarbitone sodium
+        salts: [Phenytoin, Phenobarbitone]
+        condition: under examination after the Supreme Court order of 15 December 2017 (status of November 2021)
+        starts_on: 2016-03-10
+      - list_number: 110
+        notification: S.O. 4411(E)
+        printed_name: Ammonium Chloride + Sodium Citrate + Chlorpheniramine Maleate + Menthol
+        salts: [Ammonium chloride, Sodium citrate, Chlorpheniramine, Menthol]
+        condition: under examination after the Supreme Court order of 14 February 2019 (status of November 2021)
+      - list_number: 111
+        notification: S.O. 4532(E)
+        printed_name: Chlorpheniramine Maleate + Ammonium Chloride + Sodium Citrate
+        salts: [Chlorpheniramine, Ammonium chloride, Sodium citrate]
+        condition: under examination after the Supreme Court order of 14 February 2019 (status of November 2021)
+      - list_number: 112
+        notification: S.O. 4687(E)
+        printed_name: Salbutamol + Hydroxy ethyl theophylline (Etofylline) + Bromhexine
+        salts: [Salbutamol, Etofylline, Bromhexine]
+        condition: under examination after the Supreme Court order of 14 February 2019 (status of November 2021)
+      - list_number: 113
+        notification: S.O. 4689(E)
+        printed_name: Paracetamol + Propyphenazone + Caffeine
+        salts: [Paracetamol, Propyphenazone, Caffeine]
+        condition: under examination after the Supreme Court order of 14 February 2019 (status of November 2021)
+      - list_number: 114
+        notification: S.O. 4379(E)
+        printed_name: Aceclofenac + Paracetamol + Rabeprazole
+        salts: [Aceclofenac, Paracetamol, Rabeprazole]
+        condition: cancelled by the Delhi High Court on 13 March 2019; the government appealed (status of November 2021)
+      - list_number: 115
+        notification: S.O. 4429(E)
+        printed_name: "Combikit of Azithromycin dihydrate, Secnidazole and Fluconazole"
+        salts: [Azithromycin, Secnidazole, Fluconazole]
+        condition: only as a combi-kit; cancelled by the Delhi High Court on 18 February 2019; the government appealed (status of November 2021)
+      - list_number: 116
+        notification: "S.O. 4471(E), strength 1"
+        printed_name: Glimepiride1mg/2mg/3mg + Pioglitazone15mg/15mg/15mg + Metformin1000mg/1000mg/1000mg
+        salts: [Glimepiride, Pioglitazone, Metformin]
+        strengths: ["1 mg", "15 mg", "1000 mg"]
+        condition: cancelled by the Delhi High Court on 13 February 2019; the government appealed (status of November 2021)
+      - list_number: 116
+        notification: "S.O. 4471(E), strength 2"
+        printed_name: Glimepiride1mg/2mg/3mg + Pioglitazone15mg/15mg/15mg + Metformin1000mg/1000mg/1000mg
+        salts: [Glimepiride, Pioglitazone, Metformin]
+        strengths: ["2 mg", "15 mg", "1000 mg"]
+        condition: cancelled by the Delhi High Court on 13 February 2019; the government appealed (status of November 2021)
+      - list_number: 116
+        notification: "S.O. 4471(E), strength 3"
+        printed_name: Glimepiride1mg/2mg/3mg + Pioglitazone15mg/15mg/15mg + Metformin1000mg/1000mg/1000mg
+        salts: [Glimepiride, Pioglitazone, Metformin]
+        strengths: ["3 mg", "15 mg", "1000 mg"]
+        condition: cancelled by the Delhi High Court on 13 February 2019; the government appealed (status of November 2021)
+      - list_number: 117
+        notification: "S.O. 4472(E), strength 1"
+        printed_name: Glimepiride 1mg/2mg + Pioglitazone 15mg/15mg + Metformin 850mg/850mg
+        salts: [Glimepiride, Pioglitazone, Metformin]
+        strengths: ["1 mg", "15 mg", "850 mg"]
+        condition: cancelled by the Delhi High Court on 13 February 2019; the government appealed (status of November 2021)
+      - list_number: 117
+        notification: "S.O. 4472(E), strength 2"
+        printed_name: Glimepiride 1mg/2mg + Pioglitazone 15mg/15mg + Metformin 850mg/850mg
+        salts: [Glimepiride, Pioglitazone, Metformin]
+        strengths: ["2 mg", "15 mg", "850 mg"]
+        condition: cancelled by the Delhi High Court on 13 February 2019; the government appealed (status of November 2021)
+      - list_number: 118
+        notification: S.O. 4479(E)
+        printed_name: Pioglitazone 30mg + Metformin 500mg
+        salts: [Pioglitazone, Metformin]
+        strengths: ["30 mg", "500 mg"]
+        condition: cancelled by the Delhi High Court on 22 February 2019; the government appealed (status of November 2021)
+      - list_number: 119
+        notification: S.O. 4706(E)
+        printed_name: Fixed Dose Combinations Of Etodolac + Paracetamol
+        salts: [Etodolac, Paracetamol]
+        condition: only the S(+) form of etodolac; cancelled by the Delhi High Court on 22 January 2020
+      - list_number: 120
+        notification: S.O. 4380(E)
+        printed_name: Nimesulide + Diclofenac
+        salts: [Nimesulide, Diclofenac]
+      - list_number: 121
+        notification: S.O. 4381(E)
+        printed_name: Nimesulide + Cetirizine + Caffeine
+        salts: [Nimesulide, Cetirizine, Caffeine]
+      - list_number: 122
+        notification: S.O. 4382(E)
+        printed_name: Nimesulide + Tizanidine
+        salts: [Nimesulide, Tizanidine]
+      - list_number: 123
+        notification: S.O. 4383(E)
+        printed_name: Paracetamol + Cetirizine + Caffeine
+        salts: [Paracetamol, Cetirizine, Caffeine]
+      - list_number: 124
+        notification: S.O. 4384(E)
+        printed_name: Diclofenac + Tramadol + Chlorzoxazone
+        salts: [Diclofenac, Tramadol, Chlorzoxazone]
+      - list_number: 125
+        notification: S.O. 4385(E)
+        printed_name: Dicyclomine + Paracetamol + Domperidone
+        salts: [Dicyclomine, Paracetamol, Domperidone]
+      - list_number: 126
+        notification: S.O. 4386(E)
+        printed_name: Diclofenac + Tramadol + Paracetamol
+        salts: [Diclofenac, Tramadol, Paracetamol]
+      - list_number: 127
+        notification: S.O. 4387(E)
+        printed_name: Diclofenac + Paracetamol + Chlorzoxazone + Famotidine
+        salts: [Diclofenac, Paracetamol, Chlorzoxazone, Famotidine]
+      - list_number: 128
+        notification: S.O. 4388(E)
+        printed_name: Naproxen + Paracetamol
+        salts: [Naproxen, Paracetamol]
+      - list_number: 129
+        notification: S.O. 4389(E)
+        printed_name: Nimesulide + Serratiopeptidase
+        salts: [Nimesulide, Serratiopeptidase]
+      - list_number: 130
+        notification: S.O. 4390(E)
+        printed_name: Paracetamol + Diclofenac + Famotidine
+        salts: [Paracetamol, Diclofenac, Famotidine]
+      - list_number: 131
+        notification: S.O. 4391(E)
+        printed_name: Nimesulide + Pitofenone + Fenpiverinium + Benzyl alcohol
+        salts: [Nimesulide, Pitofenone, Fenpiverinium, Benzyl alcohol]
+      - list_number: 132
+        notification: S.O. 4392(E)
+        printed_name: Omeprazole + Paracetamol + Diclofenac
+        salts: [Omeprazole, Paracetamol, Diclofenac]
+      - list_number: 133
+        notification: S.O. 4393(E)
+        printed_name: Nimesulide + Paracetamol injection
+        salts: [Nimesulide, Paracetamol]
+        only_form: injection
+      - list_number: 134
+        notification: S.O. 4394(E)
+        printed_name: Tamsulosin + Diclofenac
+        salts: [Tamsulosin, Diclofenac]
+      - list_number: 135
+        notification: S.O. 4395(E)
+        printed_name: Paracetamol + Phenylephirine + Chlorpheniramine + Dextromethorphan + Caffeine
+        salts: [Paracetamol, Phenylephrine, Chlorpheniramine, Dextromethorphan, Caffeine]
+      - list_number: 136
+        notification: S.O. 4396(E)
+        printed_name: Diclofenac + Zinc Carnosine
+        salts: [Diclofenac, Zinc carnosine]
+      - list_number: 137
+        notification: S.O. 4397(E)
+        printed_name: Diclofenac + Paracetamol + Chlorpheniramine maleate + Magnesium trisillicate
+        salts: [Diclofenac, Paracetamol, Chlorpheniramine, Magnesium trisilicate]
+      - list_number: 138
+        notification: S.O. 4398(E)
+        printed_name: Paracetamol + Pseudoephedrine + Cetirizine
+        salts: [Paracetamol, Pseudoephedrine, Cetirizine]
+      - list_number: 139
+        notification: S.O. 4399(E)
+        printed_name: Phenyl butazone + Sodium salicylate
+        salts: [Phenylbutazone, Sodium salicylate]
+      - list_number: 140
+        notification: S.O. 4400(E)
+        printed_name: Lornoxicam + Paracetamol + Trypsin
+        salts: [Lornoxicam, Paracetamol, Trypsin]
+      - list_number: 141
+        notification: S.O. 4401(E)
+        printed_name: Paracetamol + Mefenamic Acid + Ranitidine + Dicyclomine
+        salts: [Paracetamol, Mefenamic acid, Ranitidine, Dicyclomine]
+      - list_number: 142
+        notification: S.O. 4402(E)
+        printed_name: Nimesulide + Dicyclomine
+        salts: [Nimesulide, Dicyclomine]
+      - list_number: 143
+        notification: S.O. 4403(E)
+        printed_name: Heparin + Diclofenac
+        salts: [Heparin, Diclofenac]
+      - list_number: 144
+        notification: S.O. 4404(E)
+        printed_name: Glucosamine + Methyl Sulfonyl Methane + Vitamin D3 + Manganese + Boron + Copper + Zinc
+        salts: [Glucosamine, Dimethyl sulfone, Vitamin D3, Manganese, Boron, Copper, Zinc]
+      - list_number: 145
+        notification: S.O. 4405(E)
+        printed_name: Paracetamol + Tapentadol
+        salts: [Paracetamol, Tapentadol]
+      - list_number: 146
+        notification: S.O. 4406(E)
+        printed_name: Tranexamic Acid + Proanthocyanidin
+        salts: [Tranexamic acid, Proanthocyanidin]
+      - list_number: 147
+        notification: S.O. 4407(E)
+        printed_name: Lornoxicam + Paracetamol + Tramadol
+        salts: [Lornoxicam, Paracetamol, Tramadol]
+      - list_number: 148
+        notification: S.O. 4408(E)
+        printed_name: Lornoxicam + Paracetamol + Serratiopeptidase
+        salts: [Lornoxicam, Paracetamol, Serratiopeptidase]
+      - list_number: 149
+        notification: S.O. 4409(E)
+        printed_name: Diclofenac + Paracetamol + Magnesium trisilicate
+        salts: [Diclofenac, Paracetamol, Magnesium trisilicate]
+      - list_number: 150
+        notification: S.O. 4410(E)
+        printed_name: Paracetamol + Domperidone + Caffeine
+        salts: [Paracetamol, Domperidone, Caffeine]
+      - list_number: 151
+        notification: S.O. 4412(E)
+        printed_name: "Combi kit of 3 tablets of Serratiopeptidase (enteric coated 20000 units) + Diclofenac Potassium & 2 tablets of Doxycycline"
+        salts: [Serratiopeptidase, Diclofenac, Doxycycline]
+      - list_number: 152
+        notification: S.O. 4413(E)
+        printed_name: Nimesulide + Paracetamol suspension
+        salts: [Nimesulide, Paracetamol]
+        only_form: oral_liquid
+      - list_number: 153
+        notification: S.O. 4414(E)
+        printed_name: Aceclofenac + Paracetamol + Famotidine
+        salts: [Aceclofenac, Paracetamol, Famotidine]
+      - list_number: 154
+        notification: S.O. 4415(E)
+        printed_name: Aceclofenac + Zinc Carnosine
+        salts: [Aceclofenac, Zinc carnosine]
+      - list_number: 155
+        notification: S.O. 4416(E)
+        printed_name: Paracetamol + Disodium Hydrogen Citrate + Caffeine
+        salts: [Paracetamol, Disodium hydrogen citrate, Caffeine]
+      - list_number: 156
+        notification: S.O. 4417(E)
+        printed_name: Paracetamol + D L Methionine
+        salts: [Paracetamol, DL-methionine]
+      - list_number: 157
+        notification: S.O. 4418(E)
+        printed_name: Disodium Hydrogen citrate + Paracetamol
+        salts: [Disodium hydrogen citrate, Paracetamol]
+      - list_number: 158
+        notification: S.O. 4419(E)
+        printed_name: Paracetamol + Caffeine + Codeine Phosphate
+        salts: [Paracetamol, Caffeine, Codeine]
+      - list_number: 160
+        notification: S.O. 4421(E)
+        printed_name: Diclofenac + Paracetamol injection
+        salts: [Diclofenac, Paracetamol]
+        only_form: injection
+      - list_number: 161
+        notification: S.O. 4422(E)
+        printed_name: Azithromycin + Cefixime
+        salts: [Azithromycin, Cefixime]
+      - list_number: 162
+        notification: S.O. 4423(E)
+        printed_name: Amoxicillin + Dicloxacillin
+        salts: [Amoxicillin, Dicloxacillin]
+      - list_number: 163
+        notification: S.O. 4424(E)
+        printed_name: Azithromycin + Levofloxacin
+        salts: [Azithromycin, Levofloxacin]
+      - list_number: 164
+        notification: S.O. 4425(E)
+        printed_name: Cefixime + Linezolid
+        salts: [Cefixime, Linezolid]
+      - list_number: 165
+        notification: S.O. 4426(E)
+        printed_name: Amoxicillin + Cefixime + Potassium Clavulanic Acid
+        salts: [Amoxicillin, Cefixime, Clavulanic acid]
+      - list_number: 166
+        notification: S.O. 4427(E)
+        printed_name: Ofloxacin + Nitazoxanide
+        salts: [Ofloxacin, Nitazoxanide]
+      - list_number: 167
+        notification: S.O. 4428(E)
+        printed_name: Cefpodoxime Proxetil + Levofloxacin
+        salts: [Cefpodoxime, Levofloxacin]
+      - list_number: 168
+        notification: S.O. 4430(E)
+        printed_name: Levofloxacin + Ornidazole + Alpha Tocopherol Acetate
+        salts: [Levofloxacin, Ornidazole, Vitamin E]
+      - list_number: 169
+        notification: S.O. 4431(E)
+        printed_name: Nimorazole + Ofloxacin
+        salts: [Nimorazole, Ofloxacin]
+      - list_number: 170
+        notification: S.O. 4432(E)
+        printed_name: Azithromycin + Ofloxacin
+        salts: [Azithromycin, Ofloxacin]
+      - list_number: 171
+        notification: S.O. 4433(E)
+        printed_name: Amoxycillin + Tinidazole
+        salts: [Amoxicillin, Tinidazole]
+      - list_number: 172
+        notification: S.O. 4434(E)
+        printed_name: Doxycycline + Serratiopeptidase
+        salts: [Doxycycline, Serratiopeptidase]
+      - list_number: 173
+        notification: S.O. 4435(E)
+        printed_name: Cefixime + Levofloxacin
+        salts: [Cefixime, Levofloxacin]
+      - list_number: 174
+        notification: S.O. 4436(E)
+        printed_name: Ofloxacin + Metronidazole + Zinc Acetate
+        salts: [Ofloxacin, Metronidazole, Zinc acetate]
+      - list_number: 175
+        notification: S.O. 4437(E)
+        printed_name: Diphenoxylate + Atropine + Furazolidone
+        salts: [Diphenoxylate, Atropine, Furazolidone]
+      - list_number: 176
+        notification: S.O. 4438(E)
+        printed_name: "Combikit of Fluconazole Tablet, Azithromycin Tablet and Ornidazole Tablets"
+        salts: [Fluconazole, Azithromycin, Ornidazole]
+      - list_number: 177
+        notification: S.O. 4439(E)
+        printed_name: Ciprofloxacin + Phenazopyridine
+        salts: [Ciprofloxacin, Phenazopyridine]
+      - list_number: 178
+        notification: S.O. 4440(E)
+        printed_name: Amoxycillin + Dicloxacillin + Serratiopeptidase
+        salts: [Amoxicillin, Dicloxacillin, Serratiopeptidase]
+      - list_number: 179
+        notification: S.O. 4441(E)
+        printed_name: Azithromycin + Cefpodoxime
+        salts: [Azithromycin, Cefpodoxime]
+      - list_number: 180
+        notification: S.O. 4442(E)
+        printed_name: Lignocaine + Clotrimazole + Ofloxacin + Beclomethasone
+        salts: [Lignocaine, Clotrimazole, Ofloxacin, Beclomethasone]
+      - list_number: 181
+        notification: S.O. 4443(E)
+        printed_name: Cefuroxime + Linezolid
+        salts: [Cefuroxime, Linezolid]
+      - list_number: 182
+        notification: S.O. 4444(E)
+        printed_name: Ofloxacin + Ornidazole + Zinc bis glycinate
+        salts: [Ofloxacin, Ornidazole, Zinc bisglycinate]
+      - list_number: 183
+        notification: S.O. 4445(E)
+        printed_name: Metronidazole + Norfloxacin
+        salts: [Metronidazole, Norfloxacin]
+      - list_number: 184
+        notification: S.O. 4446(E)
+        printed_name: Ciprofloxacin + Fluticasone + Clotrimazole + Neomycin
+        salts: [Ciprofloxacin, Fluticasone, Clotrimazole, Neomycin]
+      - list_number: 185
+        notification: S.O. 4447(E)
+        printed_name: Metronidazole + Tetracycline
+        salts: [Metronidazole, Tetracycline]
+      - list_number: 186
+        notification: S.O. 4448(E)
+        printed_name: Cephalexin + Neomycin + Prednisolone
+        salts: [Cephalexin, Neomycin, Prednisolone]
+      - list_number: 187
+        notification: S.O. 4449(E)
+        printed_name: Azithromycin + Ambroxol
+        salts: [Azithromycin, Ambroxol]
+      - list_number: 189
+        notification: S.O. 4451(E)
+        printed_name: L-Arginine + Sildenafil
+        salts: [Arginine, Sildenafil]
+      - list_number: 190
+        notification: S.O. 4452(E)
+        printed_name: Atorvastatin + Vitamin D3 + Folic acid Vitamin B12 + Pyridoxine
+        salts: [Atorvastatin, Vitamin D3, Folic acid, Cyanocobalamin, Pyridoxine]
+      - list_number: 191
+        notification: S.O. 4453(E)
+        printed_name: Metformin + Atorvastatin
+        salts: [Metformin, Atorvastatin]
+      - list_number: 192
+        notification: S.O. 4454(E)
+        printed_name: Clindamycin + Telmisartan
+        salts: [Clindamycin, Telmisartan]
+      - list_number: 193
+        notification: S.O. 4455(E)
+        printed_name: Olmesartan + Hydrochlorothiazide + Chlorthalidone
+        salts: [Olmesartan, Hydrochlorothiazide, Chlorthalidone]
+      - list_number: 194
+        notification: S.O. 4456(E)
+        printed_name: L-5-Methyl tera hydrofolate calcium + Escitalopram
+        salts: [L-methylfolate, Escitalopram]
+      - list_number: 195
+        notification: S.O. 4457(E)
+        printed_name: Paracetamol + Promethazine
+        salts: [Paracetamol, Promethazine]
+      - list_number: 196
+        notification: S.O. 4458(E)
+        printed_name: Betahistine + Ginkgo Biloba Extract + Vinpocetine + Piracetam
+        salts: [Betahistine, Ginkgo biloba, Vinpocetine, Piracetam]
+      - list_number: 197
+        notification: S.O. 4459(E)
+        printed_name: Cetirizine + Diethyl Carbamazine
+        salts: [Cetirizine, Diethylcarbamazine]
+      - list_number: 198
+        notification: S.O. 4460(E)
+        printed_name: Doxylamine + Pyridoxine + Mefenamic Acid + Paracetamol
+        salts: [Doxylamine, Pyridoxine, Mefenamic acid, Paracetamol]
+      - list_number: 199
+        notification: S.O. 4461(E)
+        printed_name: Drotaverine + Clidinium + Chlordiazepoxide
+        salts: [Drotaverine, Clidinium bromide, Chlordiazepoxide]
+      - list_number: 200
+        notification: S.O. 4462(E)
+        printed_name: Flupentixol + Escitalopram
+        salts: [Flupentixol, Escitalopram]
+      - list_number: 201
+        notification: S.O. 4463(E)
+        printed_name: Gabapentin + Mecobalamin + Pyridoxine + Thiamine
+        salts: [Gabapentin, Mecobalamin, Pyridoxine, Thiamine]
+      - list_number: 202
+        notification: S.O. 4464(E)
+        printed_name: Imipramine + Chlordiazepoxide + Trifluoperazine + Trihexyphenidyl
+        salts: [Imipramine, Chlordiazepoxide, Trifluoperazine, Trihexyphenidyl]
+      - list_number: 203
+        notification: S.O. 4465(E)
+        printed_name: Chlorpromazine + Trihexyphenidyl
+        salts: [Chlorpromazine, Trihexyphenidyl]
+      - list_number: 204
+        notification: S.O. 4466(E)
+        printed_name: Ursodeoxycholic Acid + Silymarin
+        salts: [Ursodeoxycholic acid, Silymarin]
+      - list_number: 205
+        notification: "S.O. 4467(E), strength 1"
+        printed_name: Metformin 1000/1000/500/500mg + Pioglitazone 7.5/7.5/7.5/7.5mg + Glimepiride 1/2/1/2mg
+        salts: [Metformin, Pioglitazone, Glimepiride]
+        strengths: ["1000 mg", "7.5 mg", "1 mg"]
+      - list_number: 205
+        notification: "S.O. 4467(E), strength 2"
+        printed_name: Metformin 1000/1000/500/500mg + Pioglitazone 7.5/7.5/7.5/7.5mg + Glimepiride 1/2/1/2mg
+        salts: [Metformin, Pioglitazone, Glimepiride]
+        strengths: ["1000 mg", "7.5 mg", "2 mg"]
+      - list_number: 205
+        notification: "S.O. 4467(E), strength 3"
+        printed_name: Metformin 1000/1000/500/500mg + Pioglitazone 7.5/7.5/7.5/7.5mg + Glimepiride 1/2/1/2mg
+        salts: [Metformin, Pioglitazone, Glimepiride]
+        strengths: ["500 mg", "7.5 mg", "1 mg"]
+      - list_number: 205
+        notification: "S.O. 4467(E), strength 4"
+        printed_name: Metformin 1000/1000/500/500mg + Pioglitazone 7.5/7.5/7.5/7.5mg + Glimepiride 1/2/1/2mg
+        salts: [Metformin, Pioglitazone, Glimepiride]
+        strengths: ["500 mg", "7.5 mg", "2 mg"]
+      - list_number: 206
+        notification: S.O. 4468(E)
+        printed_name: Gliclazide 80mg + Metformin 325 mg
+        salts: [Gliclazide, Metformin]
+        strengths: ["80 mg", "325 mg"]
+      - list_number: 207
+        notification: S.O. 4469(E)
+        printed_name: Voglibose + Metformin + Chromium Picolinate
+        salts: [Voglibose, Metformin, Chromium picolinate]
+      - list_number: 208
+        notification: "S.O. 4470(E), strength 1"
+        printed_name: Pioglitazone 7.5/7.5mg + Metformin 500/1000mg
+        salts: [Pioglitazone, Metformin]
+        strengths: ["7.5 mg", "500 mg"]
+      - list_number: 208
+        notification: "S.O. 4470(E), strength 2"
+        printed_name: Pioglitazone 7.5/7.5mg + Metformin 500/1000mg
+        salts: [Pioglitazone, Metformin]
+        strengths: ["7.5 mg", "1000 mg"]
+      - list_number: 209
+        notification: S.O. 4473(E)
+        printed_name: Metformin 850mg + Pioglitazone 7.5mg + Glimepiride 2mg
+        salts: [Metformin, Pioglitazone, Glimepiride]
+        strengths: ["850 mg", "7.5 mg", "2 mg"]
+      - list_number: 210
+        notification: S.O. 4474(E)
+        printed_name: Metformin 850mg + Pioglitazone 7.5mg + Glimepiride1mg
+        salts: [Metformin, Pioglitazone, Glimepiride]
+        strengths: ["850 mg", "7.5 mg", "1 mg"]
+      - list_number: 211
+        notification: "S.O. 4475(E), strength 1"
+        printed_name: Metformin 500mg/500mg + Gliclazide SR30mg/60mg + Pioglitazone7.5mg/7.5mg
+        salts: [Metformin, Gliclazide, Pioglitazone]
+        strengths: ["500 mg", "30 mg", "7.5 mg"]
+        condition: only if the gliclazide is released slowly (SR)
+      - list_number: 211
+        notification: "S.O. 4475(E), strength 2"
+        printed_name: Metformin 500mg/500mg + Gliclazide SR30mg/60mg + Pioglitazone7.5mg/7.5mg
+        salts: [Metformin, Gliclazide, Pioglitazone]
+        strengths: ["500 mg", "60 mg", "7.5 mg"]
+        condition: only if the gliclazide is released slowly (SR)
+      - list_number: 212
+        notification: S.O. 4476(E)
+        printed_name: Voglibose + Pioglitazone + Metformin
+        salts: [Voglibose, Pioglitazone, Metformin]
+      - list_number: 213
+        notification: S.O. 4477(E)
+        printed_name: Metformin + Bromocriptine
+        salts: [Metformin, Bromocriptine]
+      - list_number: 214
+        notification: S.O. 4478(E)
+        printed_name: Metformin + Glimepiride + Methylcobalamin
+        salts: [Metformin, Glimepiride, Mecobalamin]
+      - list_number: 215
+        notification: S.O. 815(E)
+        printed_name: Glimepiride + Pioglitazone + Metformin
+        salts: [Glimepiride, Pioglitazone, Metformin]
+        starts_on: 2016-03-10
+      - list_number: 216
+        notification: S.O. 4480(E)
+        printed_name: Glipizide2.5mg + Metformin 400mg
+        salts: [Glipizide, Metformin]
+        strengths: ["2.5 mg", "400 mg"]
+      - list_number: 217
+        notification: S.O. 4481(E)
+        printed_name: Pioglitazone 15mg + Metformin 850mg
+        salts: [Pioglitazone, Metformin]
+        strengths: ["15 mg", "850 mg"]
+      - list_number: 218
+        notification: S.O. 4482(E)
+        printed_name: Metformin ER + Gliclazide MR + Voglibose
+        salts: [Metformin, Gliclazide, Voglibose]
+        condition: only if metformin and gliclazide are released slowly (ER and MR)
+      - list_number: 219
+        notification: S.O. 4483(E)
+        printed_name: Chromium Polynicotinate + Metformin Hydrochloride
+        salts: [Chromium polynicotinate, Metformin]
+      - list_number: 220
+        notification: S.O. 4484(E)
+        printed_name: Metformin Hydrochlopride + Gliclazide + Piogllitazone + Chromium Polynicotinate
+        salts: [Metformin, Gliclazide, Pioglitazone, Chromium polynicotinate]
+      - list_number: 221
+        notification: S.O. 4485(E)
+        printed_name: Metformin + Gliclazide + Chromium Polynicotinate
+        salts: [Metformin, Gliclazide, Chromium polynicotinate]
+      - list_number: 222
+        notification: S.O. 4486(E)
+        printed_name: Metformin (sustainded release) 500mg + Pioglitazone15mg + Glimepride 3mg
+        salts: [Metformin, Pioglitazone, Glimepiride]
+        strengths: ["500 mg", "15 mg", "3 mg"]
+        condition: only if the metformin is released slowly
+      - list_number: 223
+        notification: S.O. 4487(E)
+        printed_name: Metformin (SR) 500mg + Pioglitazone5mg
+        salts: [Metformin, Pioglitazone]
+        strengths: ["500 mg", "5 mg"]
+        condition: only if the metformin is released slowly (SR)
+      - list_number: 224
+        notification: S.O. 4488(E)
+        printed_name: Chloramphenicol + Beclomethasone + Clotrimazole + Lignocaine
+        salts: [Chloramphenicol, Beclomethasone, Clotrimazole, Lignocaine]
+      - list_number: 225
+        notification: S.O. 4489(E)
+        printed_name: Chloramphenicol + Ofloxacin + Lignocaine + Glycerine and Propylene glycol
+        salts: [Chloramphenicol, Ofloxacin, Lignocaine, Glycerine, Propylene glycol]
+      - list_number: 226
+        notification: S.O. 4490(E)
+        printed_name: Chloramphennicol + Lignocain + Betamethasone + Clotrimazole + Ofloxacin + Antipyrine
+        salts: [Chloramphenicol, Lignocaine, Betamethasone, Clotrimazole, Ofloxacin, Antipyrine]
+      - list_number: 227
+        notification: S.O. 4491(E)
+        printed_name: Ofloxacin + Clotrimazole + Betamethasone + Lignocaine
+        salts: [Ofloxacin, Clotrimazole, Betamethasone, Lignocaine]
+      - list_number: 228
+        notification: S.O. 4492(E)
+        printed_name: Gentamicin Sulphate + Clotrimazole + Betamethasone + Lignocaine
+        salts: [Gentamicin, Clotrimazole, Betamethasone, Lignocaine]
+      - list_number: 229
+        notification: S.O. 4493(E)
+        printed_name: Clotrimazole + Beclomethasone + Ofloxacin + Lignocaine
+        salts: [Clotrimazole, Beclomethasone, Ofloxacin, Lignocaine]
+      - list_number: 230
+        notification: S.O. 4494(E)
+        printed_name: Beclomethasone + Clotrimazole + Chloramphenicol + Gentamycin + Lignocaine Ear drops
+        salts: [Beclomethasone, Clotrimazole, Chloramphenicol, Gentamicin, Lignocaine]
+        only_form: drops
+      - list_number: 231
+        notification: S.O. 4495(E)
+        printed_name: Flunarizine + Paracetamol + Domperidone
+        salts: [Flunarizine, Paracetamol, Domperidone]
+      - list_number: 232
+        notification: S.O. 4496(E)
+        printed_name: Rabeprazole + Zinccarnosine
+        salts: [Rabeprazole, Zinc carnosine]
+      - list_number: 233
+        notification: S.O. 4497(E)
+        printed_name: Magaldrat + Famotidine + Simethicone
+        salts: [Magaldrate, Famotidine, Simethicone]
+      - list_number: 234
+        notification: S.O. 4498(E)
+        printed_name: Cyproheptadine + Thiamine
+        salts: [Cyproheptadine, Thiamine]
+      - list_number: 235
+        notification: S.O. 4499(E)
+        printed_name: Magaldrate + Ranitidine + Pancreatin + Domperidone
+        salts: [Magaldrate, Ranitidine, Pancreatin, Domperidone]
+      - list_number: 236
+        notification: S.O. 4500(E)
+        printed_name: Ranitidine + Magaldrate + Simethicone
+        salts: [Ranitidine, Magaldrate, Simethicone]
+      - list_number: 237
+        notification: S.O. 4501(E)
+        printed_name: Magaldrate + Papain + Fungal diastase + Simethicone
+        salts: [Magaldrate, Papain, Fungal diastase, Simethicone]
+      - list_number: 238
+        notification: S.O. 4502(E)
+        printed_name: Rabeprazole + Zinc + Domperidone
+        salts: [Rabeprazole, Zinc, Domperidone]
+      - list_number: 239
+        notification: S.O. 4503(E)
+        printed_name: Famotidine + Oxytacaine + Magaldrate
+        salts: [Famotidine, Oxetacaine, Magaldrate]
+      - list_number: 240
+        notification: S.O. 4504(E)
+        printed_name: Ranitidine + Domperidone + Simethicone
+        salts: [Ranitidine, Domperidone, Simethicone]
+      - list_number: 241
+        notification: S.O. 4505(E)
+        printed_name: Alginic Acid + Sodium Bicarbonate + Dried Aluminium Hydroxide + Magnesium Hydroxide
+        salts: [Alginic acid, Sodium bicarbonate, Aluminium hydroxide, Magnesium hydroxide]
+      - list_number: 242
+        notification: S.O. 4506(E)
+        printed_name: Clidinium + Paracetamol + Dicyclomine + Activated Dimethicone
+        salts: [Clidinium bromide, Paracetamol, Dicyclomine, Simethicone]
+      - list_number: 243
+        notification: S.O. 4507(E)
+        printed_name: Furazolidone + Metronidazole + Loperamide
+        salts: [Furazolidone, Metronidazole, Loperamide]
+      - list_number: 244
+        notification: S.O. 4508(E)
+        printed_name: Rabeprazole + Diclofenac + Paracetamol
+        salts: [Rabeprazole, Diclofenac, Paracetamol]
+      - list_number: 245
+        notification: S.O. 4509(E)
+        printed_name: Ranitidine + Magaldrate
+        salts: [Ranitidine, Magaldrate]
+      - list_number: 246
+        notification: S.O. 4510(E)
+        printed_name: Norfloxacin + Metronidazole + Zinc Acetate
+        salts: [Norfloxacin, Metronidazole, Zinc acetate]
+      - list_number: 247
+        notification: S.O. 4511(E)
+        printed_name: Zinc Carnosine + Oxetacaine
+        salts: [Zinc carnosine, Oxetacaine]
+      - list_number: 248
+        notification: S.O. 4512(E)
+        printed_name: Oxetacaine + Magaldrate + Famotidine
+        salts: [Oxetacaine, Magaldrate, Famotidine]
+      - list_number: 249
+        notification: S.O. 4513(E)
+        printed_name: Pantoprazole (as Enteric Coated Tablet) + Zinc Carnosine (as Film Coated Tablets)
+        salts: [Pantoprazole, Zinc carnosine]
+      - list_number: 250
+        notification: S.O. 4514(E)
+        printed_name: Zinc Carnosine + Magnesium Hydroxide + Dried Aluminium Hydroxide + Simethicone
+        salts: [Zinc carnosine, Magnesium hydroxide, Aluminium hydroxide, Simethicone]
+      - list_number: 251
+        notification: S.O. 4515(E)
+        printed_name: Zinc Carnosine + Sucralfate
+        salts: [Zinc carnosine, Sucralfate]
+      - list_number: 252
+        notification: S.O. 4516(E)
+        printed_name: "Mebeverine Hydrochloride & Inner HPMC capsule (Streptococcus Faecalis + Clostridium butyricum + Bacillus mesentricus + Lactic Acid Bacillus)"
+        salts: [Mebeverine, Streptococcus faecalis, Clostridium butyricum, Bacillus mesentericus, Lactobacillus sporogenes]
+      - list_number: 253
+        notification: S.O. 4517(E)
+        printed_name: Clindamycin + Clotrimazole + Lactic Acid Bacillus
+        salts: [Clindamycin, Clotrimazole, Lactobacillus sporogenes]
+      - list_number: 254
+        notification: S.O. 4518(E)
+        printed_name: Sildenafil + Estradiol Valerate
+        salts: [Sildenafil, Estradiol]
+      - list_number: 255
+        notification: S.O. 4519(E)
+        printed_name: Clomifene Citrate + Ubidecarenone + Zinc + Folic Acid + Methylcobalamin + Pyridoxine + Lycopene + Selenium + Levocarnitine Tartrate + L-Arginine
+        salts: [Clomiphene, Ubidecarenone, Zinc, Folic acid, Mecobalamin, Pyridoxine, Lycopene, Selenium, Levocarnitine, Arginine]
+      - list_number: 256
+        notification: S.O. 4520(E)
+        printed_name: Thyroxine + Pyridoxine + Folic Acid
+        salts: [Levothyroxine, Pyridoxine, Folic acid]
+      - list_number: 257
+        notification: S.O. 4521(E)
+        printed_name: Gentamycin + Dexamethasone + Chloramphenicol + Tobramycin + Ofloxacin
+        salts: [Gentamicin, Dexamethasone, Chloramphenicol, Tobramycin, Ofloxacin]
+      - list_number: 258
+        notification: S.O. 4522(E)
+        printed_name: Dextromethorphan + Levocetirizine + Phenylephrine + Zinc
+        salts: [Dextromethorphan, Levocetirizine, Phenylephrine, Zinc]
+      - list_number: 259
+        notification: S.O. 4523(E)
+        printed_name: Nimesulide + Loratadine + Phenylephrine + Ambroxol
+        salts: [Nimesulide, Loratadine, Phenylephrine, Ambroxol]
+      - list_number: 260
+        notification: S.O. 4524(E)
+        printed_name: Bromhexine + Phenylephrine + Chlorepheniramine Maleate
+        salts: [Bromhexine, Phenylephrine, Chlorpheniramine]
+      - list_number: 261
+        notification: S.O. 4525(E)
+        printed_name: Dextromethorphan + bromhexine + Guaiphenesin
+        salts: [Dextromethorphan, Bromhexine, Guaiphenesin]
+      - list_number: 262
+        notification: S.O. 4526(E)
+        printed_name: Paracetamol + Loratadine + Phenylephrine + Dextromethorphan + Caffeine
+        salts: [Paracetamol, Loratadine, Phenylephrine, Dextromethorphan, Caffeine]
+      - list_number: 263
+        notification: S.O. 4527(E)
+        printed_name: Nimesulide + Phenylephrine + Caffeine + Levocetirizine
+        salts: [Nimesulide, Phenylephrine, Caffeine, Levocetirizine]
+      - list_number: 264
+        notification: S.O. 4528(E)
+        printed_name: Azithromycin + Acebrophyline
+        salts: [Azithromycin, Acebrophylline]
+      - list_number: 265
+        notification: S.O. 4529(E)
+        printed_name: Diphenhydramine + Terpine + Ammonium Chloride + Sodium Chloride + Menthol
+        salts: [Diphenhydramine, Terpin, Ammonium chloride, Sodium chloride, Menthol]
+      - list_number: 266
+        notification: S.O. 4530(E)
+        printed_name: Nimesulide + Paracetamol + Cetrizine + Phenylephrine
+        salts: [Nimesulide, Paracetamol, Cetirizine, Phenylephrine]
+      - list_number: 267
+        notification: S.O. 4531(E)
+        printed_name: Paracetamol + Loratadine + Dextromethophan + Pseudoepheridine + Caffeine
+        salts: [Paracetamol, Loratadine, Dextromethorphan, Pseudoephedrine, Caffeine]
+      - list_number: 268
+        notification: S.O. 4533(E)
+        printed_name: Cetirizine + Phenylephrine + Paracetamol + Zinc Gluconate
+        salts: [Cetirizine, Phenylephrine, Paracetamol, Zinc gluconate]
+      - list_number: 269
+        notification: S.O. 4534(E)
+        printed_name: Ambroxol + Guaiphenesin + Ammonium Chloride + Phenylephrine + Chlorpheniramine Maleate + Menthol
+        salts: [Ambroxol, Guaiphenesin, Ammonium chloride, Phenylephrine, Chlorpheniramine, Menthol]
+      - list_number: 270
+        notification: S.O. 4535(E)
+        printed_name: Dextromethophen + Bromhexine + Chlorpheniramine maleate + Guaiphenesin
+        salts: [Dextromethorphan, Bromhexine, Chlorpheniramine, Guaiphenesin]
+      - list_number: 271
+        notification: S.O. 4536(E)
+        printed_name: Levocetirizine + Ambroxol + Phenylephrine + Guaiphenesin
+        salts: [Levocetirizine, Ambroxol, Phenylephrine, Guaiphenesin]
+      - list_number: 273
+        notification: S.O. 4538(E)
+        printed_name: Cetirizine + Ambroxol + Guaiphenesin + Ammonium chloride + Phenylephrine + Menthol
+        salts: [Cetirizine, Ambroxol, Guaiphenesin, Ammonium chloride, Phenylephrine, Menthol]
+      - list_number: 274
+        notification: S.O. 4539(E)
+        printed_name: Chlorpheniramine + Phenylephrine + Caffeine
+        salts: [Chlorpheniramine, Phenylephrine, Caffeine]
+      - list_number: 275
+        notification: S.O. 4540(E)
+        printed_name: Dextromethorphan + Triprolidine + Phenylephrine
+        salts: [Dextromethorphan, Triprolidine, Phenylephrine]
+      - list_number: 276
+        notification: S.O. 4541(E)
+        printed_name: Terpinhydrate + Dextromethorphan + Menthol
+        salts: [Terpin, Dextromethorphan, Menthol]
+      - list_number: 277
+        notification: S.O. 4542(E)
+        printed_name: Dextromethorphan + Phenylephrine + Zinc gluconate + Menthol
+        salts: [Dextromethorphan, Phenylephrine, Zinc gluconate, Menthol]
+      - list_number: 278
+        notification: S.O. 4543(E)
+        printed_name: Chlorpheniramine + Codeine + Sodium citrate + Menthol syrup
+        salts: [Chlorpheniramine, Codeine, Sodium citrate, Menthol]
+        only_form: oral_liquid
+      - list_number: 279
+        notification: S.O. 4544(E)
+        printed_name: Enrofloxacin + Bromhexin
+        salts: [Enrofloxacin, Bromhexine]
+      - list_number: 280
+        notification: S.O. 4545(E)
+        printed_name: Bromhexine + Dextromethorphan + Phenylephrine + Menthol
+        salts: [Bromhexine, Dextromethorphan, Phenylephrine, Menthol]
+      - list_number: 281
+        notification: S.O. 4546(E)
+        printed_name: Levofloxacin + Bromhexine
+        salts: [Levofloxacin, Bromhexine]
+      - list_number: 282
+        notification: S.O. 4547(E)
+        printed_name: Levocetirizine + Ranitidine
+        salts: [Levocetirizine, Ranitidine]
+      - list_number: 283
+        notification: S.O. 4548(E)
+        printed_name: Levocetirizine + Phenylephrine + Ambroxol + Guaiphenesin + Paracetamol
+        salts: [Levocetirizine, Phenylephrine, Ambroxol, Guaiphenesin, Paracetamol]
+      - list_number: 284
+        notification: S.O. 4549(E)
+        printed_name: Cetirizine + Dextromethorphan + Phenylephrine + Zinc gluconate + Paracetamol + Menthol
+        salts: [Cetirizine, Dextromethorphan, Phenylephrine, Zinc gluconate, Paracetamol, Menthol]
+      - list_number: 285
+        notification: S.O. 4550(E)
+        printed_name: Paracetamol + Pseudoephedrine + Dextromethorphan + Cetirizine
+        salts: [Paracetamol, Pseudoephedrine, Dextromethorphan, Cetirizine]
+      - list_number: 286
+        notification: S.O. 4551(E)
+        printed_name: Diphenhydramine + Guaiphenesin + Ammonium chloride + Bromhexine
+        salts: [Diphenhydramine, Guaiphenesin, Ammonium chloride, Bromhexine]
+      - list_number: 287
+        notification: S.O. 4552(E)
+        printed_name: Chlorpheniramine + Dextromethorphan + Phenylephrine + Paracetamol
+        salts: [Chlorpheniramine, Dextromethorphan, Phenylephrine, Paracetamol]
+      - list_number: 288
+        notification: S.O. 4553(E)
+        printed_name: Dextromethorphen + Promethazine
+        salts: [Dextromethorphan, Promethazine]
+      - list_number: 289
+        notification: S.O. 4554(E)
+        printed_name: Diethylcabamazine citrate + Cetirizine + Guaiphenesin
+        salts: [Diethylcarbamazine, Cetirizine, Guaiphenesin]
+      - list_number: 290
+        notification: S.O. 4555(E)
+        printed_name: Pseudoephedrine + Dextromethorphan + Cetirizine
+        salts: [Pseudoephedrine, Dextromethorphan, Cetirizine]
+      - list_number: 291
+        notification: S.O. 4556(E)
+        printed_name: Chlorpheniramine + Phenylephrine + Dextromethophan + Menthol
+        salts: [Chlorpheniramine, Phenylephrine, Dextromethorphan, Menthol]
+      - list_number: 292
+        notification: S.O. 4557(E)
+        printed_name: Ambroxol + Terbutaline + Dextromethorphan
+        salts: [Ambroxol, Terbutaline, Dextromethorphan]
+      - list_number: 293
+        notification: S.O. 4558(E)
+        printed_name: Dextromethorphan + Chlorpheniramine + Guaiphenesin
+        salts: [Dextromethorphan, Chlorpheniramine, Guaiphenesin]
+      - list_number: 294
+        notification: S.O. 4559(E)
+        printed_name: Terbutaline + Bromhexine + Guaiphenesin + Dextromethorphan
+        salts: [Terbutaline, Bromhexine, Guaiphenesin, Dextromethorphan]
+      - list_number: 295
+        notification: S.O. 4560(E)
+        printed_name: Dextromethorphan + Tripolidine + Phenylephrine
+        salts: [Dextromethorphan, Triprolidine, Phenylephrine]
+      - list_number: 296
+        notification: S.O. 4561(E)
+        printed_name: Paracetamol + Dextromethorphan + Chlorpheniramine
+        salts: [Paracetamol, Dextromethorphan, Chlorpheniramine]
+      - list_number: 297
+        notification: S.O. 4562(E)
+        printed_name: Pholcodine + Phenylephrine + Promethazine
+        salts: [Pholcodine, Phenylephrine, Promethazine]
+      - list_number: 298
+        notification: S.O. 4563(E)
+        printed_name: Codeine + Levocetirizine + Menthol
+        salts: [Codeine, Levocetirizine, Menthol]
+      - list_number: 299
+        notification: S.O. 4564(E)
+        printed_name: Dextromethorphan + Ambroxol + Guaifenesin + Phenylephrine + Chlorpheniramine
+        salts: [Dextromethorphan, Ambroxol, Guaiphenesin, Phenylephrine, Chlorpheniramine]
+      - list_number: 300
+        notification: S.O. 4565(E)
+        printed_name: Cetirizine + Phenylephrine + Dextromethorphan + Menthol
+        salts: [Cetirizine, Phenylephrine, Dextromethorphan, Menthol]
+      - list_number: 301
+        notification: S.O. 4566(E)
+        printed_name: Roxithromycin + Serratiopeptidase
+        salts: [Roxithromycin, Serratiopeptidase]
+      - list_number: 302
+        notification: S.O. 4567(E)
+        printed_name: Paracetamol + Phenylephrine + Triprolidine
+        salts: [Paracetamol, Phenylephrine, Triprolidine]
+      - list_number: 303
+        notification: S.O. 4568(E)
+        printed_name: Acetaminophen + Loratadine + Ambroxol + Phenylephrine
+        salts: [Paracetamol, Loratadine, Ambroxol, Phenylephrine]
+      - list_number: 304
+        notification: S.O. 4569(E)
+        printed_name: Cetirizine + Acetaminophen + Dextromethorphan + Phenyephrine + Zinc gluconate
+        salts: [Cetirizine, Paracetamol, Dextromethorphan, Phenylephrine, Zinc gluconate]
+      - list_number: 305
+        notification: S.O. 4570(E)
+        printed_name: Diphenhydramine + Guaifenesin + Bromhexine + Ammonium Chloride + Menthol
+        salts: [Diphenhydramine, Guaiphenesin, Bromhexine, Ammonium chloride, Menthol]
+      - list_number: 306
+        notification: S.O. 4571(E)
+        printed_name: Cetirizine + Dextromethorphan + Zinc Gluconate + Menthol
+        salts: [Cetirizine, Dextromethorphan, Zinc gluconate, Menthol]
+      - list_number: 307
+        notification: S.O. 4572(E)
+        printed_name: Paracetamol + Phenylephrine + Desloratadine + Zinc Gluconate + Ambroxol
+        salts: [Paracetamol, Phenylephrine, Desloratadine, Zinc gluconate, Ambroxol]
+      - list_number: 308
+        notification: S.O. 4573(E)
+        printed_name: Levocetirizine + Montelukast + Acebrophylline
+        salts: [Levocetirizine, Montelukast, Acebrophylline]
+      - list_number: 309
+        notification: S.O. 4574(E)
+        printed_name: Dextromethorphan + Phenylephrine + Ammonium chloride + Menthol
+        salts: [Dextromethorphan, Phenylephrine, Ammonium chloride, Menthol]
+      - list_number: 310
+        notification: S.O. 4575(E)
+        printed_name: Dextromethorphan + Bromhexine + Guaiphenesin + Menthol
+        salts: [Dextromethorphan, Bromhexine, Guaiphenesin, Menthol]
+      - list_number: 311
+        notification: S.O. 4576(E)
+        printed_name: Acrivastine + Paracetamol + Caffeine + Phenylephrine
+        salts: [Acrivastine, Paracetamol, Caffeine, Phenylephrine]
+      - list_number: 312
+        notification: S.O. 4577(E)
+        printed_name: Naphazoline + Carboxy Methyl cellulose + Menthol + Camphor + Phenylephrine
+        salts: [Naphazoline, Carmellose, Menthol, Camphor, Phenylephrine]
+      - list_number: 313
+        notification: S.O. 4578(E)
+        printed_name: Dextromethorphan + Cetirizine
+        salts: [Dextromethorphan, Cetirizine]
+      - list_number: 314
+        notification: S.O. 4579(E)
+        printed_name: Nimesulide + Paracetamol + Levocetirizine + Phenylephrine + caffeine
+        salts: [Nimesulide, Paracetamol, Levocetirizine, Phenylephrine, Caffeine]
+      - list_number: 315
+        notification: S.O. 4580(E)
+        printed_name: Terbutaline + Ambroxol + Guaiphenesin + Zinc + Menthol
+        salts: [Terbutaline, Ambroxol, Guaiphenesin, Zinc, Menthol]
+      - list_number: 316
+        notification: S.O. 4581(E)
+        printed_name: Codeine + Chlorpheniramine + Alcohol syrup
+        salts: [Codeine, Chlorpheniramine, Alcohol]
+        only_form: oral_liquid
+      - list_number: 317
+        notification: S.O. 4582(E)
+        printed_name: Dextromethorphan + Phenylephrine + Guaifenesin + Triprolidine
+        salts: [Dextromethorphan, Phenylephrine, Guaiphenesin, Triprolidine]
+      - list_number: 318
+        notification: S.O. 4583(E)
+        printed_name: Diethylcarbamazine + Cetirizine + Ambroxol
+        salts: [Diethylcarbamazine, Cetirizine, Ambroxol]
+      - list_number: 319
+        notification: S.O. 4584(E)
+        printed_name: Ethylmorphine + Noscapine + Chlorpheniramine Maleate
+        salts: [Ethylmorphine, Noscapine, Chlorpheniramine]
+      - list_number: 320
+        notification: S.O. 4585(E)
+        printed_name: Cetirizine + Dextromethorphan + Ambroxol
+        salts: [Cetirizine, Dextromethorphan, Ambroxol]
+      - list_number: 321
+        notification: S.O. 4586(E)
+        printed_name: Ambroxol + Guaifenesin + Phenylephrine + Chlorpheniramine
+        salts: [Ambroxol, Guaiphenesin, Phenylephrine, Chlorpheniramine]
+      - list_number: 322
+        notification: S.O. 4587(E)
+        printed_name: Paracetamol + Phenylephrine + Chlorpheniramine + Zinc Gluconate
+        salts: [Paracetamol, Phenylephrine, Chlorpheniramine, Zinc gluconate]
+      - list_number: 323
+        notification: S.O. 4588(E)
+        printed_name: Dextromethorphan + Phenylephrine + Cetirizine + Paracetamol + Caffeine
+        salts: [Dextromethorphan, Phenylephrine, Cetirizine, Paracetamol, Caffeine]
+      - list_number: 324
+        notification: S.O. 4589(E)
+        printed_name: Levocetirizine + Dextromethorphan + Zinc
+        salts: [Levocetirizine, Dextromethorphan, Zinc]
+      - list_number: 325
+        notification: S.O. 4590(E)
+        printed_name: Paracetamol + Phenylephrine + Levocetirizine + Caffeine
+        salts: [Paracetamol, Phenylephrine, Levocetirizine, Caffeine]
+      - list_number: 326
+        notification: S.O. 4591(E)
+        printed_name: Chlorpheniramine + Ammonium Chloride + Sodium Chloride
+        salts: [Chlorpheniramine, Ammonium chloride, Sodium chloride]
+      - list_number: 327
+        notification: S.O. 4592(E)
+        printed_name: Paracetamol + Dextromethorphan + Bromhexine + Phenylephrine + Diphenhydramine
+        salts: [Paracetamol, Dextromethorphan, Bromhexine, Phenylephrine, Diphenhydramine]
+      - list_number: 328
+        notification: S.O. 4593(E)
+        printed_name: Salbutamol + Bromhexine + Guaiphenesin + Menthol
+        salts: [Salbutamol, Bromhexine, Guaiphenesin, Menthol]
+      - list_number: 329
+        notification: S.O. 4594(E)
+        printed_name: Chlorpheniramine + Ammonium Chloride + Noscapine + Sodium Citrate
+        salts: [Chlorpheniramine, Ammonium chloride, Noscapine, Sodium citrate]
+      - list_number: 330
+        notification: S.O. 4595(E)
+        printed_name: Cetirizine + Dextromethorphan + Bromhexine + Guaifenesin
+        salts: [Cetirizine, Dextromethorphan, Bromhexine, Guaiphenesin]
+      - list_number: 331
+        notification: S.O. 4596(E)
+        printed_name: Diethylcarbamazine + Chlorpheniramine + Guaifenesin
+        salts: [Diethylcarbamazine, Chlorpheniramine, Guaiphenesin]
+      - list_number: 332
+        notification: S.O. 4597(E)
+        printed_name: Ketotifen + Cetirizine
+        salts: [Ketotifen, Cetirizine]
+      - list_number: 333
+        notification: S.O. 4598(E)
+        printed_name: Terbutaline + Bromhexine + Etofylline
+        salts: [Terbutaline, Bromhexine, Etofylline]
+      - list_number: 334
+        notification: S.O. 4599(E)
+        printed_name: Ketotifen + Theophylline
+        salts: [Ketotifen, Theophylline]
+      - list_number: 335
+        notification: S.O. 4600(E)
+        printed_name: Ambroxol + Salbutamol + Theophylline
+        salts: [Ambroxol, Salbutamol, Theophylline]
+      - list_number: 336
+        notification: S.O. 4601(E)
+        printed_name: Cetirizine + Nimesulide + Phenylephrine
+        salts: [Cetirizine, Nimesulide, Phenylephrine]
+      - list_number: 337
+        notification: S.O. 4602(E)
+        printed_name: Chloropheniramine + Phenylephrine + Paracetamol + Zinc Gluconate
+        salts: [Chlorpheniramine, Phenylephrine, Paracetamol, Zinc gluconate]
+      - list_number: 338
+        notification: S.O. 4603(E)
+        printed_name: Acetaminophen + Guaifenesin + Dextromethorphan + Chlorpheniramine
+        salts: [Paracetamol, Guaiphenesin, Dextromethorphan, Chlorpheniramine]
+      - list_number: 339
+        notification: S.O. 4604(E)
+        printed_name: Cetirizine + Dextromethorphan + Phenylephrine + Tulsi
+        salts: [Cetirizine, Dextromethorphan, Phenylephrine, Tulsi]
+      - list_number: 340
+        notification: S.O. 4605(E)
+        printed_name: Cetirizine + Phenylephrine + Paracetamol + Ambroxol + Caffeine
+        salts: [Cetirizine, Phenylephrine, Paracetamol, Ambroxol, Caffeine]
+      - list_number: 341
+        notification: S.O. 4606(E)
+        printed_name: Guaifenesin + Dextromethorphan
+        salts: [Guaiphenesin, Dextromethorphan]
+      - list_number: 342
+        notification: S.O. 4607(E)
+        printed_name: Levocetirizine + Paracetamol + Phenylephrine + Caffeine
+        salts: [Levocetirizine, Paracetamol, Phenylephrine, Caffeine]
+      - list_number: 343
+        notification: S.O. 4608(E)
+        printed_name: Ketotifen + Levocetirizine
+        salts: [Ketotifen, Levocetirizine]
+      - list_number: 344
+        notification: S.O. 4609(E)
+        printed_name: Paracetamol + Levocetirizine + Phenylephrine + Zinc Gluconate
+        salts: [Paracetamol, Levocetirizine, Phenylephrine, Zinc gluconate]
+      - list_number: 345
+        notification: S.O. 4610(E)
+        printed_name: Paracetamol + Phenylephrine + Triprolidine + Caffeine
+        salts: [Paracetamol, Phenylephrine, Triprolidine, Caffeine]
+      - list_number: 346
+        notification: S.O. 4611(E)
+        printed_name: Caffeine + Paracetamol + Phenylephrine + Cetirizine
+        salts: [Caffeine, Paracetamol, Phenylephrine, Cetirizine]
+      - list_number: 347
+        notification: S.O. 4612(E)
+        printed_name: Dextromethorphan + Phenylephrine + Guaifenesin
+        salts: [Dextromethorphan, Phenylephrine, Guaiphenesin]
+      - list_number: 348
+        notification: S.O. 4613(E)
+        printed_name: Ambroxol + Levocetirizine + Phenylephrine + Guaiphenesin + Menthol
+        salts: [Ambroxol, Levocetirizine, Phenylephrine, Guaiphenesin, Menthol]
+      - list_number: 349
+        notification: S.O. 4614(E)
+        printed_name: Pseudoephedrine + Cetirizine
+        salts: [Pseudoephedrine, Cetirizine]
+      - list_number: 350
+        notification: S.O. 4615(E)
+        printed_name: Dextromethorphan + Chlorpheniramine + Ammonium Chloride + Menthol
+        salts: [Dextromethorphan, Chlorpheniramine, Ammonium chloride, Menthol]
+      - list_number: 351
+        notification: S.O. 4617(E)
+        printed_name: Salbutamol + Aminophylline + Guaifenesin
+        salts: [Salbutamol, Aminophylline, Guaiphenesin]
+      - list_number: 352
+        notification: S.O. 4618(E)
+        printed_name: Salbutamol + Theophylline + Bromhexine
+        salts: [Salbutamol, Theophylline, Bromhexine]
+      - list_number: 353
+        notification: S.O. 4619(E)
+        printed_name: Chlorpheniramine + Dextromethorphan + Guaifenesin + Phenylephrine
+        salts: [Chlorpheniramine, Dextromethorphan, Guaiphenesin, Phenylephrine]
+      - list_number: 354
+        notification: S.O. 4620(E)
+        printed_name: Caffeine + Paracetamol + Chlorpheniramine
+        salts: [Caffeine, Paracetamol, Chlorpheniramine]
+      - list_number: 355
+        notification: S.O. 4621(E)
+        printed_name: Ammonium Chloride + Dextromethorphan + Cetirizine + Menthol
+        salts: [Ammonium chloride, Dextromethorphan, Cetirizine, Menthol]
+      - list_number: 356
+        notification: S.O. 4622(E)
+        printed_name: Dextromethorphan + Paracetamol + Cetirizine + Phenylephrine
+        salts: [Dextromethorphan, Paracetamol, Cetirizine, Phenylephrine]
+      - list_number: 357
+        notification: S.O. 4623(E)
+        printed_name: Chlorpheniramine + Terpin + Antimony Potassium Tartrate + Ammonium chloride + Sodium Citrate + Menthol
+        salts: [Chlorpheniramine, Terpin, Antimony potassium tartrate, Ammonium chloride, Sodium citrate, Menthol]
+      - list_number: 358
+        notification: S.O. 4624(E)
+        printed_name: Terbutaline Sulphate + Etofylline + Ambroxol
+        salts: [Terbutaline, Etofylline, Ambroxol]
+      - list_number: 359
+        notification: S.O. 4625(E)
+        printed_name: Paracetamol + Codeine + Chlorpheniramine
+        salts: [Paracetamol, Codeine, Chlorpheniramine]
+      - list_number: 360
+        notification: S.O. 4626(E)
+        printed_name: Paracetamol + Pseudoephedrine + Cetirizine + Caffeine
+        salts: [Paracetamol, Pseudoephedrine, Cetirizine, Caffeine]
+      - list_number: 361
+        notification: S.O. 4627(E)
+        printed_name: Chlorpheniramine + Ammonium Chloride + Menthol
+        salts: [Chlorpheniramine, Ammonium chloride, Menthol]
+      - list_number: 362
+        notification: S.O. 4628(E)
+        printed_name: N-Acetyl Cysteine + Ambroxol + Phenylephrine + Levocetirizine
+        salts: [Acetylcysteine, Ambroxol, Phenylephrine, Levocetirizine]
+      - list_number: 363
+        notification: S.O. 4629(E)
+        printed_name: Dextromethorphan + Phenylephrine + Tripolidine + Menthol
+        salts: [Dextromethorphan, Phenylephrine, Triprolidine, Menthol]
+      - list_number: 364
+        notification: S.O. 4630(E)
+        printed_name: Salbutamol + Cetirizine + Ambroxol
+        salts: [Salbutamol, Cetirizine, Ambroxol]
+      - list_number: 365
+        notification: S.O. 4631(E)
+        printed_name: Dextromethorphan + Phenylephrine + Bromhexine + Guaifenesin + Chlorpheniramine
+        salts: [Dextromethorphan, Phenylephrine, Bromhexine, Guaiphenesin, Chlorpheniramine]
+      - list_number: 366
+        notification: S.O. 4632(E)
+        printed_name: Nimesulide + Cetirizine + Phenylephrine
+        salts: [Nimesulide, Cetirizine, Phenylephrine]
+      - list_number: 367
+        notification: S.O. 4633(E)
+        printed_name: Naphazoline + Chlorpheniramine + Zinc Sulphate + Boric Acid + Sodium chloride + Chlorobutol
+        salts: [Naphazoline, Chlorpheniramine, Zinc sulphate, Boric acid, Sodium chloride, Chlorobutanol]
+      - list_number: 368
+        notification: S.O. 4634(E)
+        printed_name: Dextromethorphan + Phenylephrine + Guaifenesin + Cetirizine + Acetaminophen
+        salts: [Dextromethorphan, Phenylephrine, Guaiphenesin, Cetirizine, Paracetamol]
+      - list_number: 369
+        notification: S.O. 4635(E)
+        printed_name: Guaifenesin + Bromhexine + Chlorpheniramine + Paracetamol
+        salts: [Guaiphenesin, Bromhexine, Chlorpheniramine, Paracetamol]
+      - list_number: 370
+        notification: S.O. 4636(E)
+        printed_name: Chlorpheniramine + Ammonium Chloride + Chloroform + Menthol
+        salts: [Chlorpheniramine, Ammonium chloride, Chloroform, Menthol]
+      - list_number: 371
+        notification: S.O. 4637(E)
+        printed_name: Salbutamol + Choline Theophylinate + Ambroxol
+        salts: [Salbutamol, Choline theophyllinate, Ambroxol]
+      - list_number: 372
+        notification: S.O. 4638(E)
+        printed_name: Pseudoephedrine + Bromhexine
+        salts: [Pseudoephedrine, Bromhexine]
+      - list_number: 373
+        notification: S.O. 4639(E)
+        printed_name: Cetirizine + Phenylephrine + Paracetamol + Caffeine + Nimesulide
+        salts: [Cetirizine, Phenylephrine, Paracetamol, Caffeine, Nimesulide]
+      - list_number: 374
+        notification: S.O. 4640(E)
+        printed_name: Dextromethorphan + Cetirizine + Guaifenesin + Ammonium Chloride
+        salts: [Dextromethorphan, Cetirizine, Guaiphenesin, Ammonium chloride]
+      - list_number: 375
+        notification: S.O. 4641(E)
+        printed_name: Ambroxol + Salbutamol + Choline Theophyllinate + Menthol
+        salts: [Ambroxol, Salbutamol, Choline theophyllinate, Menthol]
+      - list_number: 376
+        notification: S.O. 4642(E)
+        printed_name: Paracetamol + Chlorpheniramine + Ambroxol + Guaifenesin + Phenylephrine
+        salts: [Paracetamol, Chlorpheniramine, Ambroxol, Guaiphenesin, Phenylephrine]
+      - list_number: 377
+        notification: S.O. 4643(E)
+        printed_name: Chlorpheniramine + Vasaka + Tolubalsam + Ammonium Chloride + Sodium Citrate + Menthol
+        salts: [Chlorpheniramine, Vasaka, Tolu balsam, Ammonium chloride, Sodium citrate, Menthol]
+      - list_number: 378
+        notification: S.O. 4644(E)
+        printed_name: Bromhexine + Cetirizine + Phenylephrine + Guaifenesin + Menthol
+        salts: [Bromhexine, Cetirizine, Phenylephrine, Guaiphenesin, Menthol]
+      - list_number: 379
+        notification: S.O. 4645(E)
+        printed_name: Dextromethorphan + Ambroxol + Ammonium Chloride + Chlorpheniramine + Menthol
+        salts: [Dextromethorphan, Ambroxol, Ammonium chloride, Chlorpheniramine, Menthol]
+      - list_number: 380
+        notification: S.O. 4646(E)
+        printed_name: Dextromethorphan + Phenylephrine + Cetirizine + Zinc + Menthol
+        salts: [Dextromethorphan, Phenylephrine, Cetirizine, Zinc, Menthol]
+      - list_number: 381
+        notification: S.O. 4647(E)
+        printed_name: Terbutaline + N-AcetylL - Cysteine + Guaifenesin
+        salts: [Terbutaline, Acetylcysteine, Guaiphenesin]
+      - list_number: 382
+        notification: S.O. 4648(E)
+        printed_name: Calcium Gluconate + Levocetirizine
+        salts: [Calcium gluconate, Levocetirizine]
+      - list_number: 383
+        notification: S.O. 4649(E)
+        printed_name: Paracetamol + Levocetirizine + Pseudoephedrine
+        salts: [Paracetamol, Levocetirizine, Pseudoephedrine]
+      - list_number: 384
+        notification: S.O. 4650(E)
+        printed_name: Salbutamol + Choline Theophylinate + Carbocisteine
+        salts: [Salbutamol, Choline theophyllinate, Carbocisteine]
+      - list_number: 385
+        notification: S.O. 4651(E)
+        printed_name: Chlorpheniramine + Vitamin C
+        salts: [Chlorpheniramine, Vitamin C]
+      - list_number: 386
+        notification: S.O. 4652(E)
+        printed_name: Calcium Gluconate + Chlorpheniramine + Vitamin C
+        salts: [Calcium gluconate, Chlorpheniramine, Vitamin C]
+      - list_number: 387
+        notification: S.O. 4653(E)
+        printed_name: Chlorpheniramine + Paracetamol + Pseudoephedrine + Caffeine
+        salts: [Chlorpheniramine, Paracetamol, Pseudoephedrine, Caffeine]
+      - list_number: 388
+        notification: S.O. 4654(E)
+        printed_name: Guaifenesin + Bromhexine + Chlorpheniramine + Phenylephrine + Paracetamol + Serratiopeptidase (as enteric coated granules) 10000 S P Units
+        salts: [Guaiphenesin, Bromhexine, Chlorpheniramine, Phenylephrine, Paracetamol, Serratiopeptidase]
+      - list_number: 389
+        notification: S.O. 4655(E)
+        printed_name: Paracetamol + Pheniramine
+        salts: [Paracetamol, Pheniramine]
+      - list_number: 390
+        notification: S.O. 4656(E)
+        printed_name: Betamethasone + Fusidic Acid + Gentamycin + Tolnaftate + Iodochlorhydroxyquinoline (ICHQ)
+        salts: [Betamethasone, Fusidic acid, Gentamicin, Tolnaftate, Clioquinol]
+      - list_number: 391
+        notification: S.O. 4657(E)
+        printed_name: Clobetasol + Ofloxacin + Miconazole + Zinc Sulphate
+        salts: [Clobetasol, Ofloxacin, Miconazole, Zinc sulphate]
+      - list_number: 392
+        notification: S.O. 4658(E)
+        printed_name: Clobetasole + Gentamicin + Miconazole + Zinc Sulphate
+        salts: [Clobetasol, Gentamicin, Miconazole, Zinc sulphate]
+      - list_number: 393
+        notification: S.O. 4659(E)
+        printed_name: Levocetirizine + Ambroxol + Phenylephrine + Paracetamol
+        salts: [Levocetirizine, Ambroxol, Phenylephrine, Paracetamol]
+      - list_number: 394
+        notification: S.O. 4660(E)
+        printed_name: Permethrin + Cetrimide + Menthol
+        salts: [Permethrin, Cetrimide, Menthol]
+      - list_number: 395
+        notification: S.O. 4661(E)
+        printed_name: Beclomethasone + Clotimazole + Neomycin + Iodochlorohydroxyquinone
+        salts: [Beclomethasone, Clotrimazole, Neomycin, Clioquinol]
+      - list_number: 396
+        notification: S.O. 4662(E)
+        printed_name: Neomycin + Doxycycline
+        salts: [Neomycin, Doxycycline]
+      - list_number: 397
+        notification: S.O. 4663(E)
+        printed_name: Ciprofloxacin + Fluocinolone + Clotrimazole + Neomycin + Chlorocresol
+        salts: [Ciprofloxacin, Fluocinolone, Clotrimazole, Neomycin, Chlorocresol]
+      - list_number: 398
+        notification: S.O. 4664(E)
+        printed_name: Clobetasol + Ofloxacin + Ketoconazole + Zinc Sulphate
+        salts: [Clobetasol, Ofloxacin, Ketoconazole, Zinc sulphate]
+      - list_number: 399
+        notification: S.O. 4665(E)
+        printed_name: Betamethasone + Gentamicin + Tolnaftate + Iodochlorhydroxyquinoline
+        salts: [Betamethasone, Gentamicin, Tolnaftate, Clioquinol]
+      - list_number: 400
+        notification: S.O. 4666(E)
+        printed_name: Clobetasol + Gentamicin + Tolnaftate + Idochlorhydroxyquinone + Ketoconazole
+        salts: [Clobetasol, Gentamicin, Tolnaftate, Clioquinol, Ketoconazole]
+      - list_number: 401
+        notification: S.O. 4667(E)
+        printed_name: Allantoin + Dimethieone + Urea + Propylene + Glycerin + Liquid paraffin
+        salts: [Allantoin, Dimethicone, Urea, Propylene glycol, Glycerine, Liquid paraffin]
+      - list_number: 402
+        notification: S.O. 4668(E)
+        printed_name: Acriflavine + Thymol + Cetrimide
+        salts: [Acriflavine, Thymol, Cetrimide]
+      - list_number: 403
+        notification: S.O. 4669(E)
+        printed_name: Betamethasone + Neomycin + Tolnaftate + IodoChloro Hydroxy Quinoline + Chlorocresol
+        salts: [Betamethasone, Neomycin, Tolnaftate, Clioquinol, Chlorocresol]
+      - list_number: 404
+        notification: S.O. 4670(E)
+        printed_name: Clobetasol + Neomycin + Miconazole + Clotrimazole
+        salts: [Clobetasol, Neomycin, Miconazole, Clotrimazole]
+      - list_number: 405
+        notification: S.O. 4671(E)
+        printed_name: Ketoconazole + Tea Tree Oil + Allantoin + inc Oxide + Aloe Vera + Jojoba oil + Lavander oil + Soap noodles
+        salts: [Ketoconazole, Tea tree oil, Allantoin, Zinc oxide, Aloe vera, Jojoba oil, Lavender oil]
+        condition: only soap
+      - list_number: 406
+        notification: S.O. 4672(E)
+        printed_name: Clobetasol + Ofloxacin + Ornidazole + Terbinafine
+        salts: [Clobetasol, Ofloxacin, Ornidazole, Terbinafine]
+      - list_number: 407
+        notification: S.O. 4673(E)
+        printed_name: Clobetasol + Neomycin + Miconazole + Zinc Sulphate
+        salts: [Clobetasol, Neomycin, Miconazole, Zinc sulphate]
+      - list_number: 408
+        notification: S.O. 4674(E)
+        printed_name: Beclomethasone + Neomycin + Tolnaftate + Iodochlorhydroxyquinoline + Chlorocresol
+        salts: [Beclomethasone, Neomycin, Tolnaftate, Clioquinol, Chlorocresol]
+      - list_number: 409
+        notification: S.O. 4675(E)
+        printed_name: Betamethasone + Gentamycin + Zinc Sulphate + Clotrimazole + Chlorocresol
+        salts: [Betamethasone, Gentamicin, Zinc sulphate, Clotrimazole, Chlorocresol]
+      - list_number: 410
+        notification: S.O. 4676(E)
+        printed_name: Borax + Boric acid + Naphazoline + Menthol + Camphor + Methyl hydroxy benzoate
+        salts: [Borax, Boric acid, Naphazoline, Menthol, Camphor, Methylparaben]
+      - list_number: 411
+        notification: S.O. 4677(E)
+        printed_name: Bromhexine + Dextromethorphan
+        salts: [Bromhexine, Dextromethorphan]
+      - list_number: 412
+        notification: S.O. 4678(E)
+        printed_name: Dextromethorphan + Chlorpheniramine + Bromhexine
+        salts: [Dextromethorphan, Chlorpheniramine, Bromhexine]
+      - list_number: 413
+        notification: S.O. 4679(E)
+        printed_name: Menthol + Anesthetic Ether
+        salts: [Menthol, Anaesthetic ether]
+      - list_number: 414
+        notification: S.O. 4680(E)
+        printed_name: Dextromethorphan + Chlorpheniramine + Ammonium Chloride + Sodium Citrate + Menthol
+        salts: [Dextromethorphan, Chlorpheniramine, Ammonium chloride, Sodium citrate, Menthol]
+      - list_number: 415
+        notification: S.O. 4681(E)
+        printed_name: Ergotamine Tartrate + Belladona dry extract + Caffeine + Paracetamol
+        salts: [Ergotamine, Belladonna, Caffeine, Paracetamol]
+      - list_number: 416
+        notification: S.O. 4682(E)
+        printed_name: Gliclazide 40mg + Metformin 400mg
+        salts: [Gliclazide, Metformin]
+        strengths: ["40 mg", "400 mg"]
+      - list_number: 417
+        notification: S.O. 4683(E)
+        printed_name: Paracetamol + Ambroxol + Phenylephrine + Chlorpheniramine
+        salts: [Paracetamol, Ambroxol, Phenylephrine, Chlorpheniramine]
+      - list_number: 418
+        notification: S.O. 4684(E)
+        printed_name: Ofloxacin + Ornidazole Suspension
+        salts: [Ofloxacin, Ornidazole]
+        only_form: oral_liquid
+      - list_number: 419
+        notification: S.O. 4685(E)
+        printed_name: Albuterol + Etofylline + Bromhexine + Menthol
+        salts: [Salbutamol, Etofylline, Bromhexine, Menthol]
+      - list_number: 420
+        notification: S.O. 4686(E)
+        printed_name: Albuterol + Bromhexine + Theophylline
+        salts: [Salbutamol, Bromhexine, Theophylline]
+      - list_number: 421
+        notification: S.O. 4688(E)
+        printed_name: Paracetamol + Phenylephrine + Levocetirizine + Sodium Citrate
+        salts: [Paracetamol, Phenylephrine, Levocetirizine, Sodium citrate]
+      - list_number: 422
+        notification: S.O. 4690(E)
+        printed_name: Guaifenesin + Diphenhydramine + Bromhexine + Phenylephrine
+        salts: [Guaiphenesin, Diphenhydramine, Bromhexine, Phenylephrine]
+      - list_number: 423
+        notification: S.O. 4691(E)
+        printed_name: Dried Aluminium Hydroxide Gel + Propantheline Bromide + Diazepam
+        salts: [Aluminium hydroxide, Propantheline, Diazepam]
+      - list_number: 424
+        notification: S.O. 4692(E)
+        printed_name: Bromhexine + Phenylephrine + Chlorpheniramine + Paracetamol
+        salts: [Bromhexine, Phenylephrine, Chlorpheniramine, Paracetamol]
+      - list_number: 425
+        notification: S.O. 4693(E)
+        printed_name: Beclomethasone + Clotrimazole + Gentamicin + Iodo- Chlorhydroxyquinoline
+        salts: [Beclomethasone, Clotrimazole, Gentamicin, Clioquinol]
+      - list_number: 426
+        notification: S.O. 4694(E)
+        printed_name: Telmisartan + Metformin
+        salts: [Telmisartan, Metformin]
+      - list_number: 427
+        notification: S.O. 4695(E)
+        printed_name: Ammonium Citrate + Vitamin B12 + Folic Acid + Zinc Sulphate
+        salts: [Ammonium citrate, Cyanocobalamin, Folic acid, Zinc sulphate]
+      - list_number: 428
+        notification: S.O. 4696(E)
+        printed_name: Levo thyroxine Pyridoxine + Nicotinamide
+        salts: [Levothyroxine, Pyridoxine, Nicotinamide]
+      - list_number: 429
+        notification: S.O. 4697(E)
+        printed_name: Benfotiamine + Metformin
+        salts: [Benfotiamine, Metformin]
+      - list_number: 430
+        notification: S.O. 4698(E)
+        printed_name: Thyroid + Thiamine + Riboflavin + Pyridoxine + Calcium Pantothenate + Tocopheryl Acetate + Nicotinamide
+        salts: [Thyroid, Thiamine, Riboflavin, Pyridoxine, Calcium pantothenate, Vitamin E, Nicotinamide]
+      - list_number: 431
+        notification: S.O. 4699(E)
+        printed_name: Ascorbic Acid + Menadione Sodium Bisulphate + Rutin + Dibasic Calcium Phosphate + Adrenochrome Mono Semi carbazone
+        salts: [Vitamin C, Menadione sodium bisulphite, Rutin, Dibasic calcium phosphate, Adrenochrome monosemicarbazone]
+      - list_number: 432
+        notification: S.O. 4700(E)
+        printed_name: Phenylephrine + Chlorpheniramine + Paracetamol + Bromhexine + Caffeine
+        salts: [Phenylephrine, Chlorpheniramine, Paracetamol, Bromhexine, Caffeine]
+      - list_number: 433
+        notification: S.O. 4701(E)
+        printed_name: Clotrimazole + Beclomethasone + Lignocaine + Ofloxacin + Acetic Acid + Sodium Methyl Paraben + Propyl Paraben
+        salts: [Clotrimazole, Beclomethasone, Lignocaine, Ofloxacin, Acetic acid, Methylparaben, Propylparaben]
+      - list_number: 434
+        notification: S.O. 4702(E)
+        printed_name: Fixed Dose Combinations Of Nimesulide + Levocetrizine
+        salts: [Nimesulide, Levocetirizine]
+      - list_number: 435
+        notification: S.O. 4703(E)
+        printed_name: Fixed Dose Combinations Of Ofloxacin + Ornidazole Injection
+        salts: [Ofloxacin, Ornidazole]
+        only_form: injection
+      - list_number: 436
+        notification: S.O. 4704(E)
+        printed_name: Fixed Dose Combinations Of Gemifloxacin + Ambroxol
+        salts: [Gemifloxacin, Ambroxol]
+      - list_number: 437
+        notification: S.O. 4705(E)
+        printed_name: Fixed Dose Combinations Of Glucosamin + Ibuprofen
+        salts: [Glucosamine, Ibuprofen]
+      - list_number: 438
+        notification: S.O. 180(E)
+        printed_name: "5-bromosalicyl-4-chloranilide + Salicylic acid"
+        salts: [Bromosalicylchloranilide, Salicylic acid]
+        starts_on: 2019-01-11
+      - list_number: 439
+        notification: S.O. 181(E)
+        printed_name: Activated charcoal + Fungal diastase + Lactic acid
+        salts: [Activated charcoal, Fungal diastase, Lactic acid]
+        starts_on: 2019-01-11
+      - list_number: 440
+        notification: S.O. 182(E)
+        printed_name: Allobarbitone + Phospho-dimethyl-isopropyl-pyrazolone
+        salts: [Allobarbitone, Phospho-dimethyl-isopropyl-pyrazolone]
+        starts_on: 2019-01-11
+      - list_number: 441
+        notification: S.O. 183(E)
+        printed_name: Artesunate + Arteether + Artemether
+        salts: [Artesunate, Arteether, Artemether]
+        starts_on: 2019-01-11
+      - list_number: 442
+        notification: S.O. 184(E)
+        printed_name: Atorvastatin + Acetyl Salicylic acid + Caffeine
+        salts: [Atorvastatin, Acetylsalicylic acid, Caffeine]
+        starts_on: 2019-01-11
+      - list_number: 443
+        notification: S.O. 185(E)
+        printed_name: Chlormezanone + Paracetamol + Diclofenac sodium
+        salts: [Chlormezanone, Paracetamol, Diclofenac]
+        starts_on: 2019-01-11
+      - list_number: 444
+        notification: S.O. 186(E)
+        printed_name: Chlormezanone + Paracetamol + Ibuprofen
+        salts: [Chlormezanone, Paracetamol, Ibuprofen]
+        starts_on: 2019-01-11
+      - list_number: 445
+        notification: S.O. 187(E)
+        printed_name: Chlorzoxazone + Ibuprofen + Paracetamol + Diclofenac + Oxyphenbutazone + Magnesium hydroxide
+        salts: [Chlorzoxazone, Ibuprofen, Paracetamol, Diclofenac, Oxyphenbutazone, Magnesium hydroxide]
+        starts_on: 2019-01-11
+      - list_number: 446
+        notification: S.O. 188(E)
+        printed_name: Chlorzoxazone + Paracetamol + Ibuprofen + Diclofenac sodium
+        salts: [Chlorzoxazone, Paracetamol, Ibuprofen, Diclofenac]
+        starts_on: 2019-01-11
+      - list_number: 447
+        notification: S.O. 189(E)
+        printed_name: Ciprofloxacin + Tinidazole + Dicyclomine
+        salts: [Ciprofloxacin, Tinidazole, Dicyclomine]
+        starts_on: 2019-01-11
+      - list_number: 448
+        notification: S.O. 190(E)
+        printed_name: Dicyclomine + Dextromethorphan + Paracetamol
+        salts: [Dicyclomine, Dextromethorphan, Paracetamol]
+        starts_on: 2019-01-11
+      - list_number: 449
+        notification: S.O. 191(E)
+        printed_name: Dicyclomine + Paracetamol + Chlordiazepoxide
+        salts: [Dicyclomine, Paracetamol, Chlordiazepoxide]
+        starts_on: 2019-01-11
+      - list_number: 450
+        notification: S.O. 192(E)
+        printed_name: Dicyclomine + Paracetamol + Phenylisopropyl Pyrazolone
+        salts: [Dicyclomine, Paracetamol, Phenylisopropyl pyrazolone]
+        starts_on: 2019-01-11
+      - list_number: 451
+        notification: S.O. 193(E)
+        printed_name: Dicyclomine + Serratiopeptidase
+        salts: [Dicyclomine, Serratiopeptidase]
+        starts_on: 2019-01-11
+      - list_number: 452
+        notification: S.O. 194(E)
+        printed_name: Ibuprofen + Colchicine
+        salts: [Ibuprofen, Colchicine]
+        starts_on: 2019-01-11
+      - list_number: 453
+        notification: S.O. 195(E)
+        printed_name: Ibuprofen + Dextropropoxyphene + Paracetamol
+        salts: [Ibuprofen, Dextropropoxyphene, Paracetamol]
+        starts_on: 2019-01-11
+      - list_number: 454
+        notification: S.O. 196(E)
+        printed_name: Ibuprofen + Paracetamol + Colchicine
+        salts: [Ibuprofen, Paracetamol, Colchicine]
+        starts_on: 2019-01-11
+      - list_number: 455
+        notification: S.O. 197(E)
+        printed_name: Ibuprofen + Paracetamol + Magnesium trisilicate
+        salts: [Ibuprofen, Paracetamol, Magnesium trisilicate]
+        starts_on: 2019-01-11
+      - list_number: 456
+        notification: S.O. 198(E)
+        printed_name: Mebeverine + Alprazolam
+        salts: [Mebeverine, Alprazolam]
+        starts_on: 2019-01-11
+      - list_number: 457
+        notification: S.O. 199(E)
+        printed_name: Mecobalamin + Methenamine mandelate
+        salts: [Mecobalamin, Methenamine]
+        starts_on: 2019-01-11
+      - list_number: 458
+        notification: S.O. 200(E)
+        printed_name: Norfloxacin + Tinidazole + Dicyclomine
+        salts: [Norfloxacin, Tinidazole, Dicyclomine]
+        starts_on: 2019-01-11
+      - list_number: 459
+        notification: S.O. 201(E)
+        printed_name: Norfloxacin + Tinidazole + Loperamide
+        salts: [Norfloxacin, Tinidazole, Loperamide]
+        starts_on: 2019-01-11
+      - list_number: 460
+        notification: S.O. 202(E)
+        printed_name: Ondansetron + Paracetamol
+        salts: [Ondansetron, Paracetamol]
+        starts_on: 2019-01-11
+      - list_number: 461
+        notification: S.O. 203(E)
+        printed_name: Paracetamol + Alprazolam
+        salts: [Paracetamol, Alprazolam]
+        starts_on: 2019-01-11
+      - list_number: 462
+        notification: S.O. 204(E)
+        printed_name: Paracetamol + Diclofenac Sodium + Amoxicillin + Cloxacillin + Pantoprazole + Lactic Acid Bacillus + Serratiopeptidase
+        salts: [Paracetamol, Diclofenac, Amoxicillin, Cloxacillin, Pantoprazole, Lactobacillus sporogenes, Serratiopeptidase]
+        starts_on: 2019-01-11
+      - list_number: 463
+        notification: S.O. 205(E)
+        printed_name: Paracetamol + Diclofenac sodium + Magnesium Trisilicate + Chlorpheniramine Maleate
+        salts: [Paracetamol, Diclofenac, Magnesium trisilicate, Chlorpheniramine]
+        starts_on: 2019-01-11
+      - list_number: 464
+        notification: S.O. 206(E)
+        printed_name: Paracetamol + Ketoprofen + Dextropropoxyphene
+        salts: [Paracetamol, Ketoprofen, Dextropropoxyphene]
+        starts_on: 2019-01-11
+      - list_number: 465
+        notification: S.O. 207(E)
+        printed_name: Ranitidine + Dicyclomine + Clidinium bromide
+        salts: [Ranitidine, Dicyclomine, Clidinium bromide]
+        starts_on: 2019-01-11
+      - list_number: 466
+        notification: S.O. 208(E)
+        printed_name: Ranitidine + Omeprazole
+        salts: [Ranitidine, Omeprazole]
+        starts_on: 2019-01-11
+      - list_number: 467
+        notification: S.O. 209(E)
+        printed_name: Acriflavine + Gentian violet + Brilliant green
+        salts: [Acriflavine, Gentian violet, Brilliant green]
+        starts_on: 2019-01-11
+      - list_number: 468
+        notification: S.O. 210(E)
+        printed_name: Allantoin + Triclosan + Vitamin E + Zinc Oxide
+        salts: [Allantoin, Triclosan, Vitamin E, Zinc oxide]
+        starts_on: 2019-01-11
+      - list_number: 469
+        notification: S.O. 211(E)
+        printed_name: Allantoin + Vitamin E + Camellia Sinensis
+        salts: [Allantoin, Vitamin E, Tea extract]
+        starts_on: 2019-01-11
+      - list_number: 470
+        notification: S.O. 212(E)
+        printed_name: Atorvastatin + Omega 3 Fatty Acid 250mg
+        salts: [Atorvastatin, Omega-3 fatty acids]
+        condition: only with 250 mg of omega-3 fatty acids
+        starts_on: 2019-01-11
+      - list_number: 471
+        notification: S.O. 213(E)
+        printed_name: Atorvastatin + Ubidecarenone
+        salts: [Atorvastatin, Ubidecarenone]
+        starts_on: 2019-01-11
+      - list_number: 472
+        notification: S.O. 214(E)
+        printed_name: Cefixime + Lactobacillus + Clavulanic Acid
+        salts: [Cefixime, Lactobacillus, Clavulanic acid]
+        starts_on: 2019-01-11
+      - list_number: 473
+        notification: S.O. 215(E)
+        printed_name: Cefixime + Ornidazole
+        salts: [Cefixime, Ornidazole]
+        starts_on: 2019-01-11
+      - list_number: 474
+        notification: S.O. 216(E)
+        printed_name: Ceftriaxone + Vancomycin
+        salts: [Ceftriaxone, Vancomycin]
+        starts_on: 2019-01-11
+      - list_number: 475
+        notification: S.O. 217(E)
+        printed_name: Cefuroxime + Ornidazole
+        salts: [Cefuroxime, Ornidazole]
+        starts_on: 2019-01-11
+      - list_number: 476
+        notification: S.O. 218(E)
+        printed_name: Diclofenac + Pitofenone Hydrochloride + Fenpiverinium Bromide + Paracetamol
+        salts: [Diclofenac, Pitofenone, Fenpiverinium, Paracetamol]
+        starts_on: 2019-01-11
+      - list_number: 477
+        notification: S.O. 219(E)
+        printed_name: Dicyclomine + Paracetamol + Dextropropoxyphene + Chlordiazepoxide
+        salts: [Dicyclomine, Paracetamol, Dextropropoxyphene, Chlordiazepoxide]
+        starts_on: 2019-01-11
+      - list_number: 478
+        notification: S.O. 220(E)
+        printed_name: Dicyclomine + Paracetamol + Dimethylpolysiloxane
+        salts: [Dicyclomine, Paracetamol, Simethicone]
+        starts_on: 2019-01-11
+      - list_number: 479
+        notification: S.O. 221(E)
+        printed_name: Dicyclomine + Paracetamol + Simethicone
+        salts: [Dicyclomine, Paracetamol, Simethicone]
+        starts_on: 2019-01-11
+      - list_number: 480
+        notification: S.O. 222(E)
+        printed_name: Doxycycline + Tinidazole
+        salts: [Doxycycline, Tinidazole]
+        starts_on: 2019-01-11
+      - list_number: 481
+        notification: S.O. 223(E)
+        printed_name: Drotaverine + Omeprazole
+        salts: [Drotaverine, Omeprazole]
+        starts_on: 2019-01-11
+      - list_number: 482
+        notification: S.O. 224(E)
+        printed_name: Fenpiverinium Bromide + Diclofenac sodium + Pitofenone hydrochloride
+        salts: [Fenpiverinium, Diclofenac, Pitofenone]
+        starts_on: 2019-01-11
+      - list_number: 483
+        notification: S.O. 225(E)
+        printed_name: Glucosamine + Ascorbic Acid
+        salts: [Glucosamine, Vitamin C]
+        starts_on: 2019-01-11
+      - list_number: 484
+        notification: S.O. 226(E)
+        printed_name: Glucosamine + Boswellia Serrata
+        salts: [Glucosamine, Boswellia serrata]
+        starts_on: 2019-01-11
+      - list_number: 485
+        notification: S.O. 227(E)
+        printed_name: Glucosamine + Calcium Carbonate
+        salts: [Glucosamine, Calcium carbonate]
+        starts_on: 2019-01-11
+      - list_number: 486
+        notification: S.O. 228(E)
+        printed_name: Glucosamine + Cetyl Myristate Oleate
+        salts: [Glucosamine, Cetyl myristate oleate]
+        starts_on: 2019-01-11
+      - list_number: 487
+        notification: S.O. 229(E)
+        printed_name: Glucosamine + Chondroitin sulphate + Methyl sulfonyl methane
+        salts: [Glucosamine, Chondroitin, Dimethyl sulfone]
+        starts_on: 2019-01-11
+      - list_number: 488
+        notification: S.O. 230(E)
+        printed_name: Glucosamine + Chondroitin sulphate + Vitamin C + manganese sulphate
+        salts: [Glucosamine, Chondroitin, Vitamin C, Manganese sulphate]
+        starts_on: 2019-01-11
+      - list_number: 489
+        notification: S.O. 231(E)
+        printed_name: Glucosamine + Chondroitin + Vitamin C + Vitamin E + Manganese
+        salts: [Glucosamine, Chondroitin, Vitamin C, Vitamin E, Manganese]
+        starts_on: 2019-01-11
+      - list_number: 490
+        notification: S.O. 232(E)
+        printed_name: Glucosamine + Chondroitin + Vitamin C
+        salts: [Glucosamine, Chondroitin, Vitamin C]
+        starts_on: 2019-01-11
+      - list_number: 491
+        notification: S.O. 233(E)
+        printed_name: Glucosamine + Chondroitin + Vitamin C + Vitamin E + Manganese sulphate + Sodium borate + Selenium dioxide
+        salts: [Glucosamine, Chondroitin, Vitamin C, Vitamin E, Manganese sulphate, Borax, Selenium dioxide]
+        starts_on: 2019-01-11
+      - list_number: 492
+        notification: S.O. 234(E)
+        printed_name: Glucosamine + Cholecalciferol + Manganese + Ascorbic acid
+        salts: [Glucosamine, Vitamin D3, Manganese, Vitamin C]
+        starts_on: 2019-01-11
+      - list_number: 493
+        notification: S.O. 235(E)
+        printed_name: Glucosamine + Manganese
+        salts: [Glucosamine, Manganese]
+        starts_on: 2019-01-11
+      - list_number: 494
+        notification: S.O. 236(E)
+        printed_name: Glucosamine + Mecobalamin + Dimethyl Sulfone
+        salts: [Glucosamine, Mecobalamin, Dimethyl sulfone]
+        starts_on: 2019-01-11
+      - list_number: 495
+        notification: S.O. 237(E)
+        printed_name: Glucosamine + Mecobalamin
+        salts: [Glucosamine, Mecobalamin]
+        starts_on: 2019-01-11
+      - list_number: 496
+        notification: S.O. 238(E)
+        printed_name: Glucosamine + Mecobalamin + Milk calcium
+        salts: [Glucosamine, Mecobalamin, Milk calcium]
+        starts_on: 2019-01-11
+      - list_number: 497
+        notification: S.O. 239(E)
+        printed_name: Glucosamine + Methyl sulfonyl methane
+        salts: [Glucosamine, Dimethyl sulfone]
+        starts_on: 2019-01-11
+      - list_number: 498
+        notification: S.O. 240(E)
+        printed_name: Glucosamine + Methyl sulfonyl methane + Cetyl Myristate
+        salts: [Glucosamine, Dimethyl sulfone, Cetyl myristate]
+        starts_on: 2019-01-11
+      - list_number: 499
+        notification: S.O. 241(E)
+        printed_name: Glucosamine + Vitamin C + Calcium + Methyl Sulfonyl Methane + Chondroitin + Manganese
+        salts: [Glucosamine, Vitamin C, Calcium, Dimethyl sulfone, Chondroitin, Manganese]
+        starts_on: 2019-01-11
+      - list_number: 500
+        notification: S.O. 242(E)
+        printed_name: Glucosamine + Vitamin C + Vitamin E + Chondroitin sulphate + Methyl sulfonyl methane + Manganese sulphate
+        salts: [Glucosamine, Vitamin C, Vitamin E, Chondroitin, Dimethyl sulfone, Manganese sulphate]
+        starts_on: 2019-01-11
+      - list_number: 501
+        notification: S.O. 243(E)
+        printed_name: Glucosamine sulphate + Chondroitin sulphate + Vitamin E + Manganese
+        salts: [Glucosamine, Chondroitin, Vitamin E, Manganese]
+        starts_on: 2019-01-11
+      - list_number: 502
+        notification: S.O. 244(E)
+        printed_name: Glucosamine + Calcium + Vitamin D3
+        salts: [Glucosamine, Calcium, Vitamin D3]
+        starts_on: 2019-01-11
+      - list_number: 503
+        notification: S.O. 245(E)
+        printed_name: Ornidazole + Doxycycline
+        salts: [Ornidazole, Doxycycline]
+        starts_on: 2019-01-11
+      - list_number: 504
+        notification: S.O. 246(E)
+        printed_name: Ornidazole + Fluconazole + Azithromycin
+        salts: [Ornidazole, Fluconazole, Azithromycin]
+        starts_on: 2019-01-11
+      - list_number: 505
+        notification: S.O. 247(E)
+        printed_name: Propranolol + Hydralazine
+        salts: [Propranolol, Hydralazine]
+        starts_on: 2019-01-11
+      - list_number: 506
+        notification: S.O. 248(E)
+        printed_name: Propranolol + Hydrochlorothiazide + Dihydralazine
+        salts: [Propranolol, Hydrochlorothiazide, Dihydralazine]
+        starts_on: 2019-01-11
+      - list_number: 507
+        notification: S.O. 249(E)
+        printed_name: Ranitidine + Dicyclomine + Nimesulide
+        salts: [Ranitidine, Dicyclomine, Nimesulide]
+        starts_on: 2019-01-11
+      - list_number: 508
+        notification: S.O. 250(E)
+        printed_name: Ranitidine + Dicycloverine + Simethicone
+        salts: [Ranitidine, Dicyclomine, Simethicone]
+        starts_on: 2019-01-11
+      - list_number: 509
+        notification: S.O. 251(E)
+        printed_name: Ranitidine + Drotaverine
+        salts: [Ranitidine, Drotaverine]
+        starts_on: 2019-01-11
+      - list_number: 510
+        notification: S.O. 252(E)
+        printed_name: Telmisartan + Ramipril + Hydrochlorothiazide
+        salts: [Telmisartan, Ramipril, Hydrochlorothiazide]
+        starts_on: 2019-01-11
+      - list_number: 511
+        notification: S.O. 253(E)
+        printed_name: Ibuprofen + Paracetamol + Phenylephrine + Chlorpheniramine maleate
+        salts: [Ibuprofen, Paracetamol, Phenylephrine, Chlorpheniramine]
+        starts_on: 2019-01-11
+      - list_number: 512
+        notification: S.O. 254(E)
+        printed_name: Nimesulide + Phenylephrine + Chlorpheniramine maleate + Caffeine
+        salts: [Nimesulide, Phenylephrine, Chlorpheniramine, Caffeine]
+        starts_on: 2019-01-11
+      - list_number: 513
+        notification: S.O. 255(E)
+        printed_name: Nimesulide + Pitofenone + Fenpiverinium Bromide
+        salts: [Nimesulide, Pitofenone, Fenpiverinium]
+        starts_on: 2019-01-11
+      - list_number: 514
+        notification: S.O. 256(E)
+        printed_name: Nimesulide + Pseudoephedrine + Cetirizine
+        salts: [Nimesulide, Pseudoephedrine, Cetirizine]
+        starts_on: 2019-01-11
+      - list_number: 515
+        notification: S.O. 257(E)
+        printed_name: Ofloxacin + Diclofenac + Lignocaine
+        salts: [Ofloxacin, Diclofenac, Lignocaine]
+        starts_on: 2019-01-11
+      - list_number: 516
+        notification: S.O. 258(E)
+        printed_name: Ondansetron + Omeprazole
+        salts: [Ondansetron, Omeprazole]
+        starts_on: 2019-01-11
+      - list_number: 517
+        notification: S.O. 259(E)
+        printed_name: Hydrochlorothiazide + Ramipril + Losartan Potassium
+        salts: [Hydrochlorothiazide, Ramipril, Losartan]
+        starts_on: 2019-01-11

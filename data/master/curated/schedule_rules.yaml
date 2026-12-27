@@ -55,8 +55,8 @@ rules:
   - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Thiacetazone, not_for_topical: true}
   - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Tramadol, not_for_topical: true}
   - {flag: schedule_h1, document: h1-original-2013, starts_on: 2014-03-01, salt: Zolpidem, not_for_topical: true}
-  - {flag: schedule_h1, document: h1-oxytocin-2018, starts_on: 2018-08-21, salt: Oxytocin, not_for_topical: true}
-  - {flag: schedule_h1, document: h1-tapentadol-2021, starts_on: 2021-04-07, salt: Tapentadol, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-oxytocin-2018, starts_on: 2018-09-01, salt: Oxytocin, not_for_topical: true}
+  - {flag: schedule_h1, document: h1-tapentadol-2021, starts_on: 2021-11-01, salt: Tapentadol, not_for_topical: true}
   - {flag: schedule_h1, document: h1-antivirals-2024, starts_on: 2024-02-05, salt: Oseltamivir, not_for_topical: true}
   - {flag: schedule_h1, document: h1-antivirals-2024, starts_on: 2024-02-05, salt: Zanamivir, not_for_topical: true}
   - {flag: schedule_h1, document: h1-pregabalin-2026, starts_on: 2026-11-16, salt: Pregabalin, not_for_topical: true}

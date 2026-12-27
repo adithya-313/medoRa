@@ -1,0 +1,101 @@
+# Narcotic and psychotropic medicines after the Narcotic Drugs and Psychotropic Substances Act, 1985.
+#
+# number is the entry in "List of psychotropic substances", the schedule at the end of the act, in the copy of the Department of
+# Revenue. It includes the changes up to S.O. 1275(E) of 23 March 2021. "section 2" means that the definitions of the act name it.
+#
+# LEFT OUT: entries that name no medicine but a street drug or a chemical (LSD, DMT, JWH-018 and others). No pharmacy stocks them.
+#
+# GAP: the government names further narcotic medicines in separate notifications, for example for fentanyl, pethidine, methadone
+# and oxycodone. We have no official copy of them, so they are not here. "No class" does not mean "not controlled".
+document: ndps-act
+medicines:
+  - {number: section 2, name: Codeine}
+  - {number: section 2, name: Morphine}
+  - {number: section 2, name: Thebaine}
+  - {number: section 2, name: Diamorphine, aliases: [Diacetylmorphine]}
+  - {number: section 2, name: Cocaine}
+  - {number: 16, name: Amphetamine, aliases: [Amfetamine]}
+  - {number: 17, name: Dexamphetamine, aliases: [Dexamfetamine]}
+  - {number: 18, name: Mecloqualone}
+  - {number: 19, name: Methamphetamine, aliases: [Metamfetamine]}
+  - {number: 20, name: Methaqualone}
+  - {number: 21, name: Methylphenidate}
+  - {number: 23, name: Phenmetrazine}
+  - {number: 24, name: Amobarbital, aliases: [Amylobarbitone]}
+  - {number: 25, name: Cyclobarbital}
+  - {number: 26, name: Glutethimide}
+  - {number: 27, name: Pentazocine}
+  - {number: 28, name: Pentobarbital, aliases: [Pentobarbitone]}
+  - {number: 29, name: Secobarbital, aliases: [Quinalbarbitone]}
+  - {number: 30, name: Alprazolam}
+  - {number: 31, name: Amfepramone, aliases: [Diethylpropion]}
+  - {number: 32, name: Barbital, aliases: [Barbitone]}
+  - {number: 33, name: Benzphetamine}
+  - {number: 34, name: Bromazepam}
+  - {number: 35, name: Camazepam}
+  - {number: 36, name: Chlordiazepoxide}
+  - {number: 37, name: Clobazam}
+  - {number: 38, name: Clonazepam}
+  - {number: 39, name: Clorazepate}
+  - {number: 40, name: Clotiazepam}
+  - {number: 41, name: Cloxazolam}
+  - {number: 42, name: Delorazepam}
+  - {number: 43, name: Diazepam}
+  - {number: 44, name: Estazolam}
+  - {number: 45, name: Ethchlorvynol}
+  - {number: 46, name: Ethinamate}
+  - {number: 47, name: Ethyl loflazepate}
+  - {number: 48, name: Fludiazepam}
+  - {number: 49, name: Flunitrazepam}
+  - {number: 50, name: Flurazepam}
+  - {number: 51, name: Halazepam}
+  - {number: 52, name: Haloxazolam}
+  - {number: 53, name: Ketazolam}
+  - {number: 54, name: Lefetamine}
+  - {number: 55, name: Loprazolam}
+  - {number: 56, name: Lorazepam}
+  - {number: 57, name: Lormetazepam}
+  - {number: 58, name: Mazindol}
+  - {number: 59, name: Medazepam}
+  - {number: 60, name: Meprobamate}
+  - {number: 61, name: Methylphenobarbital, aliases: [Mephobarbital]}
+  - {number: 62, name: Methyprylon}
+  - {number: 63, name: Nimetazepam}
+  - {number: 64, name: Nitrazepam}
+  - {number: 65, name: Nordazepam}
+  - {number: 66, name: Oxazepam}
+  - {number: 67, name: Oxazolam}
+  - {number: 68, name: Phendimetrazine}
+  - {number: 69, name: Phenobarbital}
+  - {number: 70, name: Phentermine}
+  - {number: 71, name: Pinazepam}
+  - {number: 72, name: Pipradrol}
+  - {number: 73, name: Prazepam}
+  - {number: 74, name: Temazepam}
+  - {number: 75, name: Tetrazepam}
+  - {number: 76, name: Triazolam}
+  - {number: 87, name: Fenetylline}
+  - {number: 88, name: Levamfetamine}
+  - {number: 92, name: Buprenorphine}
+  - {number: 93, name: Butalbital}
+  - {number: 94, name: Cathine}
+  - {number: 95, name: Allobarbital}
+  - {number: 96, name: Etilamfetamine}
+  - {number: 97, name: Fencamfamin}
+  - {number: 98, name: Fenproporex}
+  - {number: 99, name: Mefenorex}
+  - {number: 100, name: Midazolam}
+  - {number: 101, name: Pemoline}
+  - {number: 102, name: Pyrovalerone}
+  - {number: 103, name: Secbutabarbital}
+  - {number: 104, name: Vinylbital}
+  - {number: 105, name: Butobarbital}
+  - {number: 105C, name: Zipeprol}
+  - {number: 105D, name: Aminorex}
+  - {number: 105E, name: Brotizolam}
+  - {number: 105F, name: Mesocarb}
+  - {number: 109, name: Zolpidem}
+  - {number: 110A, name: Ketamine}
+  - {number: 110O, name: Phenazepam}
+  - {number: 110Y, name: Tramadol}
+  - {number: 110ZN, name: Etizolam}

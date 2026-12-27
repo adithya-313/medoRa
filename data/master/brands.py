@@ -88,12 +88,12 @@ FORM_WORDS = (
 BINDING_WORDS = frozenset(
     "hydrochloride dihydrochloride hydrobromide sodium disodium potassium maleate sulfate sulphate phosphate tartrate "
     "bitartrate citrate fumarate succinate mesylate mesilate besylate acetate nitrate magnesium calcium "
-    "monohydrate dihydrate trihydrate hydrate anhydrous".split()
+    "monohydrate dihydrate trihydrate pentahydrate hydrate anhydrous".split()
 )
 # Without the word behind them, these would be something else: "Zinc sulfate" is not "Zinc", "Sodium citrate" is not "Sodium".
 NEVER_ALONE = frozenset(
     "sodium potassium calcium magnesium zinc iron ferrous ferric aluminium aluminum copper silver lithium barium bismuth "
-    "ammonium manganese selenium hydrogen disodium".split()
+    "ammonium manganese selenium hydrogen disodium monobasic dibasic tribasic".split()
 )
 
 
@@ -207,7 +207,8 @@ def salt_for(name: str, spellings: dict[str, str]) -> str:
         known = spellings.get(spelling_key(" ".join(words)))
         if known is not None:
             return known
-        rest_is_a_name = len(words) > 1 and words[-2].lower() not in NEVER_ALONE
+        # "Zinc sulfate" would leave only a metal. "Levothyroxine sodium anhydrous" would not: a real name is still there.
+        rest_is_a_name = any(word.lower() not in NEVER_ALONE | BINDING_WORDS for word in words[:-1])
         if not rest_is_a_name or words[-1].lower() not in BINDING_WORDS:
             shortest = " ".join(words)
             return shortest[0].upper() + shortest[1:]
@@ -217,16 +218,24 @@ def salt_for(name: str, spellings: dict[str, str]) -> str:
 def composition_text(ingredients: list[Ingredient], spellings: dict[str, str]) -> str:
     """Write the ingredients as one cell: "Amoxicillin 500 mg|Clavulanic acid 125 mg" or "Cefixime 100 mg/5ml".
 
-    Two ingredients can be the same salt, for example two forms of betamethasone in one injection. A table with one line per
-    salt cannot hold that, so the answer is then empty, which means "not known".
+    Two ingredients can be the same salt, for example the two layers of a tablet. Their amounts are then added: 325 mg and
+    325 mg of paracetamol are 650 mg. If the units differ, nothing can be added, and the answer is empty: "not known".
     """
-    salts = [salt_for(ingredient.name, spellings) for ingredient in ingredients]
-    if len(set(salts)) != len(salts):
-        return ""
-    cells: list[str] = []
-    for salt, ingredient in zip(salts, ingredients, strict=True):
-        per = f"/{ingredient.per}" if ingredient.per else ""
-        cells.append(f"{salt} {ingredient.amount} {ingredient.unit}{per}")
+    total: dict[str, Ingredient] = {}
+    for ingredient in ingredients:
+        salt = salt_for(ingredient.name, spellings)
+        before = total.get(salt)
+        if before is None:
+            total[salt] = ingredient
+        elif (before.unit, before.per) != (ingredient.unit, ingredient.per):
+            return ""
+        else:
+            amount = plain_number(Decimal(before.amount) + Decimal(ingredient.amount))
+            total[salt] = dataclasses.replace(before, amount=amount)
+    cells = [
+        f"{salt} {ingredient.amount} {ingredient.unit}{'/' + ingredient.per if ingredient.per else ''}"
+        for salt, ingredient in total.items()
+    ]
     return LIST_SEPARATOR.join(sorted(cells))
 
 

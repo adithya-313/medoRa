@@ -121,6 +121,10 @@ def test_no_ingredient_is_lost_whatever_the_combination(parts: list[tuple[str, i
         ("cefuroxime axetil", "Cefuroxime axetil"),
         ("ciprofloxacin hydrochloride monohydrate", "Ciprofloxacin"),
         ("sodium", "Sodium"),
+        ("levothyroxine sodium anhydrous", "Levothyroxine"),
+        ("potassium sodium tartrate", "Potassium sodium tartrate"),
+        ("dibasic sodium phosphate", "Dibasic sodium phosphate"),
+        ("ceftazidime pentahydrate", "Ceftazidime"),
     ],
 )
 def test_an_ingredient_finds_its_salt(printed: str, expected: str) -> None:
@@ -128,10 +132,12 @@ def test_an_ingredient_finds_its_salt(printed: str, expected: str) -> None:
     assert salt_for(printed, SPELLINGS) == expected
 
 
-def test_the_same_salt_twice_counts_as_not_known() -> None:
-    """A tablet with a fast and a slow layer of paracetamol: one line per salt cannot describe it."""
+def test_two_layers_of_the_same_salt_are_added() -> None:
+    """A tablet with a fast and a slow layer of paracetamol contains both. Different units cannot be added."""
     layer = Ingredient("Acetaminophen", "325", "mg", "")
-    assert composition_text([layer, layer], SPELLINGS) == ""
+    assert composition_text([layer, layer], SPELLINGS) == "Paracetamol 650 mg"
+    assert composition_text([layer, Ingredient("Paracetamol", "1", "g", "")], SPELLINGS) == ""
+    assert composition_text([layer, Ingredient("Paracetamol", "325", "mg", "5ml")], SPELLINGS) == ""
 
 
 @pytest.mark.parametrize(
@@ -167,7 +173,8 @@ def test_a_whole_package_becomes_a_snapshot(tmp_path: Path) -> None:
     assert compositions["Testoddtablet"] == ""
     assert {row["supplier"] for row in tables["brand_medicines"]} == {"Example Pharma"}
     new_salts = {row["name"] for row in tables["salts"] if row["document_key"] == "cdci-2026-12"}
-    assert "Aceclofenac" in new_salts
+    assert "Moxifloxacin" not in new_salts
+    assert new_salts == {"Newmedicin"}
     assert "Paracetamol" not in new_salts
     document = next(row for row in tables["documents"] if row["document_key"] == "cdci-2026-12")
     assert (len(document["content_sha256"]), document["is_official_copy"]) == (64, "true")

@@ -20,28 +20,28 @@ documents:
     is_official_copy: true
   - name: h1-original-2013
     source_key: gazette
-    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/drug_rules/DR_G.S.R.%20588(E)%20dt_30.08.2013_Amendment%20Rule%2065,%20Rule%2097_Inclusion%20of%20Sch%20H1,%20Labelling%20requirements,%20Sch%20H%20list.pdf"
     notification_or_edition: G.S.R. 588(E), 30 August 2013
     published_on: 2013-08-30
     effective_date: 2014-03-01
-    retrieved_at: 2026-12-27T03:00:00+05:30
-    is_official_copy: false
+    retrieved_at: 2026-12-27T19:00:00+05:30
+    is_official_copy: true
   - name: h1-oxytocin-2018
     source_key: gazette
-    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/drug_rules/DR_G.S.R.%20794(E)%20and%20G.S.R.%20795(E)_Mfg%20of%20Oxytocin%20Formulation%20&%20Scheduling%20of%20Oxytocin%20in%20Sch%20H1%20&%20omittion%20from%20Sch%20H.pdf"
     notification_or_edition: G.S.R. 795(E), 21 August 2018
     published_on: 2018-08-21
-    effective_date: 2018-08-21
-    retrieved_at: 2026-12-27T03:00:00+05:30
-    is_official_copy: false
+    effective_date: 2018-09-01
+    retrieved_at: 2026-12-27T19:00:00+05:30
+    is_official_copy: true
   - name: h1-tapentadol-2021
     source_key: gazette
-    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/drug_rules/DR_G.S.R.%20258(E)%20dt_07.04.2021_%20Inclusion%20of%20Tapentadol%20in%20Sch%20H1%20at%20S.No.%2048.pdf"
     notification_or_edition: G.S.R. 258(E), 7 April 2021
     published_on: 2021-04-07
-    effective_date: 2021-04-07
-    retrieved_at: 2026-12-27T03:00:00+05:30
-    is_official_copy: false
+    effective_date: 2021-11-01
+    retrieved_at: 2026-12-27T19:00:00+05:30
+    is_official_copy: true
   - name: h1-antivirals-2024
     source_key: gazette
     source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
@@ -121,6 +121,54 @@ documents:
     published_on: 2017-06-29
     effective_date: 2017-06-29
     retrieved_at: 2026-12-27T03:30:00+05:30
+    is_official_copy: true
+  - name: prohibited-list-2021
+    source_key: cdsco
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadNewsFiles/Updated%20Banned%20Drugs%20List.pdf"
+    notification_or_edition: "List of drugs prohibited under Section 26A, status of 22 November 2021"
+    published_on: 2021-11-22
+    effective_date: 2021-11-22
+    retrieved_at: 2026-12-27T19:00:00+05:30
+    is_official_copy: true
+  - name: fdc-ban-2023
+    source_key: cdsco
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadNewsFiles/List%20of%20Prohibited%20FDC%20drugs_%2014%20FDCs_%20dated%2002.06.2023.pdf"
+    notification_or_edition: "S.O. 2394(E) to S.O. 2407(E), 2 June 2023"
+    published_on: 2023-06-02
+    effective_date: 2023-06-02
+    retrieved_at: 2026-12-27T19:00:00+05:30
+    is_official_copy: true
+  - name: fdc-ban-2024
+    source_key: cdsco
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadNewsFiles/List%20of%20Prohibited%20FDC%20drugs_%20156%20FDCs_%20dated%2002.08.2024.pdf"
+    notification_or_edition: "S.O. 3285(E) to S.O. 3440(E), 2 August 2024"
+    published_on: 2024-08-02
+    effective_date: 2024-08-02
+    retrieved_at: 2026-12-27T19:00:00+05:30
+    is_official_copy: true
+  - name: fdc-ban-2024-etodolac
+    source_key: cdsco
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadNewsFiles/List%20of%20Prohibited%20FDC_%20S(+)%20Etodolac%20+%20Paracetamol_%2012.08.2024.pdf"
+    notification_or_edition: "S.O. 3284(E), 12 August 2024"
+    published_on: 2024-08-12
+    effective_date: 2024-08-12
+    retrieved_at: 2026-12-27T19:00:00+05:30
+    is_official_copy: true
+  - name: fdc-restricted-2024
+    source_key: cdsco
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadNewsFiles/List%20of%2002%20Restricted%20FDC%20drugs_%20dated%2012.08.2024.pdf"
+    notification_or_edition: "S.O. 3266(E) and S.O. 3267(E), 12 August 2024"
+    published_on: 2024-08-12
+    effective_date: 2024-08-12
+    retrieved_at: 2026-12-27T19:00:00+05:30
+    is_official_copy: true
+  - name: ndps-act
+    source_key: gazette
+    source_url: "https://dor.gov.in/files/acts_files/NDPS_1985.pdf"
+    notification_or_edition: "Narcotic Drugs and Psychotropic Substances Act, 1985, with changes up to 23 March 2021"
+    published_on: 1985-09-16
+    effective_date: 1985-11-14
+    retrieved_at: 2026-12-27T19:00:00+05:30
     is_official_copy: true
   - name: medora-templates
     source_key: medora

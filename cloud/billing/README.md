@@ -13,7 +13,7 @@ From the cart to the stored bill. Money is whole paise everywhere.
 | `reading.py` | reads a bill again | yes |
 
 `desktop/src/billing/pricing.ts` and `fefo.ts` have the same rules for a counter without internet. The routes are in
-`cloud/api/billing_routes.py`, the tables in migration 0012.
+`cloud/api/billing_routes.py`, the tables in migration 0013.
 
 ## One example
 
