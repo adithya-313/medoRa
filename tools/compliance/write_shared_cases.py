@@ -146,7 +146,8 @@ def make_file() -> str:
     ]
     rules = [rule_from_texts(row) for row in rows]
     content: dict[str, list[Any]] = {
-        "rules": rows,
+        # The counter does not need the name of the document. Next to the word "key" the secret scan would take it for a password.
+        "rules": [{name: value for name, value in row.items() if name != "document_key"} for row in rows],
         "conditions": [[text, is_understood(text)] for text in CONDITIONS],
         "sales": [random_sale(chance, rules) for _ in range(SALES)],
         "codes": [random_scan(chance) for _ in range(CODES)],
