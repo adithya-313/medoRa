@@ -23,6 +23,8 @@ export type Problem = { code: string; message: string };
 export type State = {
   lines: readonly WantedLine[];
   billDiscountPaise: number;
+  /** The discount on every line, also on those that are added later. 1000 basis points are 10%. */
+  discountBasisPoints: number;
   prescription: Prescription | null;
   /** The calculated bill; null while the cart is empty or cannot be sold (then `problem` says why). */
   prepared: PreparedSale | null;
@@ -34,13 +36,21 @@ export type State = {
 /** Who sells. canApprove: the pharmacist on duty, as the offline pass says (identity/offline_pass.ts). */
 export type Seller = { name: string; canApprove: boolean; pharmacist: string | null };
 
-const EMPTY: State = { lines: [], billDiscountPaise: 0, prescription: null, prepared: null, problem: null, last: null };
+const EMPTY: State = {
+  lines: [],
+  billDiscountPaise: 0,
+  discountBasisPoints: 0,
+  prescription: null,
+  prepared: null,
+  problem: null,
+  last: null,
+};
 
-function newLine(productId: string, units: number, scannedCode: string | null = null): WantedLine {
+function newLine(productId: string, units: number, discountBasisPoints: number, scannedCode: string | null): WantedLine {
   return {
     product_id: productId,
     units,
-    discount_basis_points: 0,
+    discount_basis_points: discountBasisPoints,
     pack_price_paise: null,
     batch_id: null,
     override_reason: null,
@@ -128,7 +138,7 @@ export class CounterSession {
     const index = lines.findIndex((line) => line.product_id === productId && line.scanned_code === scannedCode && line.batch_id === null);
     const existing = lines[index];
     if (existing === undefined) {
-      lines.push(newLine(productId, units, scannedCode));
+      lines.push(newLine(productId, units, this.state.discountBasisPoints, scannedCode));
     } else {
       lines[index] = { ...existing, units: existing.units + units };
     }
@@ -151,9 +161,21 @@ export class CounterSession {
     await this.change({ billDiscountPaise: paise });
   }
 
+  /** Gives the same discount on every line. */
+  async setDiscount(basisPoints: number): Promise<void> {
+    const lines = this.state.lines.map((line) => ({ ...line, discount_basis_points: basisPoints }));
+    await this.change({ lines, discountBasisPoints: basisPoints });
+  }
+
+  /** Puts an earlier cart back ("Undo"), or calculates the same cart again. */
+  async setLines(lines: readonly WantedLine[]): Promise<void> {
+    const discount = this.state.discountBasisPoints;
+    await this.change({ lines: lines.map((line) => ({ ...line, discount_basis_points: discount })) });
+  }
+
   /** Forgets the cart, for example when the customer changes their mind. */
   async clear(): Promise<void> {
-    await this.change({ lines: [], billDiscountPaise: 0, prescription: null });
+    await this.change({ lines: [], billDiscountPaise: 0, discountBasisPoints: 0, prescription: null });
   }
 
   /**
