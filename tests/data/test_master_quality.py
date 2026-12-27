@@ -56,6 +56,7 @@ def ceiling(key: str, price_paise: str) -> Row:
         ("prohibited-list-2021", 518),
         ("fdc-ban-2023", 14),
         ("fdc-ban-2024", 156),
+        ("nimesulide-2025", 1),
         ("fdc-ban-2024-etodolac", 1),
         ("fdc-restricted-2024", 2),
         ("fdc-ban-2026", 16),
@@ -114,6 +115,7 @@ def test_the_real_files_pass_every_rule(tables: Tables) -> None:
         ("banned_combinations", "strengths", "50|125"),
         ("banned_combinations", "only_form", "dispersible"),
         ("banned_combinations", "covers", ""),
+        ("banned_combinations", "above_strength", "true"),  # a limit without a strength
         ("jan_aushadhi_products", "mrp_paise", "0"),  # an unknown price is empty
         ("gst_rates", "rate_basis_points", "1200"),  # the 12% rate ended in September 2025
         ("gst_rates", "hsn_code", "30"),
@@ -187,6 +189,16 @@ def test_a_misspelt_word_or_a_shared_spelling_in_a_file_stops_the_build(tmp_path
     (folder / "salts.yaml").write_text(yaml.safe_dump(salts), encoding="utf-8")
     with pytest.raises(ValueError, match="belongs to both"):
         read_curated(folder)
+
+
+def test_a_controlled_medicine_names_the_list_it_stands_in() -> None:
+    """Etizolam is in the schedule of the act, Fentanyl only in the separate list of narcotic medicines."""
+    classes = read_curated()["salt_classes"]
+    lists = {
+        row["salt"]: row["document_key"] for row in classes if row["drug_class"] == "narcotic_psychotropic"
+    }
+    assert lists["Etizolam"] == "ndps-act"
+    assert lists["Fentanyl"] == "narcotic-list-1993"
 
 
 def test_spellings_are_compared_without_case_and_punctuation() -> None:

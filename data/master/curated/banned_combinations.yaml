@@ -8,15 +8,13 @@
 #               any_combination  they are forbidden together with any other ingredient, but allowed alone
 #               at_least         the list is not exact ("Herbal"); a person has to look
 # strengths     only these strengths are forbidden, in the order of the salts
+# above_strength  true: the strengths are limits. The amount itself is allowed, more is forbidden
 # only_form     only this dosage form is forbidden
 # condition     something no program can check, such as a court decision. The answer is then "check_ban" and shows this text
 # starts_on     if it differs from the date of the group
 #
 # not_entered lists every line that medoRa cannot check, with the reason. A test makes sure that each number of the list is either
 # in "bans" or in "not_entered". So "no warning" does not mean "allowed".
-#
-# GAP: news reports of 31 December 2025 name a ban of nimesulide tablets above 100 mg (gazette of 29 December 2025). It is not here,
-# because we have not read the gazette, and a ban "above" an amount needs a new column.
 groups:
   - document: fdc-ban-2026
     starts_on: 2026-06-15
@@ -86,6 +84,36 @@ groups:
         notification: S.O. 3083(E)
         printed_name: Cefuroxime + Serratiopeptidase
         salts: [Cefuroxime, Serratiopeptidase]
+  - document: nimesulide-2025
+    starts_on: 2025-12-30
+    bans:
+      - list_number: 1
+        notification: S.O. 6091(E), tablet
+        printed_name: All oral formulations containing Nimesulide above 100 mg in immediate release dosage form
+        salts: [Nimesulide]
+        strengths: ["100 mg"]
+        above_strength: true
+        covers: any_medicine
+        only_form: tablet
+        condition: not if it is released slowly (SR, ER)
+      - list_number: 1
+        notification: S.O. 6091(E), capsule
+        printed_name: All oral formulations containing Nimesulide above 100 mg in immediate release dosage form
+        salts: [Nimesulide]
+        strengths: ["100 mg"]
+        above_strength: true
+        covers: any_medicine
+        only_form: capsule
+        condition: not if it is released slowly (SR, ER)
+      - list_number: 1
+        notification: S.O. 6091(E), oral liquid
+        printed_name: All oral formulations containing Nimesulide above 100 mg in immediate release dosage form
+        salts: [Nimesulide]
+        strengths: ["100 mg"]
+        above_strength: true
+        covers: any_medicine
+        only_form: oral_liquid
+        condition: not if it is released slowly (SR, ER)
   - document: fdc-ban-2024-etodolac
     starts_on: 2024-08-12
     bans:

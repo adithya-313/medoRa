@@ -30,6 +30,7 @@ def ban(notification: str, salts: str, **changes: str) -> Row:
             "printed_name": salts.replace("|", " + "),
             "salts": salts,
             "covers": "exact",
+            "above_strength": "false",
             "starts_on": "2024-08-12",
             "document_key": "medora-templates",
         }

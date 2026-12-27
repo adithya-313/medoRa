@@ -86,6 +86,7 @@ Fixed-dose combinations that may not be sold (Section 26A)
 | document_key | text | yes | The document that says so |
 | only_form | text |  | The ban covers only this dosage form; empty: every form |
 | condition | text |  | What a person has to check, such as a court decision; empty: nothing |
+| above_strength | boolean | yes | True: the strengths are limits, and only more than that is banned |
 
 ## batches
 

@@ -44,44 +44,45 @@ documents:
     is_official_copy: true
   - name: h1-antivirals-2024
     source_key: gazette
-    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    source_url: "https://egazette.gov.in/WriteReadData/2024/251806.pdf"
     notification_or_edition: G.S.R. 95(E), 5 February 2024
     published_on: 2024-02-05
     effective_date: 2024-02-05
-    retrieved_at: 2026-12-27T03:00:00+05:30
-    is_official_copy: false
+    retrieved_at: 2026-12-27T21:05:00+05:30
+    is_official_copy: true
   - name: h1-pregabalin-2026
     source_key: gazette
-    source_url: https://laafon.com/understanding-the-schedule-h1-drug-list/
+    source_url: "https://egazette.gov.in/WriteReadData/2026/272775.pdf"
     notification_or_edition: G.S.R. 377(E), 13 May 2026
     published_on: 2026-05-20
+    # "after one eighty days from the date of publication": the issue is dated 20 May 2026.
     effective_date: 2026-11-16
-    retrieved_at: 2026-12-27T03:00:00+05:30
-    is_official_copy: false
+    retrieved_at: 2026-12-27T21:05:00+05:30
+    is_official_copy: true
   - name: h2-categories-2027
     source_key: gazette
-    source_url: https://aopl.tech/blog/schedule-h2-qr-code-2026-vaccines-antimicrobials-narcotics-and-cancer-drugs
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadGazette_NotificationsFiles/2026.06.22%20G.S.R.%20506(E)_Notification%20regarding%20amendment%20under%20Drugs%20Rules%20to%20include%20more%20categories%20under%20Schedule%20H2.pdf"
     notification_or_edition: G.S.R. 506(E), Drugs (Seventh Amendment) Rules, 2026
     published_on: 2026-06-22
     effective_date: 2027-07-01
-    retrieved_at: 2026-12-27T03:00:00+05:30
-    is_official_copy: false
+    retrieved_at: 2026-12-27T21:05:00+05:30
+    is_official_copy: true
   - name: h2-code-2022
     source_key: gazette
-    source_url: https://aopl.tech/blog/schedule-h2-qr-code-2026-vaccines-antimicrobials-narcotics-and-cancer-drugs
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadGazette_NotificationsFiles/2022.11.17_Final%20GSR%20823(E)_Amendment%20in%20rule%2096%20for%20mandating.pdf"
     notification_or_edition: G.S.R. 823(E), 17 November 2022
     published_on: 2022-11-17
     effective_date: 2023-08-01
-    retrieved_at: 2026-12-27T03:00:00+05:30
-    is_official_copy: false
+    retrieved_at: 2026-12-27T21:05:00+05:30
+    is_official_copy: true
   - name: h2-code-excipients-2025
     source_key: gazette
-    source_url: https://aopl.tech/blog/schedule-h2-qr-code-2026-vaccines-antimicrobials-narcotics-and-cancer-drugs
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadGazette_NotificationsFiles/2025.08.18_G.S.R.%20554(E.pdf"
     notification_or_edition: G.S.R. 554(E), 18 August 2025
     published_on: 2025-08-18
     effective_date: 2026-03-01
-    retrieved_at: 2026-12-27T03:00:00+05:30
-    is_official_copy: false
+    retrieved_at: 2026-12-27T21:05:00+05:30
+    is_official_copy: true
   - name: nlem-2022
     source_key: nlem
     source_url: https://qps.nhsrcindia.org/sites/default/files/2022-09/nlem2022.pdf
@@ -92,19 +93,19 @@ documents:
     is_official_copy: true
   - name: gst-rates-2025
     source_key: gst
-    source_url: https://taxguru.in/goods-and-service-tax/govt-notifies-revised-gst-rates-wide-array-goods-wef-22nd-sep-2025.html
+    source_url: "https://gst.karnataka.gov.in/Documents/NOTIFICATIONS/CTR0918925.pdf"
     notification_or_edition: Notification 9/2025-Central Tax (Rate), 17 September 2025
     published_on: 2025-09-17
     effective_date: 2025-09-22
-    retrieved_at: 2026-12-27T03:30:00+05:30
-    is_official_copy: false
+    retrieved_at: 2026-12-27T21:05:00+05:30
+    is_official_copy: true
   - name: gst-exempt-2025
     source_key: gst
-    source_url: https://bcasonline.org/wp-content/uploads/2025/09/No.-10-2025-Central-Tax-Rate.pdf
+    source_url: "https://gst.karnataka.gov.in/Documents/NOTIFICATIONS/CTR1018925.pdf"
     notification_or_edition: Notification 10/2025-Central Tax (Rate), 17 September 2025
     published_on: 2025-09-17
     effective_date: 2025-09-22
-    retrieved_at: 2026-12-27T03:30:00+05:30
+    retrieved_at: 2026-12-27T21:05:00+05:30
     is_official_copy: true
   - name: device-classes-2019
     source_key: cdsco
@@ -169,6 +170,22 @@ documents:
     published_on: 1985-09-16
     effective_date: 1985-11-14
     retrieved_at: 2026-12-27T19:00:00+05:30
+    is_official_copy: true
+  - name: nimesulide-2025
+    source_key: gazette
+    source_url: "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadGazette_NotificationsFiles/2025.12.29_%20S.O.%206091(E)_Notification%20regarding%20Nimesulide%20above%20100%20mg%20in%20immediate%20release%20dosage%20form.pdf"
+    notification_or_edition: "S.O. 6091(E), 29 December 2025"
+    published_on: 2025-12-30
+    effective_date: 2025-12-30
+    retrieved_at: 2026-12-27T21:05:00+05:30
+    is_official_copy: true
+  - name: narcotic-list-1993
+    source_key: gazette
+    source_url: https://www.cbn.gov.in/pdf/exim/NDSO826AND40.pdf
+    notification_or_edition: "S.O. 826(E), 14 November 1985, and S.O. 40(E), 29 January 1993 (list of the Central Bureau of Narcotics)"
+    published_on: 1993-01-29
+    effective_date: 1993-01-29
+    retrieved_at: 2026-12-27T21:05:00+05:30
     is_official_copy: true
   - name: medora-templates
     source_key: medora
