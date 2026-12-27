@@ -4,8 +4,8 @@ One page. The session prompt's hard rules stay above this file.
 
 ## Purpose
 Software for Kerala medical stores: a counter app that also works without internet, an owner app, and an admin app for
-medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 6 are built, and Phase 7 without its screens; nothing
-is live yet.
+medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 7 are built; the tests of Phase 7 with real
+devices and cashiers are open. Nothing is live yet.
 
 ## Parts and data flow
 ```
@@ -14,7 +14,7 @@ desktop / owner / admin app -> cloud/ (FastAPI) -> PostgreSQL 17
           Keycloak (login)     append-only stock ledger + one audit chain per tenant
 ```
 - `cloud/identity` who may do what, `cloud/stock` ledger, `cloud/audit` chain, `cloud/database/migrations` all tables.
-- `desktop/`, `owner/`, `admin/` TypeScript. The counter's screens are built with React (ADR-012), from the owner's design.
+- `desktop/`, `owner/`, `admin/` TypeScript. The counter's screens are in `desktop/app` (React, ADR-012), from the owner's design.
 - `desktop/core` + `desktop/src-tauri` Rust: the counter's database, encryption, backup and printing. `cloud/counter` makes its data file.
 - `data/synthetic` made-up stores with a fixed seed. `data/master` official medicine lists, with the source of every row.
   `cloud/catalogue` reads product names and pack codes.
@@ -28,9 +28,10 @@ desktop / owner / admin app -> cloud/ (FastAPI) -> PostgreSQL 17
 uv sync --frozen && npm ci
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 npm run typecheck && npm run lint && npm run test:ts
+npm run demo          # the counter's screens with invented data; npm run test:screens tests them
 uv run pytest -p no:cacheprovider -m unit            # seconds
 uv run pytest -p no:cacheprovider -m integration     # needs Docker, or MEDORA_TEST_POSTGRES_URL (not for Keycloak)
-cd desktop && cargo clippy --all-targets && cargo test   # the counter's core
+npm run build:screens && cd desktop && cargo clippy --all-targets && cargo test   # the counter's core
 uv run --group mutation python -m tools.ci.mutation_gate   # Linux only
 uv run python -m showcase run --phase 6
 ```

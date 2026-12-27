@@ -51,6 +51,10 @@ impl Counter {
         known.clone().ok_or_else(|| error("not_connected", "the address of the server is not known yet"))
     }
 
+    fn remember(&self, found: Option<Addresses>) {
+        *self.addresses.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = found;
+    }
+
     fn database(&self) -> PathBuf {
         self.folder.join("counter.db")
     }
@@ -137,15 +141,22 @@ fn restore(counter: State<'_, Counter>, backup: PathBuf, code: String) -> Result
         remove_new_database(&counter.folder); // The backup still has everything.
         return Err(problem);
     }
+    // The backup also knows the server. Without it, nobody could sign in before the next start of the app.
+    counter.remember(kept_addresses(&store)?);
     *opened.0 = Some(store);
     Ok(())
+}
+
+/// The addresses that were stored when the counter was set up.
+fn kept_addresses(store: &Store) -> Result<Option<Addresses>> {
+    Ok(store.setting("addresses")?.map(|text| serde_json::from_str(&text)).transpose()?)
 }
 
 /// Finds the server that the owner typed in, and its login page. The setup keeps both when it is finished.
 #[tauri::command(async)]
 fn connect(counter: State<'_, Counter>, server: String) -> Result<Addresses> {
     let found = cloud::find_addresses(&server)?;
-    *counter.addresses.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(found.clone());
+    counter.remember(Some(found.clone()));
     Ok(found)
 }
 
@@ -275,8 +286,7 @@ fn main() {
             let folder = app.path().app_local_data_dir()?;
             fs::create_dir_all(&folder)?;
             let store = open_existing(&folder)?.map(|(store, _)| store);
-            let kept = store.as_ref().map(|store| store.setting("addresses")).transpose()?.flatten();
-            let addresses = Mutex::new(kept.map(|text| serde_json::from_str(&text)).transpose()?);
+            let addresses = Mutex::new(store.as_ref().map(kept_addresses).transpose()?.flatten());
             app.manage(Counter { folder, addresses, open: Mutex::new(store) });
             Ok(())
         })

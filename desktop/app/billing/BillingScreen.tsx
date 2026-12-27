@@ -189,6 +189,7 @@ export function BillingScreen({ desk }: { desk: Desk }): ReactElement {
           {office.person}, {office.isOnline ? "online" : "offline"}
         </span>
       </header>
+      {/* The length of the name is part of the key: stage.ts marks a long name on the element, and a new name must be measured again. */}
       {rows.map((row) => (
         <BillRow key={`${desk.customer.id} ${row.key} ${row.name.length}`} row={row} desk={desk} wasDragged={() => stage.current?.hasMoved === true} />
       ))}
