@@ -446,7 +446,7 @@ def check_recall(shops: list[ComplianceShop], runner: Runner) -> CheckResult:
     record.grid = Grid(["after the alert", "two attempts to sell"], rows)
     record.numbers["Frozen after the import"] = f"{seconds:.1f} s (limit {RECALL_LIMIT_SECONDS} s)"
     record.numbers["Recalled units sold afterwards"] = str(sold)
-    record.numbers["Automatic download from CDSCO"] = "NOT YET (the monthly lists are imported as files)"
+    record.numbers["Automatic download from CDSCO"] = "built; must run from a computer in India"
     record.seconds = time.monotonic() - clock
     run_tests(record, runner, ["tests/recalls", "tests/integration/test_recalls.py"])
     return record.finish()
