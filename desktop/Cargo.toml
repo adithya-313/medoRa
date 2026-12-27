@@ -1,0 +1,25 @@
+# The Rust part of the counter app. "core" has all the work and no window, so it can be tested on every computer. "src-tauri" is the thin
+# shell with the window (Tauri).
+[workspace]
+resolver = "3"
+members = ["core", "src-tauri"]
+
+[workspace.package]
+version = "0.7.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+
+[profile.release]
+# Small and with little memory, for old computers.
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

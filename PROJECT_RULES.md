@@ -4,7 +4,7 @@ One page. The session prompt's hard rules stay above this file.
 
 ## Purpose
 Software for Kerala medical stores: a counter app that also works without internet, an owner app, and an admin app for
-medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 6 are built (6 without its screens); nothing
+medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 6 are built, and Phase 7 without its screens; nothing
 is live yet.
 
 ## Parts and data flow
@@ -14,7 +14,8 @@ desktop / owner / admin app -> cloud/ (FastAPI) -> PostgreSQL 17
           Keycloak (login)     append-only stock ledger + one audit chain per tenant
 ```
 - `cloud/identity` who may do what, `cloud/stock` ledger, `cloud/audit` chain, `cloud/database/migrations` all tables.
-- `desktop/`, `owner/`, `admin/` TypeScript. No UI framework before Phase 7 (ADR-011, ADR-012 decide it).
+- `desktop/`, `owner/`, `admin/` TypeScript. The owner designs the counter's screens; no UI framework before ADR-012 is decided on the laptop.
+- `desktop/core` + `desktop/src-tauri` Rust: the counter's database, encryption, backup and printing. `cloud/counter` makes its data file.
 - `data/synthetic` made-up stores with a fixed seed. `data/master` official medicine lists, with the source of every row.
   `cloud/catalogue` reads product names and pack codes.
 - `cloud/billing` prices, tax, bills, returns and customer credit; `desktop/src/billing` the same sums for the counter.
@@ -29,6 +30,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 npm run typecheck && npm run lint && npm run test:ts
 uv run pytest -p no:cacheprovider -m unit            # seconds
 uv run pytest -p no:cacheprovider -m integration     # needs Docker, or MEDORA_TEST_POSTGRES_URL (not for Keycloak)
+cd desktop && cargo clippy --all-targets && cargo test   # the counter's core
 uv run --group mutation python -m tools.ci.mutation_gate   # Linux only
 uv run python -m showcase run --phase 6
 ```
@@ -41,18 +43,22 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 4. Permissions live in `role_permissions`. Every route names its action with `Allow(...)`. The hand-written matrix in
    `tests/support/permission_matrix.py` changes only on purpose, together with a migration.
 5. The API connects only with a login of the role `medora_app`, never as superuser.
-6. Money is whole paise. Times have a time zone. Tables are created only by migrations.
+6. Money is whole paise. Times have a time zone. Tables of the cloud are created only by migrations, those of
+   the counter only by `desktop/core/src/schema.sql`.
 7. Bill numbers have no gaps, a repeated request never makes a second bill, and nothing is sold that is not there.
 8. No real shop uses billing before a pharmacist or accountant has checked `docs/billing/bills-to-check.md`. The owner decided
    on 27 December 2026 to merge Phase 5 without that check, because no shop uses medoRa yet.
 9. Safety warnings about medicines are shown; the pharmacist decides (owner's ruling). They never lock the checkout. Only what the law
    forbids is blocked: rules with `outcome: block` in `compliance_rules.yaml`, each with its paragraph, and batches frozen by a recall.
 10. Every sale of a prescription medicine stands in its register, in the same transaction as the bill. Serial numbers have no gaps.
-11. Python and TypeScript decide the same: a changed rule also needs `python -m tools.compliance.write_shared_cases`.
+11. Python and TypeScript decide the same. After a change of a rule or price, write the shared cases again (`desktop/README.md`).
+12. At the counter, patients' data is stored only encrypted, and a finished bill is never changed or deleted.
 
 ## Budgets
 - Stock at 10 million rows: one product 10 ms, whole list 200 ms, 500 writes/s (ADR-004).
 - Finding a medicine by its printed name: p95 50 ms (ADR-007).
+- Counter, on a computer with 4 GB: start 4 s, search after a keystroke 100 ms with 100,000 products, scan to line 150 ms, bill saved and
+  printed 1.5 s, idle memory 200 MB. Not proved yet: no such computer was measured.
 - Mutation score at least 80% (ADR-003). No new survivors compared with the baseline.
 - Speed numbers come only from the owner's laptop.
 

@@ -1,0 +1,41 @@
+# Tests the core of the counter app on Windows, where it will run, and builds the app. The programs can be downloaded from the run's page.
+name: Counter
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/counter.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: counter-${{ runner.os }}-${{ hashFiles('desktop/Cargo.lock') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      # Shows that the program works. The numbers do not count: only the owner's laptop decides about speed.
+      - run: ./target/release/measure.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: counter-windows
+          path: |
+            desktop/target/release/measure.exe
+            desktop/target/release/medora-counter.exe

@@ -15,6 +15,7 @@ declare module "node:crypto" {
 
 declare module "node:fs" {
   export function readFileSync(path: string, encoding: string): string;
+  export function writeFileSync(path: string, text: string): void;
 }
 
 declare module "node:path" {
@@ -31,7 +32,7 @@ declare module "node:assert/strict" {
   export function deepStrictEqual(actual: unknown, expected: unknown, message?: string | Error): void;
   export function notStrictEqual<T>(actual: unknown, expected: T, message?: string | Error): void;
   export function throws(fn: () => unknown, expected?: RegExp | ((err: unknown) => boolean), message?: string): void;
-  export function ok(value: unknown, message?: string | Error): void;
+  export function ok(value: unknown, message?: string | Error): asserts value;
 }
 
 declare namespace NodeJS {
@@ -41,3 +42,8 @@ declare namespace NodeJS {
 }
 
 declare const process: NodeJS.Process;
+
+interface ImportMeta {
+  /** True in the file that Node was started with. */
+  readonly main: boolean;
+}
