@@ -37,7 +37,12 @@ from cloud.billing.pricing import (
     PricedLine,
     price_cart,
 )
-from cloud.compliance.approvals import approve, content_fingerprint, is_pharmacist_on_duty, is_valid_approval
+from cloud.compliance.approvals import (
+    content_fingerprint,
+    is_pharmacist_on_duty,
+    is_valid_approval,
+    store_approval,
+)
 from cloud.compliance.facts import CheckedLine, LineToCheck, Prescription, check_sale, refuse_if_blocked
 from cloud.compliance.rules import WARN, Decision
 from cloud.database.connection import Connection
@@ -541,6 +546,8 @@ def store_sale(
         "payments": new.payments,
         "lines": len(rows),
     }
+    if approval_id is not None:
+        details["approval_id"] = str(approval_id)
     append_entry(connection, new.actor, "bill.created", "bill", str(bill.bill_id), details)
     return bill
 
@@ -592,7 +599,7 @@ def create_bill(connection: Connection, tenant_id: UUID, new: NewBill) -> Stored
         content = content_fingerprint(
             new.shop_id, [(line.product_id, line.units) for line in new.lines], new.prescription
         )
-        approval_id = approve(connection, tenant_id, new.shop_id, content, new.actor)
+        approval_id = store_approval(connection, tenant_id, new.shop_id, content)
     bill = store_sale(connection, tenant_id, new, sold, cart, priced, buyer_gstin, checked, approval_id)
     warnings = tuple(
         (line.line_number, found) for line in checked for found in line.decisions if found.outcome == WARN

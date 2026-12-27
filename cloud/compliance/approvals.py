@@ -62,8 +62,11 @@ def is_valid_approval(connection: Connection, approval_id: UUID, shop_id: UUID, 
     return row is not None
 
 
-def approve(connection: Connection, tenant_id: UUID, shop_id: UUID, content_sha256: str, actor: str) -> UUID:
-    """Write an approval in the name of the acting pharmacist.
+def store_approval(connection: Connection, tenant_id: UUID, shop_id: UUID, content_sha256: str) -> UUID:
+    """Write an approval in the name of the acting pharmacist, without an audit entry.
+
+    Used while a bill is stored: the audit log is locked last there, so that two sales can never wait for each other (see the order of
+    locks in migration 0013). The bill's own audit entry names the approval.
 
     Raises:
         psycopg.errors.CheckViolation: If the person is not on duty in this shop.
@@ -74,6 +77,12 @@ def approve(connection: Connection, tenant_id: UUID, shop_id: UUID, content_sha2
         "INSERT INTO sale_approvals (tenant_id, approval_id, shop_id, content_sha256) VALUES (%s, %s, %s, %s)",
         (tenant_id, approval_id, shop_id, content_sha256),
     )
+    return approval_id
+
+
+def approve(connection: Connection, tenant_id: UUID, shop_id: UUID, content_sha256: str, actor: str) -> UUID:
+    """Give an approval before the sale, for a bill that somebody else will make. Raises the same errors as store_approval."""
+    approval_id = store_approval(connection, tenant_id, shop_id, content_sha256)
     append_entry(
         connection, actor, "sale.approved", "sale_approval", str(approval_id), {"shop_id": str(shop_id)}
     )

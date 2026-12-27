@@ -14,7 +14,7 @@ import psycopg
 import pytest
 
 from cloud.billing.fefo import BatchChoiceError
-from cloud.billing.storage import WantedLine
+from cloud.billing.storage import WantedLine, create_bill
 from cloud.compliance.facts import SaleBlockedError
 from cloud.compliance.pages import ShopHeader, recall_page
 from cloud.database.connection import ActingAs, connect_as_app
@@ -269,6 +269,52 @@ def test_selling_and_freezing_at_the_same_moment(shop: ComplianceShop) -> None:
         shop.ask("SELECT count(*) FROM stock_movements WHERE batch_id = %s AND movement_type = 'sold'", batch)
         == sold_when_frozen
     )
+
+
+def test_a_sale_and_a_freeze_wait_for_each_other(shop: ComplianceShop) -> None:
+    """The same as above, step by step and without luck: whoever comes second waits until the first one has finished."""
+    product = shop.add_medicine({"Paracetamol": "500 mg"})
+    number = new_batch_number()
+    shop.stock(product, batch_number=number)
+    warning = alert(number, product_name="Paracetamol Tablets")
+    with connect_as_app(shop.billing.app_url) as cashier:
+        with shop.work(cashier):
+            create_bill(cashier, shop.tenant_id, shop.bill(product))
+            freezing = threading.Thread(target=publish, args=(shop, warning))
+            freezing.start()
+            freezing.join(0.5)
+            assert freezing.is_alive()  # the sale is not finished yet, so the alert has to wait
+        freezing.join(10)
+        assert not freezing.is_alive()
+    with pytest.raises(BatchChoiceError):
+        shop.sell(product)
+
+    second = new_batch_number()
+    batch = shop.stock(product, batch_number=second)
+    refused: list[str | None] = []
+
+    def sell_around_the_program() -> None:
+        with psycopg.connect(shop.billing.admin_url) as admin:
+            try:
+                admin.execute("SELECT set_config('app.tenant_id', %s, true)", (str(shop.tenant_id),))
+                admin.execute(
+                    "INSERT INTO stock_movements (tenant_id, shop_id, product_id, batch_id, movement_type, quantity, actor, "
+                    "idempotency_key, occurred_at) VALUES (%s, %s, %s, %s, 'sold', -1, 'x', gen_random_uuid(), now())",
+                    (shop.tenant_id, shop.shop_id, product, batch),
+                )
+            except psycopg.errors.CheckViolation as error:
+                refused.append(error.diag.constraint_name)
+                admin.rollback()
+
+    with psycopg.connect(shop.billing.admin_url) as importer:
+        import_alerts(importer, [alert(second, product_name="Paracetamol Tablets")])
+        selling = threading.Thread(target=sell_around_the_program)
+        selling.start()
+        selling.join(0.5)
+        assert selling.is_alive()
+        importer.commit()
+        selling.join(10)
+    assert refused == ["stock_movements_batch_not_recalled"]
 
 
 # --- What people do with a recall

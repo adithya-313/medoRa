@@ -63,7 +63,8 @@ class ComplianceShop:
             )
 
     def stock(self, product_id: UUID, units: int = 100, **batch: Any) -> UUID:
-        """Put a batch on the shelf. Its number and other values can be set, for example batch_number="AB12"."""
+        """Put a batch on the shelf. Its number and other values can be set, for example batch_number="AB12", or shop_id."""
+        shop_id = batch.pop("shop_id", self.shop_id)
         values: dict[str, Any] = {
             "tenant_id": self.tenant_id,
             "product_id": product_id,
@@ -82,7 +83,7 @@ class ComplianceShop:
             admin.execute(
                 "INSERT INTO stock_movements (tenant_id, shop_id, product_id, batch_id, movement_type, quantity, actor, "
                 "idempotency_key, occurred_at) VALUES (%s, %s, %s, %s, 'received', %s, 'test', gen_random_uuid(), now())",
-                (self.tenant_id, self.shop_id, product_id, batch_id, units),
+                (self.tenant_id, shop_id, product_id, batch_id, units),
             )
         return batch_id
 

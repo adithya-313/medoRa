@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
@@ -14,7 +15,7 @@ import pytest
 
 from cloud.billing.storage import BillingError, NewBill, WantedLine, check_before_sale, create_bill
 from cloud.compliance.approvals import approve, content_fingerprint
-from cloud.compliance.facts import NoRulesError, SaleBlockedError, is_above_ceiling
+from cloud.compliance.facts import NoRulesError, Prescription, SaleBlockedError, is_above_ceiling
 from cloud.database.connection import ActingAs, connect_as_app
 from cloud.stock.ledger import NewMovement, record_movement
 from tests.support.compliance_world import (
@@ -73,6 +74,11 @@ def stocked(shop: ComplianceShop, strengths: dict[str, str], **changes: Any) -> 
             {"dosage_form": None},
             "schedule_h",
         ),  # form unknown: asked once too often
+        (
+            {"Metronidazole": "10 mg"},
+            {"dosage_form": "topical"},
+            "none",
+        ),  # a cream with an antibiotic is exempt too
         ({"Clotrimazole": "1 mg"}, {"dosage_form": "topical"}, "none"),  # creams are exempt (note 2) ...
         (
             {"Clobetasol": "1 mg"},
@@ -223,11 +229,15 @@ def test_unusual_patterns_only_warn(shop: ComplianceShop) -> None:
     assert [found.rule_key for _, found in fourth.warnings] == ["pattern.frequent_repeats"]
     somebody_else = shop.sell(second, prescription=new_prescription(patient_address="Other Road"))
     assert somebody_else.warnings == ()
-    shop.stock(second, 200)
-    shop.stock(second, 200)
-    # 110 tablets are 11 strips; they come from two batches and are added up.
-    many = shop.sell(WantedLine(second, 110), prescription=new_prescription())
-    assert {found.rule_key for _, found in many.warnings} == {"pattern.large_quantity"}
+    # 102 tablets are eleven strips, one of them opened. They come from two batches, 60 and 42, and are added up.
+    large = shop.add_medicine({"Tramadol": "50 mg"})
+    shop.stock(large, 60, expires_on=date(2028, 1, 31))
+    shop.stock(large, 200)
+    many = shop.sell(WantedLine(large, 102), prescription=new_prescription())
+    assert [(line, found.rule_key) for line, found in many.warnings] == [
+        (1, "pattern.large_quantity"),
+        (2, "pattern.large_quantity"),
+    ]
 
 
 # --- A prescription is used once
@@ -247,24 +257,69 @@ def test_a_prescription_is_used_only_as_often_as_the_doctor_allowed(shop: Compli
     shop.sell(product, prescription=other_day)
 
 
-def test_the_same_prescription_at_eight_counters_at_once(shop: ComplianceShop) -> None:
-    """Every counter sees "not used yet" at the same moment. Only one may win. Different medicines, so no stock lock helps."""
-    products = [stocked(shop, {"Amlodipine": "5 mg"}) for _ in range(8)]
-    given = new_prescription()
+def test_the_same_prescription_in_two_shops_at_once(
+    shop: ComplianceShop, migrated_url: str, app_url: str
+) -> None:
+    """Both shops see "not used yet" at the same moment. Only one may win.
 
-    def try_to_sell(product: UUID) -> str:
-        try:
-            shop.sell(product, prescription=given)
-        except SaleBlockedError as error:
-            return error.broken_rules()[0]
-        except psycopg.errors.CheckViolation as error:
-            return str(error.diag.constraint_name)
+    Two shops and two medicines on purpose: inside one shop the lock on the bill number would already make the sales take turns.
+    """
+    shop = make_compliance_shop(
+        migrated_url, app_url
+    )  # a pharmacy of its own, because both shops get a pharmacist here
+    main, branch = shop.shop_id, shop.billing.pharmacy.other_shop_id
+    with psycopg.connect(shop.billing.admin_url) as admin:
+        admin.execute(
+            "INSERT INTO duty_shifts (tenant_id, shop_id, person_id, pharmacist_name, council_number, started_at) "
+            "VALUES (%s, %s, %s, 'Beena', 'KL-7001', now() - interval '1 hour')",
+            (shop.tenant_id, branch, shop.on_duty.person_id),
+        )
+    carts = []
+    for shop_id in (main, branch):
+        product = shop.add_medicine({"Amlodipine": "5 mg"})
+        shop.stock(product, 1_000, shop_id=shop_id)
+        carts.append((shop_id, product))
+
+    def try_to_sell(cart: tuple[UUID, UUID], given: Prescription, start: threading.Barrier) -> str:
+        new = dataclasses.replace(shop.bill(cart[1], prescription=given), shop_id=cart[0])
+        with connect_as_app(shop.billing.app_url) as connection:
+            start.wait()
+            try:
+                with shop.work(connection):
+                    create_bill(connection, shop.tenant_id, new)
+            except SaleBlockedError as error:
+                return error.broken_rules()[0]
+            except psycopg.errors.CheckViolation as error:
+                return str(error.diag.constraint_name)
         return "sold"
 
+    late_refusals = 0
+    for _ in range(40):
+        given, start = new_prescription(), threading.Barrier(2)
+        with ThreadPoolExecutor(2) as counters:
+            answers = list(counters.map(try_to_sell, carts, [given] * 2, [start] * 2))
+        assert answers.count("sold") == 1, answers
+        assert set(answers) <= {"sold", "prescription.used_up", "prescriptions_used_up"}
+        late_refusals += "prescriptions_used_up" in answers
+    # At least once both programs had said yes, and only the database could decide. Otherwise this test would prove nothing.
+    assert late_refusals > 0
+
+
+def test_sales_with_and_without_prescription_never_block_each_other(shop: ComplianceShop) -> None:
+    """All locks are taken in the same order. If not, two counters would wait for each other forever (a deadlock)."""
+    simple, listed = shop.add_medicine({"Paracetamol": "500 mg"}), shop.add_medicine({"Cefixime": "200 mg"})
+    for product in (simple, listed):
+        shop.stock(product, 10_000)
+
+    def sell_twenty(number: int) -> None:
+        for _ in range(20):
+            if number % 2:
+                shop.sell(simple)
+            else:
+                shop.sell(listed, prescription=new_prescription())
+
     with ThreadPoolExecutor(8) as counters:
-        answers = list(counters.map(try_to_sell, products))
-    assert answers.count("sold") == 1
-    assert set(answers) <= {"sold", "prescription.used_up", "prescriptions_used_up"}
+        list(counters.map(sell_twenty, range(8)))  # list() lets every error out of the threads
 
 
 # --- The pharmacist's approval
@@ -304,17 +359,23 @@ def test_the_cashier_sells_with_an_approval_exactly_once(shop: ComplianceShop) -
         shop.sell(product, by=shop.cashier, prescription=given, approval_id=approval)
 
 
+def make_older(shop: ComplianceShop, approval_id: UUID, minutes: int) -> None:
+    """Let time pass for one approval."""
+    with psycopg.connect(shop.billing.admin_url) as admin:
+        admin.execute(
+            "SET LOCAL session_replication_role = replica"
+        )  # switches the "never change" trigger off
+        admin.execute(
+            "UPDATE sale_approvals SET approved_at = now() - %s * interval '1 minute' WHERE approval_id = %s",
+            (minutes, approval_id),
+        )
+
+
 def test_an_approval_gets_old(shop: ComplianceShop) -> None:
     product = stocked(shop, {"Cefixime": "200 mg"})
     given = new_prescription()
     approval = give_approval(shop, shop.bill(product, prescription=given))
-    with psycopg.connect(shop.billing.admin_url) as admin:
-        admin.execute("ALTER TABLE sale_approvals DISABLE TRIGGER sale_approvals_append_only")
-        admin.execute(
-            "UPDATE sale_approvals SET approved_at = now() - interval '16 minutes' WHERE approval_id = %s",
-            (approval,),
-        )
-        admin.execute("ALTER TABLE sale_approvals ENABLE TRIGGER sale_approvals_append_only")
+    make_older(shop, approval, minutes=16)
     with pytest.raises(BillingError, match="too old"):
         shop.sell(product, by=shop.cashier, prescription=given, approval_id=approval)
 
@@ -388,6 +449,14 @@ def test_the_database_refuses_what_the_program_forgot(shop: ComplianceShop) -> N
     assert rule_that_stops(cefixime) == "bill_lines_need_prescription"
     assert rule_that_stops(cefixime, with_prescription=True) == "bill_lines_need_approval"
     assert rule_that_stops(banned) == "bill_lines_not_banned"
+
+    # An old approval, although the program should have noticed.
+    approval = give_approval(shop, shop.bill(cefixime, prescription=new_prescription()))
+    make_older(shop, approval, minutes=16)
+    with psycopg.connect(shop.billing.admin_url) as admin:
+        admin.execute("SELECT set_config('app.tenant_id', %s, true)", (str(shop.tenant_id),))
+        with pytest.raises(psycopg.errors.CheckViolation, match="too old"):
+            raw_bill(admin, shop, approval)
 
 
 def test_the_stock_ledger_is_no_way_around_the_prescription(shop: ComplianceShop) -> None:
