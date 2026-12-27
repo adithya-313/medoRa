@@ -32,7 +32,8 @@ first day. No program changes. Then run the three commands above, and
 `uv run python -m data.master build --out data/master/snapshots/curated && uv run dvc add data/master/snapshots/curated`.
 
 **Medicine brands.** Download the "Flat Files Package" from https://www.nrces.in/services/national-releases (it asks only for the
-letters in a picture) and add `--brands FILE.zip` to `build`. The release of 15 December 2026 has 94,587 brands; for 94,449 of them
+letters in a picture) and add `--brands FILE.zip` to `build`. The Jan Aushadhi list works the same way with `--jan-aushadhi FILE.csv`; products whose price
+is 0 on the site ("under process") are loaded without a price. The release of 15 December 2026 has 94,587 brands; for 94,454 of them
 all ingredients and strengths could be read. The others are loaded too, and `brand_flags()` answers `composition_unknown` for them.
 
 **What may be public.** The repository is public, so it holds only the hand-checked facts. Full official lists are read when needed
@@ -43,11 +44,14 @@ and never committed, because their publishers have not allowed copies (`curated/
 - **Prices, pack sizes and tax rates of brands.** The list of brands has none. They come from the shop's own purchases.
 - **SNOMED CT licence.** The brand list contains SNOMED CT terms. Register for the affiliate licence (free in India) at
   https://mlds.ihtsdotools.org before medoRa goes live.
-- **Older bans.** Only the 16 bans of June 2026 are in. The 156 of August 2024 and earlier ones are missing, so "not flagged" does
-  not mean "allowed".
-- **Narcotic and psychotropic medicines** as a class for Schedule H2: no official list of members was read yet.
+- **Bans that no program can check.** All official lists since 1983 are read, but some lines name a group ("vitamins with painkillers")
+  or a use. They stand under `not_entered` in `banned_combinations.yaml` with the reason. So "not flagged" does not mean "allowed".
+- **Nimesulide above 100 mg.** News reports name a ban of December 2025. The gazette has not been read yet.
+- **Six gazettes read on other websites.** They are marked `is_official_copy: false`: the antivirals and pregabalin in Schedule H1,
+  three about Schedule H2, and the GST rates. The first comparison found two wrong starting days, so these need one too.
+- **Narcotic medicines named in separate notifications**, such as fentanyl, pethidine, methadone and oxycodone. The class holds
+  the medicines that the NDPS Act itself names (copy with the changes up to March 2021).
 - **Schedule H and X.** Only H1 is entered as dated rules.
-- **Facts read on other websites** have `is_official_copy: false` in `documents.yaml` and must be compared with the gazette.
 
 ## Synthetic stores (`data/synthetic/`)
 

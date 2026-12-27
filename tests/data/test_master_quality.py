@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import os
 import random
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -14,7 +15,7 @@ import yaml
 from hypothesis import given
 from hypothesis import strategies as st
 
-from data.master.curated import CURATED_FOLDER, read_curated, spelling_key
+from data.master.curated import CURATED_FOLDER, read_curated, read_yaml, spelling_key
 from data.master.difference import compare, is_unusual_price, report
 from data.master.quality import QualityError, check_quality
 from data.master.snapshot import read_snapshot, write_snapshot
@@ -49,10 +50,44 @@ def ceiling(key: str, price_paise: str) -> Row:
     }
 
 
+@pytest.mark.parametrize(
+    ("document", "last_number"),
+    [
+        ("prohibited-list-2021", 518),
+        ("fdc-ban-2023", 14),
+        ("fdc-ban-2024", 156),
+        ("fdc-ban-2024-etodolac", 1),
+        ("fdc-restricted-2024", 2),
+        ("fdc-ban-2026", 16),
+    ],
+)
+def test_no_line_of_a_ban_list_is_forgotten(document: str, last_number: int) -> None:
+    """Every number of the official list is either entered or named with the reason why it is not, and never both."""
+    text = (CURATED_FOLDER / "banned_combinations.yaml").read_text(encoding="utf-8")
+    groups = [group for group in read_yaml(text)["groups"] if group["document"] == document]
+    assert len(groups) == 1
+    entered = {ban["list_number"] for ban in groups[0]["bans"]}
+    left_out = [number for part in groups[0].get("not_entered", []) for number in part["list_numbers"]]
+    assert entered.isdisjoint(left_out)
+    assert sorted([*entered, *left_out]) == list(range(1, last_number + 1))
+    assert all(part["reason"] for part in groups[0].get("not_entered", []))
+
+
+def test_notifications_of_the_big_lists_have_no_gap(tables: Tables) -> None:
+    """The gazette numbers of 2024 and 2023 follow each other. A misread digit would leave a hole."""
+    for document, first, last in (
+        ("fdc-ban-2024", 3285, 3440),
+        ("fdc-ban-2023", 2394, 2407),
+        ("fdc-ban-2026", 3068, 3083),
+    ):
+        rows = [row for row in tables["banned_combinations"] if row["document_key"] == document]
+        numbers = {int(re.sub(r"S\.O\. (\d+)\(E\).*", r"\1", row["notification"])) for row in rows}
+        assert numbers == set(range(first, last + 1))
+
+
 def test_the_real_files_pass_every_rule(tables: Tables) -> None:
     """What is in the repository can be loaded."""
     check_quality(tables)
-    assert len(tables["banned_combinations"]) == 16
     h1 = [row for row in tables["schedule_rules"] if row["flag"] == "schedule_h1"]
     assert len(h1) == 52  # the 52 numbered entries of Schedule H1
 
@@ -78,6 +113,8 @@ def test_the_real_files_pass_every_rule(tables: Tables) -> None:
         ("banned_combinations", "strengths", "50 mg"),  # one strength for two salts
         ("banned_combinations", "strengths", "50|125"),
         ("banned_combinations", "only_form", "dispersible"),
+        ("banned_combinations", "covers", ""),
+        ("jan_aushadhi_products", "mrp_paise", "0"),  # an unknown price is empty
         ("gst_rates", "rate_basis_points", "1200"),  # the 12% rate ended in September 2025
         ("gst_rates", "hsn_code", "30"),
         ("category_templates", "rate_key", "unknown"),
@@ -91,6 +128,16 @@ def test_the_real_files_pass_every_rule(tables: Tables) -> None:
 def test_one_wrong_cell_is_found(tables: Tables, table: str, column: str, wrong: str) -> None:
     """Each rule notices its own kind of mistake."""
     tables["price_ceilings"] = [ceiling("0001", "93")]
+    tables["jan_aushadhi_products"] = [
+        {
+            "drug_code": "1",
+            "generic_name": "Test",
+            "unit_size": "10's",
+            "mrp_paise": "",
+            "group_name": "",
+            "document_key": "nlem-2022",
+        }
+    ]
     check_quality(tables)
     tables[table][0][column] = wrong
     with pytest.raises(QualityError):
@@ -123,6 +170,18 @@ def test_a_misspelt_word_or_a_shared_spelling_in_a_file_stops_the_build(tmp_path
     with pytest.raises(ValueError, match="cover"):
         read_curated(folder)
     rates.write_text(text, encoding="utf-8")
+    bans = folder / "banned_combinations.yaml"
+    text = bans.read_text(encoding="utf-8")
+    bans.write_text(text.replace("only_form:", "only_from:", 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="only_from"):
+        read_curated(folder)
+    bans.write_text(text, encoding="utf-8")
+    controlled = folder / "controlled_medicines.yaml"
+    text = controlled.read_text(encoding="utf-8")
+    controlled.write_text(text + "  - {number: x, name: Tramadol}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Tramadol is listed twice"):
+        read_curated(folder)
+    controlled.write_text(text, encoding="utf-8")
     salts = yaml.safe_load((folder / "salts.yaml").read_text(encoding="utf-8"))
     salts["salts"][0]["aliases"] = ["PARACETAMOL"]
     (folder / "salts.yaml").write_text(yaml.safe_dump(salts), encoding="utf-8")
@@ -138,12 +197,13 @@ def test_spellings_are_compared_without_case_and_punctuation() -> None:
 # --- Snapshots
 
 
-@given(st.randoms(use_true_random=False))
+@given(st.integers(min_value=0))
 def test_the_order_of_rows_never_changes_the_fingerprint(
-    tmp_path_factory: pytest.TempPathFactory, chance: random.Random
+    tmp_path_factory: pytest.TempPathFactory, seed: int
 ) -> None:
     """Same facts, same fingerprint, however they were collected."""
     tables = read_curated()
+    chance = random.Random(seed)  # noqa: S311 - the order needs no secrecy
     first = write_snapshot(tables, tmp_path_factory.mktemp("first"))
     for rows in tables.values():
         chance.shuffle(rows)

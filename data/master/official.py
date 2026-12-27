@@ -316,6 +316,8 @@ def read_jan_aushadhi(path: Path, document_key: str) -> list[Row]:
         rows: list[Row] = []
         for entry in reader:
             row = {ours: one_line(entry[theirs] or "") for theirs, ours in JAN_AUSHADHI_COLUMNS.items()}
-            row["mrp_paise"] = str(paise(row["mrp_paise"]))
+            price = paise(row["mrp_paise"])
+            # The page explains its zeros: "Zero MRP products are under process". No price is not a price of zero.
+            row["mrp_paise"] = str(price) if price > 0 else ""
             rows.append(row | {"document_key": document_key})
     return rows

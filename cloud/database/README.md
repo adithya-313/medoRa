@@ -27,6 +27,8 @@ columns are described in [docs/database-schema.md](../../docs/database-schema.md
 | 0008 | pharmacists on duty, support access, used request proofs |
 | 0009 | the permission matrix enforced by the database, and totals over many pharmacies |
 | 0010 | official facts with their documents, dated legal rules, bans, price ceilings, tax rates (see `data/README.md`) |
+| 0011 | medicine brands and their ingredients; bans for one strength or dosage form |
+| 0012 | bans of a medicine alone or with anything else; Jan Aushadhi products without a price |
 
 ```bash
 uv run python -m cloud.database.migrate upgrade postgresql://user:password@localhost/medora

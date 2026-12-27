@@ -57,9 +57,9 @@ PATTERNS: dict[str, dict[str, str]] = {
         "ends_on": OPTIONAL_DATE,
     },
     "banned_combinations": {
-        "names_every_salt": YES_NO,
+        "covers": r"^(exact|any_medicine|any_combination|at_least)$",
         "strengths": r"^(\d+(\.\d+)? (mg|mcg|g|ml|IU)(\|\d+(\.\d+)? (mg|mcg|g|ml|IU))*)?$",
-        "only_form": r"^(tablet|capsule|oral_liquid|injection|topical|drops|inhaler)?$",
+        "only_form": r"^(tablet|capsule|oral_liquid|injection|topical|drops|inhaler|other)?$",
         "condition": r"^.*$",
         "starts_on": DATE,
         "ends_on": OPTIONAL_DATE,
@@ -87,7 +87,7 @@ PATTERNS: dict[str, dict[str, str]] = {
         "dosage_form": DOSAGE_FORM,
         "composition": COMPOSITION,
     },
-    "jan_aushadhi_products": {"mrp_paise": WHOLE_NUMBER, "group_name": r"^.*$"},
+    "jan_aushadhi_products": {"mrp_paise": r"^([1-9]\d*)?$", "group_name": r"^.*$"},
 }
 FILLED = r"\S"
 
@@ -189,7 +189,7 @@ def subject_problems(tables: Tables) -> list[str]:
         if len([subject for subject in subjects if subject]) != 1:
             problems.append(f"schedule_rules: {row['rule_key']}: needs exactly one subject")
     for row in tables["banned_combinations"]:
-        if row["names_every_salt"] == "true" and len(split_list(row["salts"])) < 2:
+        if row["covers"] == "exact" and len(split_list(row["salts"])) < 2:
             problems.append(f"banned_combinations: {row['notification']}: a combination needs two salts")
         if row["strengths"] and len(split_list(row["strengths"])) != len(split_list(row["salts"])):
             problems.append(f"banned_combinations: {row['notification']}: needs a strength for every salt")
