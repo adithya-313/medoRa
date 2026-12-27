@@ -133,6 +133,7 @@ The last number given out per shop, kind of document and financial year
 | kind | text | yes | sale or return |
 | financial_year | text | yes | 2627 for April 2026 to March 2027 |
 | last_serial | integer | yes | Number of the newest bill |
+| counter_letter | text | yes | Empty for bills that are numbered in the cloud |
 
 ## bill_findings
 
@@ -217,6 +218,7 @@ Bills and credit notes. Never changed after they were written
 | request_sha256 | text | yes | Fingerprint of the request, to recognise a key that is used for something else |
 | created_at | timestamp with time zone | yes |  |
 | approval_id | uuid |  | For prescription medicines: the pharmacist's approval |
+| counter_letter | text | yes | For a bill that a counter has numbered itself: its letter; otherwise empty |
 
 ## brand_medicine_salts
 
@@ -312,6 +314,21 @@ What is checked at every sale, as data. Read by cloud/compliance/rules.py
 | ends_on | date |  | First day without the rule; empty: still in force |
 | document_key | text | yes | The document that says so |
 
+## counters
+
+The computers that sell in a shop
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| counter_id | uuid | yes | Chosen by the counter when it is set up |
+| shop_id | uuid | yes |  |
+| letter | text | yes | Stands in every bill number of this counter |
+| last_sequence | bigint | yes | Last event that arrived |
+| last_hlc | text |  | Hybrid clock of that event |
+| registered_at | timestamp with time zone | yes |  |
+| last_seen_at | timestamp with time zone | yes |  |
+
 ## credit_entries
 
 Udhaar: what customers owe. The sum of a customer's rows is the debt
@@ -358,6 +375,7 @@ Customers of a pharmacy who want credit or a business bill. Everybody else stays
 | pin_code | integer |  | Six digits |
 | credit_limit_paise | bigint | yes | Highest amount the customer may owe; 0: no credit |
 | created_at | timestamp with time zone | yes |  |
+| edited_hlc | text |  | Hybrid clock of the last change by a counter |
 
 ## device_units
 
@@ -513,6 +531,14 @@ Companies that make products
 | name | text | yes |  |
 | licence_number | text |  | Manufacturing licence printed on medicine packs |
 
+## master_changes
+
+Transactions that changed shared products, laws or price ceilings
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| changed_xid | xid8 | yes |  |
+
 ## memberships
 
 Who works where, in which role. Ended jobs stay as history
@@ -537,6 +563,21 @@ What the QR code or barcode on a Schedule H2 pack must contain
 | position | smallint | yes | Order in the rule |
 | field_name | text | yes | What must be stored in the code |
 | document_key | text | yes | The document that says so |
+
+## parked_events
+
+Events that could not be stored. They are kept whole, so nothing is ever lost
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| counter_id | uuid | yes |  |
+| sequence | bigint | yes |  |
+| content | text | yes | The whole event as it arrived |
+| problem | text | yes | Why it could not be stored |
+| parked_at | timestamp with time zone | yes |  |
+| solved_at | timestamp with time zone |  | When it could be stored after all |
 
 ## people
 
@@ -568,6 +609,26 @@ A pharmacist's registration. Belongs to the person and moves with them to a new 
 | council_number | text | yes | Kerala State Pharmacy Council registration, as the person entered it; not checked with the council |
 | hpr_id | text |  | Healthcare Professionals Registry ID; empty until it is used |
 | updated_at | timestamp with time zone | yes | Last change |
+
+## pharmacist_tasks
+
+What has to be cleared up after selling without internet
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| task_id | bigint | yes |  |
+| shop_id | uuid | yes |  |
+| kind | text | yes | oversold, recalled_sold, ...: see docs/sync/conflict-rules.md |
+| bill_id | uuid |  |  |
+| product_id | uuid |  |  |
+| batch_id | uuid |  |  |
+| units | integer |  | For oversold: the stock after the sale, below zero |
+| detail | text | yes | What happened, in words |
+| created_at | timestamp with time zone | yes |  |
+| solved_at | timestamp with time zone |  |  |
+| solved_by | text |  |  |
+| solution | text |  | What was done |
 
 ## platform_staff
 
@@ -780,7 +841,7 @@ A pharmacist on duty approved a sale. Good for one bill and 15 minutes
 | shop_id | uuid | yes |  |
 | content_sha256 | text | yes | Fingerprint of the medicines and the prescription that were approved |
 | approved_by | uuid | yes | The pharmacist; filled in by the database |
-| shift_id | uuid | yes | The time on duty; filled in by the database |
+| shift_id | uuid |  | The time on duty; filled in by the database |
 | approved_at | timestamp with time zone | yes |  |
 
 ## salt_classes
@@ -828,6 +889,16 @@ Which medicines fall under a legal schedule, and from which day
 | starts_on | date | yes | First day of the rule |
 | ends_on | date |  | First day without the rule; empty: still in force |
 | document_key | text | yes | The document that says so |
+
+## shop_secrets
+
+One random key per shop, only for its own counters
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| lan_key | bytea | yes | Encrypts what the counters of a shop tell each other in the local network |
 
 ## shops
 
@@ -909,6 +980,32 @@ Distributors, one list per tenant
 | name | text | yes |  |
 | licence_number | text |  | Wholesale drug licence of the supplier |
 | gstin | character varying(15) |  | GST registration number, 15 characters |
+
+## sync_events
+
+Everything that counters have sent. Never changed
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| counter_id | uuid | yes |  |
+| sequence | bigint | yes | 1, 2, 3, ... without gaps for every counter |
+| event_id | uuid | yes |  |
+| kind | text | yes | bill.sold or contact.edited |
+| hlc | text | yes | Hybrid logical clock; orders events of different counters |
+| content_sha256 | text | yes | Recognises the same event again |
+| outcome | text | yes | stored, superseded (a newer change was there already) or parked |
+| received_at | timestamp with time zone | yes |  |
+
+## sync_touches
+
+The newest transaction that changed a batch, its stock or its recall
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| batch_id | uuid | yes |  |
+| changed_xid | xid8 | yes |  |
 
 ## tenants
 

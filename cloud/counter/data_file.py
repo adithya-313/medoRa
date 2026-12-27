@@ -8,7 +8,7 @@ the database is asked again, and the counter gets the answers with their first d
 
     Strong tonic   from 2026-12-28: no prescription      from 2027-01-09: Schedule H1
 
-Transport of this file, and joining the counters' sales again, belong to Phase 8.
+cloud/sync/changes.py sends the file, and later only what has changed in it.
 Read next: desktop/src/counter/facts.ts, which uses the file.
 """
 
@@ -52,6 +52,7 @@ SELECT product_id, products.name, products.gtin, hsn_code, gst_rate_basis_points
         WHERE product_compositions.product_id = products.product_id) AS salts
 FROM products LEFT JOIN manufacturers USING (manufacturer_id)
 WHERE is_active AND product_id IN (SELECT product_id FROM stock_movements WHERE shop_id = %(shop)s)
+  AND (%(batches)s::uuid[] IS NULL OR product_id IN (SELECT product_id FROM batches WHERE batch_id = ANY(%(batches)s)))
 ORDER BY products.name, product_id
 """
 # What the law says about one product on one day: the same functions as in cloud/compliance/facts.py.
@@ -76,7 +77,9 @@ SELECT batches.batch_id, batches.product_id, batch_number, batches.gtin, manufac
 FROM current_stock JOIN batches USING (tenant_id, batch_id, product_id)
 LEFT JOIN manufacturers USING (manufacturer_id)
 LEFT JOIN LATERAL batch_recall(batches.batch_id) AS recall ON true
-WHERE shop_id = %(shop)s AND quantity > 0 AND product_id = ANY(%(products)s)
+WHERE shop_id = %(shop)s AND product_id = ANY(%(products)s)
+  AND (quantity > 0 OR (%(with_empty)s AND (quantity <> 0 OR expires_on IS NULL OR expires_on >= %(today)s)))
+  AND (%(batches)s::uuid[] IS NULL OR batches.batch_id = ANY(%(batches)s))
 ORDER BY batch_number, batches.batch_id
 """
 SHOP = """
@@ -102,13 +105,21 @@ def legal_states(
     return found
 
 
-def counter_data(connection: Connection, shop_id: UUID, now: datetime) -> dict[str, Any]:
+def counter_data(
+    connection: Connection,
+    shop_id: UUID,
+    now: datetime,
+    only_batches: list[UUID] | None = None,
+    with_empty_batches: bool = False,
+) -> dict[str, Any]:
     """Collect everything.
 
     Args:
         connection: Inside a tenant_transaction, best with one frozen view of the database.
         shop_id: The shop in which the counter stands.
         now: Moment with time zone. Its day in India is the first day of the legal states.
+        only_batches: Only these batches with their products, for a counter that has the rest already. The rules are always complete.
+        with_empty_batches: Also batches that are sold out but still good. A pack can be in the seller's hand although the stock says zero.
 
     Returns:
         A dictionary for json.dumps(..., default=str).
@@ -120,8 +131,15 @@ def counter_data(connection: Connection, shop_id: UUID, now: datetime) -> dict[s
     shops = rows_as_dicts(connection, SHOP, {"shop": shop_id})
     if not shops:
         raise LookupError(f"no shop {shop_id}")
-    products = rows_as_dicts(connection, PRODUCTS, {"shop": shop_id})
+    products = rows_as_dicts(connection, PRODUCTS, {"shop": shop_id, "batches": only_batches})
     product_ids = [product["product_id"] for product in products]
+    wanted = {
+        "shop": shop_id,
+        "products": product_ids,
+        "batches": only_batches,
+        "with_empty": with_empty_batches,
+        "today": today,
+    }
     states = legal_states(connection, product_ids, days_of_change(connection, today))
     return {
         "format": FORMAT,
@@ -131,6 +149,6 @@ def counter_data(connection: Connection, shop_id: UUID, now: datetime) -> dict[s
         "products": [product | {"legal": states[product["product_id"]]} for product in products],
         "batches": [
             batch | {"recall": batch["recall"] or "none"}
-            for batch in rows_as_dicts(connection, BATCHES, {"shop": shop_id, "products": product_ids})
+            for batch in rows_as_dicts(connection, BATCHES, wanted)
         ],
     }

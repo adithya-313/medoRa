@@ -105,7 +105,7 @@ def test_bills_and_returns(world: World) -> None:
 def test_a_letter_and_the_recall_that_follows(world: World) -> None:
     shop = f"/shops/{world.asha.shop_id}"
     batch = next(iter(ask(world, "GET", f"{shop}/stock")))
-    data = ask(world, "GET", f"{shop}/counter-data")
+    data = ask(world, "GET", f"{shop}/sync/changes")
     known = next(one for one in data["batches"] if one["batch_id"] == batch["batch_id"])
     product = next(one for one in data["products"] if one["product_id"] == known["product_id"])
     letter = {

@@ -35,7 +35,9 @@ class Call:
             name: uuid.uuid4()
             for name in ("shop_id", "product_id", "membership_id", "request_id", "bill_id", "customer_id")
         }
-        return self.route.format(**parts | {"register": "schedule_h1", "hold_id": 2**40} | known)
+        return self.route.format(
+            **parts | {"register": "schedule_h1", "hold_id": 2**40, "task_id": 2**40} | known
+        )
 
 
 PERIOD = {"from": "2026-12-01", "to": "2026-12-31"}
@@ -72,7 +74,11 @@ CALLS = [
     Call("POST", "/customers", "customer.write", 201, "customer"),
     Call("POST", "/customers/search", "customer.read", 200, "search"),
     Call("POST", "/shops/{shop_id}/bills/search", "bill.read", 200, "search"),
-    Call("GET", "/shops/{shop_id}/counter-data", "offline_pass.issue", 200),
+    Call("POST", "/shops/{shop_id}/counters", "sync.use", 201, "counter"),
+    Call("POST", "/shops/{shop_id}/sync/events", "sync.use", 404, "event of nobody"),
+    Call("GET", "/shops/{shop_id}/sync/changes", "sync.use", 200, params={"counter_id": str(uuid.uuid4())}),
+    Call("GET", "/shops/{shop_id}/tasks", "task.read", 200),
+    Call("POST", "/shops/{shop_id}/tasks/{task_id}/solution", "task.solve", 409, "solution"),
     Call("GET", "/customers/{customer_id}", "customer.read", 404),
     Call("POST", "/customers/{customer_id}/payments", "credit.collect", 422, "payment"),
     Call("POST", "/customers/{customer_id}/corrections", "credit.set_limit", 422, "correction"),
@@ -101,6 +107,9 @@ def bill_body(**line: object) -> dict[str, object]:
     """A bill with an unknown product: who may sell gets as far as "no such product", and nothing is stored."""
     wanted = {"product_id": str(uuid.uuid4()), "units": 1, **line}
     return {"idempotency_key": str(uuid.uuid4()), "lines": [wanted], "payments": {"cash": 100}}
+
+
+GRID_COUNTER = str(uuid.uuid4())
 
 
 def body_of(name: str, world: World) -> dict[str, object]:
@@ -148,6 +157,20 @@ def body_of(name: str, world: World) -> dict[str, object]:
             "goes_back_to_stock": True,
         },
         "customer": {"name": "Grid"},
+        "counter": {"counter_id": GRID_COUNTER, "letter": "Z"},
+        "event of nobody": {
+            "events": [
+                {
+                    "counter_id": key,
+                    "sequence": 1,
+                    "event_id": key,
+                    "kind": "bill.sold",
+                    "hlc": "1798423200123-0000-x",
+                    "content": "{}",
+                }
+            ]
+        },
+        "solution": {"solution": "x"},
         "payment": {"idempotency_key": key, "amount_paise": 100, "method": "cash"},
         "correction": {"idempotency_key": key, "amount_paise": 100, "reason": "x"},
         "limit": {"credit_limit_paise": 100},

@@ -87,9 +87,9 @@ class BillingShop:
             )
         return products
 
-    def work(self, connection: Any, acting_as: ActingAs = OWNER) -> Any:
+    def work(self, connection: Any, acting_as: ActingAs = OWNER, frozen_view: bool = False) -> Any:
         """A transaction in the name of a role of this pharmacy."""
-        return tenant_transaction(connection, self.pharmacy.tenant_id, acting_as=acting_as)
+        return tenant_transaction(connection, self.pharmacy.tenant_id, frozen_view, acting_as)
 
     def bill(self, *lines: WantedLine, payments: dict[str, int], **changes: Any) -> NewBill:
         """A sale in this shop, with some attributes changed."""

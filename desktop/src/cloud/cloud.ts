@@ -198,7 +198,7 @@ export class Cloud {
   shops = (): Promise<{ shop_id: string; name: string }[]> => this.ask("GET", "/shops");
   shop = (shopId: string): Promise<{ shop_id: string; name: string }> => this.ask("GET", `/shops/${shopId}`);
   /** The file is handed on to the core as it is, so nothing in it can change on the way. */
-  counterData = (shopId: string): Promise<string> => this.send("GET", `/shops/${shopId}/counter-data`);
+  counterData = (shopId: string): Promise<string> => this.send("GET", `/shops/${shopId}/sync/changes`);
   duty = async (shopId: string): Promise<Duty> => (await this.ask<{ on_duty: Duty }>("GET", `/shops/${shopId}/duty`)).on_duty;
   goOnDuty = (shopId: string): Promise<unknown> => this.ask("POST", `/shops/${shopId}/duty`);
   goOffDuty = (shopId: string): Promise<unknown> => this.ask("DELETE", `/shops/${shopId}/duty`);

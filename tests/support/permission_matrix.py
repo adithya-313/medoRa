@@ -42,6 +42,9 @@ sale.approve          -      D      -       -       -     -       -
 register.read         DO     D      -       O       -     -       -
 recall.read           DO     D      D       O       -     -       -
 recall.handle         DO     D      -       -       -     -       -
+sync.use              D      D      D       -       -     -       -
+task.read             DO     D      D       O       -     -       -
+task.solve            DO     D      -       -       -     -       -
 """
 LETTERS = {"desktop": "D", "owner": "O", "admin": "A"}
 
