@@ -1,0 +1,5 @@
+/* The fonts are in this folder, so nothing is loaded from the internet. The main font has no rupee sign; it comes from a second file. */
+@font-face{font-family:'Hanken Grotesk';src:url('./fonts/hanken-grotesk-arrows.woff2') format('woff2');font-weight:100 900;font-display:block;unicode-range:U+2190-2193}
+@font-face{font-family:'Hanken Grotesk';src:url('./fonts/rupee.woff2') format('woff2');font-weight:100 900;font-display:block;unicode-range:U+20B9}
+@font-face{font-family:'Hanken Grotesk';src:url('./fonts/hanken-grotesk.woff2') format('woff2');font-weight:100 900;font-display:block;unicode-range:U+20-7E,U+A0-FF,U+2003,U+2013-2026,U+2212}
+@font-face{font-family:'Anek Malayalam';src:url('./fonts/anek-malayalam.woff2') format('woff2');font-weight:100 900;font-display:block;unicode-range:U+0D00-0D7F,U+200C-200D}

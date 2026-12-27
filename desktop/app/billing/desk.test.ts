@@ -11,7 +11,7 @@ import { Desk, moneyLines, NEW_CUSTOMER } from "./desk.ts";
 const PHARMACIST: Seller = { name: "Beena", canApprove: true, pharmacist: "Beena, KL-7001" };
 const ANU: Regular = { customer_id: "c1", name: "Anu S", phone: "9000000001", gstin: null, credit_limit_paise: 0, owed_paise: 0 };
 
-type Changes = { core?: Partial<Core>; seller?: () => Seller; findCustomers?: (text: string) => Promise<Regular[]> };
+type Changes = { core?: Partial<Core>; seller?: () => Seller; findCustomers?: (text: string) => Promise<Regular[]>; maySell?: () => Promise<boolean> };
 
 function open(changes: Changes = {}) {
   const shop = new DemoShop();
@@ -20,6 +20,7 @@ function open(changes: Changes = {}) {
     seller: changes.seller ?? (() => PHARMACIST),
     paper: () => 80,
     findCustomers: changes.findCustomers ?? (async () => []),
+    maySell: changes.maySell ?? (async () => true),
     changed: () => undefined,
     now: () => new Date(`${DEMO_DAY}T06:00:00Z`),
   });
@@ -83,6 +84,19 @@ describe("selling", () => {
     await say("hot water");
     await desk.enter();
     await Promise.all([desk.enter(), desk.enter(), desk.enter()]);
+    assert.strictEqual(shop.bills.length, 1);
+    desk.close();
+  });
+
+  it("keeps the cart if somebody has to sign in first", async () => {
+    let isSignedIn = false;
+    const { shop, desk, say } = open({ maySell: async () => isSignedIn });
+    await say("hot water");
+    await desk.enter();
+    await desk.enter();
+    assert.deepStrictEqual([desk.mode, shop.bills.length], ["pay", 0]);
+    isSignedIn = true;
+    await desk.enter();
     assert.strictEqual(shop.bills.length, 1);
     desk.close();
   });

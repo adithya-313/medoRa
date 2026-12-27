@@ -43,6 +43,7 @@ CALLS = [
     Call("GET", "/me", None, 200),
     Call("PUT", "/me/pharmacist-profile", None, 200, "profile"),
     Call("POST", "/invitations/acceptance", None, 404, "wrong code"),
+    Call("GET", "/shops", "shop.read", 200),
     Call("GET", "/shops/{shop_id}", "shop.read", 200),
     Call("GET", "/products/{product_id}", "product.read", 200),
     Call("GET", "/shops/{shop_id}/stock", "stock.read", 200),

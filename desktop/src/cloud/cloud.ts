@@ -46,6 +46,10 @@ export type BillLine = {
   units: number;
   units_per_pack: number;
   total_paise: number;
+  gst_rate_basis_points: number;
+  taxable_paise: number;
+  cgst_paise: number;
+  sgst_paise: number;
   returned_units: number;
 };
 export type Bill = {
@@ -53,6 +57,7 @@ export type Bill = {
   number: string;
   billed_at: string;
   payable_paise: number;
+  round_off_paise: number;
   customer_id: string | null;
   lines: BillLine[];
   payments: Record<string, number>;
@@ -189,6 +194,8 @@ export class Cloud {
   /** Joins a pharmacy with the code of an invitation. */
   acceptInvitation = (code: string): Promise<unknown> => this.ask("POST", "/invitations/acceptance", { code });
   saveCouncilNumber = (council_number: string): Promise<unknown> => this.ask("PUT", "/me/pharmacist-profile", { council_number });
+  /** The shops that this person may see in the current job. */
+  shops = (): Promise<{ shop_id: string; name: string }[]> => this.ask("GET", "/shops");
   shop = (shopId: string): Promise<{ shop_id: string; name: string }> => this.ask("GET", `/shops/${shopId}`);
   /** The file is handed on to the core as it is, so nothing in it can change on the way. */
   counterData = (shopId: string): Promise<string> => this.send("GET", `/shops/${shopId}/counter-data`);
@@ -217,7 +224,7 @@ export class Cloud {
   noteRecall = (shopId: string, holdId: number, step: "supplier_informed" | "inspector_informed", note: string): Promise<unknown> =>
     this.ask("POST", `/shops/${shopId}/recalls/${holdId}/notices`, { step, note });
   recallPage = (shopId: string, holdId: number): Promise<string> => this.send("GET", `/shops/${shopId}/recalls/${holdId}/print`);
-  enterLetter = (letter: Letter): Promise<unknown> => this.ask("POST", "/safety-alerts", letter);
+  enterLetter = (letter: Letter): Promise<{ is_new: boolean }> => this.ask("POST", "/safety-alerts", letter);
 
   register = async (shopId: string, name: RegisterName, days: Days): Promise<RegisterRow[]> =>
     (await this.ask<{ rows: RegisterRow[] }>("GET", `/shops/${shopId}/registers/${name}?${asQuery(days)}`)).rows;

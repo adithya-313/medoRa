@@ -80,6 +80,8 @@ export type DeskOptions = {
   paper: () => PaperWidth;
   /** Finds customers in the cloud. Fails without internet. */
   findCustomers: (text: string) => Promise<Regular[]>;
+  /** Looks at the offline pass again before every payment. False: somebody has to sign in first. */
+  maySell?: () => Promise<boolean>;
   changed: () => void;
   now?: () => Date;
 };
@@ -466,6 +468,12 @@ export class Desk {
     }
   }
 
+  /** Marks an answer with the arrow keys. Enter then picks it. */
+  mark(index: number): void {
+    this.picked = index;
+    this.changed();
+  }
+
   /** Goes on after a question: is there another one, and is there still a medicine to add? */
   private async goOn(): Promise<void> {
     this.setMode("bill");
@@ -556,7 +564,7 @@ export class Desk {
       const options = [{ text: "Check again", act: () => this.pay() }];
       this.ask({ tone: "amber", title: "Was the last bill saved?", detail, rule: problem.message, options });
     } else if (problem.code === "rules_missing") {
-      const detail = "The legal rules are not loaded. Connect this computer to the internet and load the counter's data again.";
+      const detail = "The legal rules are not loaded on this computer. Ask for help before you sell anything.";
       this.ask({ tone: "red", title: "Selling is not possible", detail, rule: "", options: [again] });
     } else if (problem.code === "not_enough" && (await this.askAboutStock())) {
       return;
@@ -929,6 +937,12 @@ export class Desk {
     }
     this.isPaying = true;
     this.changed();
+    if ((await this.options.maySell?.()) === false) {
+      // The cart stays. After signing in, Enter pays.
+      this.isPaying = false;
+      this.changed();
+      return;
+    }
     const { session } = this;
     const stored = await session.pay({ [this.way]: payable });
     const last = session.state.last;
