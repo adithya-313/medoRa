@@ -19,6 +19,7 @@ class Call:
         action: The action it needs; None if every signed-in person may use it.
         expected: The status when it is allowed. 404 and 409 are used where success would change the test world.
         body: Name of the JSON to send, see body_of.
+        params: What stands behind the "?" of the address.
     """
 
     method: str
@@ -26,8 +27,18 @@ class Call:
     action: str | None
     expected: int
     body: str | None = None
+    params: dict[str, str] | None = None
+
+    def path(self, **known: object) -> str:
+        """The address with IDs filled in. Parts that are not given get an ID that does not exist."""
+        parts = {
+            name: uuid.uuid4()
+            for name in ("shop_id", "product_id", "membership_id", "request_id", "bill_id", "customer_id")
+        }
+        return self.route.format(**parts | {"register": "schedule_h1", "hold_id": 2**40} | known)
 
 
+PERIOD = {"from": "2026-12-01", "to": "2026-12-31"}
 CALLS = [
     Call("GET", "/me", None, 200),
     Call("PUT", "/me/pharmacist-profile", None, 200, "profile"),
@@ -63,6 +74,20 @@ CALLS = [
     Call("POST", "/customers/{customer_id}/corrections", "credit.set_limit", 422, "correction"),
     Call("PUT", "/customers/{customer_id}/credit-limit", "credit.set_limit", 422, "limit"),
     Call("PUT", "/shops/{shop_id}/tax-details", "shop.manage", 422, "wrong tax number"),
+    Call("POST", "/shops/{shop_id}/sale-checks", "sale.record", 422, "cart for nobody"),
+    Call("POST", "/shops/{shop_id}/sale-approvals", "sale.approve", 422, "cart for nobody"),
+    Call("GET", "/shops/{shop_id}/registers/{register}", "register.read", 200, params=PERIOD),
+    Call("GET", "/shops/{shop_id}/registers/{register}/print", "register.read", 200, params=PERIOD),
+    Call("GET", "/shops/{shop_id}/registers/{register}/export", "register.read", 200, params=PERIOD),
+    Call("GET", "/shops/{shop_id}/register-audit", "register.read", 200, params=PERIOD),
+    Call("GET", "/shops/{shop_id}/rule-preview", "stock.read", 200, params={"day": "2099-01-01"}),
+    Call("GET", "/notices/antibiotics", "shop.read", 200),
+    Call("GET", "/shops/{shop_id}/recalls", "recall.read", 200),
+    Call("GET", "/shops/{shop_id}/recalls/{hold_id}/print", "recall.read", 404),
+    Call("POST", "/recalls/{hold_id}/decisions", "recall.handle", 404, "recall decision"),
+    Call("POST", "/shops/{shop_id}/recalls/{hold_id}/return", "recall.handle", 404, "recall return"),
+    Call("POST", "/shops/{shop_id}/recalls/{hold_id}/notices", "recall.handle", 404, "recall notice"),
+    Call("POST", "/safety-alerts", "recall.handle", 201, "recall letter"),
 ]
 PUBLIC_ROUTES = {("GET", "/health")}
 
@@ -98,6 +123,17 @@ def body_of(name: str, world: World) -> dict[str, object]:
             "minutes": 5,
         },
         "bill for nobody": bill_body(),
+        "cart for nobody": {"lines": [{"product_id": str(uuid.uuid4()), "units": 1}]},
+        "recall decision": {"decision": "frozen", "reason": "x"},
+        "recall return": {"idempotency_key": key, "note": "x"},
+        "recall notice": {"step": "supplier_informed", "note": "x"},
+        "recall letter": {
+            "product_name": "Grid tablets",
+            "batch_number": uuid.uuid4().hex,
+            "reason": "x",
+            "reference": "x",
+            "written_on": "2026-12-01",
+        },
         "bill with chosen batch": bill_body(batch_id=str(shop.shared_batch_id), override_reason="x"),
         "return": {
             "idempotency_key": key,
@@ -116,13 +152,6 @@ def body_of(name: str, world: World) -> dict[str, object]:
 
 def make_call(world: World, client: AppClient, call: Call) -> int:
     """Send the call and return the status."""
-    path = call.route.format(
-        shop_id=world.asha.shop_id,
-        product_id=world.asha.shared_product_id,
-        membership_id=uuid.uuid4(),
-        request_id=uuid.uuid4(),
-        bill_id=uuid.uuid4(),
-        customer_id=uuid.uuid4(),
-    )
+    path = call.path(shop_id=world.asha.shop_id, product_id=world.asha.shared_product_id)
     body = None if call.body is None else body_of(call.body, world)
-    return client.call(call.method, path, json=body).status_code
+    return client.call(call.method, path, json=body, params=call.params).status_code

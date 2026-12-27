@@ -237,7 +237,10 @@ def read_web_address(text: str) -> dict[str, str] | None:
         https://id.gs1.org/01/08901234567894/10/AB12?17=260831
         https://check.example.in/?batch=AB12&exp=08/2026        (the second kind is answered by read_labels)
     """
-    address = urlsplit(text)
+    try:
+        address = urlsplit(text)
+    except ValueError:  # for example "http://[x", which looks like an address but is none
+        return None
     if address.scheme.lower() not in ("http", "https"):
         return None
     steps = [unquote(step) for step in address.path.split("/") if step]
@@ -261,11 +264,12 @@ def read_labels(text: str) -> dict[str, str] | None:
     if text.lstrip().startswith("{"):
         try:
             content = json.loads(text)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError):  # no JSON, or brackets nested a thousand times
             return None
         pairs = [(str(label), str(value)) for label, value in content.items()]
     elif re.match(r"https?://", text, re.IGNORECASE):
-        pairs = parse_qsl(urlsplit(text).query)
+        # The questions stand behind the first "?". Cutting them off by hand works for damaged addresses too.
+        pairs = parse_qsl(text.partition("?")[2])
     else:
         for line in re.split(r"[\n\r|;]+", text):
             label, separator, value = re.sub(r"\s*[:=]\s*", ":", line, count=1).partition(":")

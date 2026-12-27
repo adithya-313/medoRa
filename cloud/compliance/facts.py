@@ -95,8 +95,16 @@ class SaleBlockedError(Exception):
         )
 
 
+class NoRulesError(Exception):
+    """Nobody has loaded the laws into this database (python -m data.master load)."""
+
+
 def load_rules(connection: Connection, day: date) -> list[Rule]:
-    """Read the rules that are in force on a day. They are read for every sale, so a new law works at once."""
+    """Read the rules that are in force on a day. They are read for every sale, so a new law works at once.
+
+    Raises:
+        NoRulesError: If there is not a single rule. Selling on would look as if everything had been checked and allowed.
+    """
     columns = (
         "rule_key",
         "outcome",
@@ -114,6 +122,8 @@ def load_rules(connection: Connection, day: date) -> list[Rule]:
         "WHERE starts_on <= %s AND (ends_on IS NULL OR %s < ends_on) ORDER BY rule_key",
         (day, day),
     ).fetchall()
+    if not rows:
+        raise NoRulesError(f"no legal rules are loaded for {day}")
     return [rule_from_texts(dict(zip(columns, row, strict=True))) for row in rows]
 
 

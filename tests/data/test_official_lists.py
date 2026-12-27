@@ -184,8 +184,8 @@ def test_the_national_list_brings_salts_and_classes() -> None:
     assert add_salts_from_nlem(tables, medicines, "nlem-2022") == []
     tables["essential_medicines"] = medicines
     check_quality(tables)
-    # Paclitaxel and Rabies vaccine are new; the other four stand in the hand-checked files.
-    assert len(tables["salts"]) == number_of_salts + 2
+    # Rabies vaccine is new; the other five stand in the hand-checked files (Paclitaxel since Schedule H was entered).
+    assert len(tables["salts"]) == number_of_salts + 1
     assert medicines[1]["salts"] == "Amoxicillin|Clavulanic acid"
     classes = {(row["salt"], row["drug_class"]) for row in tables["salt_classes"]}
     assert {

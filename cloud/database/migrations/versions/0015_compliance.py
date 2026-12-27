@@ -89,6 +89,10 @@ $$
 CREATE_APPROVAL = """
 CREATE FUNCTION sign_approval() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+    -- The rule for the table would refuse others too, but only after this function, with a misleading answer.
+    IF NOT current_role_may('sale.approve') THEN
+        RAISE EXCEPTION 'your role does not allow sale.approve' USING ERRCODE = 'insufficient_privilege';
+    END IF;
     NEW.approved_by := current_person_id();
     NEW.approved_at := now();
     SELECT shift_id INTO NEW.shift_id FROM duty_shifts
@@ -149,10 +153,10 @@ CREATE_USES_LEFT = """
 CREATE FUNCTION prescription_uses_left(registration text, reference text, prescribed_on date, repeats integer) RETURNS integer
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
-    SELECT (greatest(repeats, max(stored.repeats_allowed)) + 1 - count(*))::integer
+    -- $1 to $4 are the inputs in their order. Their names cannot be used here: "reference" would mean the column of the table.
+    SELECT (greatest($4, max(stored.repeats_allowed)) + 1 - count(*))::integer
     FROM prescriptions stored
-    WHERE stored.tenant_id = current_tenant_id()
-      AND stored.same_prescription = prescription_key(registration, reference, prescribed_on)
+    WHERE stored.tenant_id = current_tenant_id() AND stored.same_prescription = prescription_key($1, $2, $3)
 $$
 """
 

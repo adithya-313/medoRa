@@ -38,6 +38,10 @@ customer.write        DO     D      D       -       -     -       -
 credit.collect        DO     D      D       -       -     -       -
 credit.set_limit      DO     -      -       -       -     -       -
 shop.manage           O      -      -       -       -     -       -
+sale.approve          -      D      -       -       -     -       -
+register.read         DO     D      -       O       -     -       -
+recall.read           DO     D      D       O       -     -       -
+recall.handle         DO     D      -       -       -     -       -
 """
 LETTERS = {"desktop": "D", "owner": "O", "admin": "A"}
 

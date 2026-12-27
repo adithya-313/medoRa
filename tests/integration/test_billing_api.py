@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from cloud.identity.offline_pass import rotate_key
@@ -168,22 +170,131 @@ def test_only_a_pharmacist_chooses_the_batch(world: World, cashier: AppClient) -
     assert pharmacist.call("POST", path, json=body).status_code == 201
 
 
-def test_a_controlled_drug_needs_a_pharmacist_on_duty(world: World, cashier: AppClient) -> None:
-    """The rule of Phase 3 also holds for bills: without a shift no bill, and no number is lost."""
+PRESCRIPTION = {
+    "prescriber_name": "Dr Anu Thomas",
+    "prescriber_address": "Taluk Hospital, Punalur",
+    "prescriber_registration": "TCMC 12345",
+    "patient_name": "Ravi Kumar",
+    "patient_address": "MG Road 1, Punalur",
+    "reference": "OP 881",
+    "prescribed_on": "2026-12-01",
+}
+
+
+def test_a_controlled_drug_needs_prescription_and_pharmacist(world: World, cashier: AppClient) -> None:
+    """Since Phase 6 the answer names every rule. No bill, and no number is lost; with an approval the cashier sells."""
     batch = add_batch(world, world.asha, world.controlled_product_id)
     pharmacist = world.client("pharmacist", "desktop")
     delivery = movement_body(world.asha, product_id=str(world.controlled_product_id), batch_id=str(batch))
     assert pharmacist.call("POST", "/stock-movements", json=delivery).status_code == 201
-    line = {"product_id": str(world.controlled_product_id), "units": 10}
-    body = bill_for(world, 10, {"cash": 1_500}, lines=[line])
+    cart = {
+        "lines": [{"product_id": str(world.controlled_product_id), "units": 10}],
+        "prescription": PRESCRIPTION,
+    }
     path = f"/shops/{world.asha.shop_id}"
-    refused = cashier.call("POST", f"{path}/bills", json=body)
-    assert refused.json()["detail"]["code"] == "stock_movements_controlled_sale_needs_pharmacist"
+
+    def refused_rules(answer: httpx.Response) -> set[str]:
+        """Names of the rules that block."""
+        assert answer.status_code == 422, answer.text
+        detail = answer.json()["detail"]
+        assert detail["code"] == "sale_blocked"
+        return {
+            found["rule_key"]
+            for line in detail["lines"]
+            for found in line["decisions"]
+            if found["outcome"] == "block"
+        }
+
+    body = bill_for(world, 10, {"cash": 1_500}, **cart)
+    without = {name: value for name, value in body.items() if name != "prescription"}
+    assert "prescription.reference" in refused_rules(cashier.call("POST", f"{path}/bills", json=without))
+    assert refused_rules(cashier.call("POST", f"{path}/bills", json=body)) == {"prescription.pharmacist"}
+    not_on_duty = pharmacist.call("POST", f"{path}/sale-approvals", json=cart)
+    assert not_on_duty.json()["detail"]["code"] == "sale_approvals_need_duty"
+
     assert pharmacist.call("POST", f"{path}/duty").status_code == 201
-    first = cashier.call("POST", f"{path}/bills", json=body)
+    incomplete = cart | {"prescription": PRESCRIPTION | {"patient_name": None}}
+    assert refused_rules(pharmacist.call("POST", f"{path}/sale-approvals", json=incomplete)) == {
+        "prescription.patient_name"
+    }
+    approval = pharmacist.call("POST", f"{path}/sale-approvals", json=cart).json()["approval_id"]
+    checked = cashier.call("POST", f"{path}/sale-checks", json=cart)
+    assert (checked.status_code, checked.json()["outcome"]) == (200, "block")
+    first = cashier.call("POST", f"{path}/bills", json=body | {"approval_id": approval})
+    assert first.status_code == 201, first.text
+    assert first.json()["warnings"] == []
     second = cashier.call("POST", f"{path}/bills", json=bill_for(world, 10, {"cash": 1_500}))
     serials = [int(answer.json()["number"][-6:]) for answer in (first, second)]
     assert serials[1] == serials[0] + 1
+    # What was refused stands in the audit log, without the name of the patient.
+    log = world.client("owner", "owner").call("GET", "/audit-log").json()
+    refusals = [entry for entry in log if entry["action"] == "sale.refused"]
+    assert json.loads(refusals[0]["details"])["rules"] == ["prescription.pharmacist"]
+    assert "Ravi" not in str(refusals)
+
+
+def test_registers_over_the_web(world: World) -> None:
+    """The bill of the test before stands in the register; printing and exporting it leaves a trace."""
+    pharmacist = world.client("pharmacist", "desktop")
+    path = f"/shops/{world.asha.shop_id}"
+    today = datetime.now(UTC).date()
+    days = {"from": str(today - timedelta(days=1)), "to": str(today + timedelta(days=1))}
+    shown = pharmacist.call("GET", f"{path}/registers/schedule_h1", params=days).json()
+    assert [row["patient_name"] for row in shown["rows"]] == ["Ravi Kumar"]
+    page = pharmacist.call("GET", f"{path}/registers/schedule_h1/print", params=days)
+    assert page.headers["content-type"].startswith("text/html")
+    assert "Schedule H1 register" in page.text
+    file = pharmacist.call("GET", f"{path}/registers/schedule_h1/export", params=days)
+    assert "schedule_h1-" in file.headers["content-disposition"]
+    assert file.content.startswith("\ufeffserial,".encode())
+    report = pharmacist.call("GET", f"{path}/register-audit", params=days).json()
+    assert (report["is_complete"], report["lines_checked"]) == (True, 1)
+    log = world.client("owner", "owner").call("GET", "/audit-log").json()
+    exported = [
+        json.loads(entry["details"])["register"] for entry in log if entry["action"] == "register.exported"
+    ]
+    assert exported == ["schedule_h1, file", "schedule_h1, printed"]
+    for wrong in ({"from": "2026-12-31", "to": "2026-12-01"}, {"from": "2020-01-01", "to": "2026-12-01"}):
+        assert pharmacist.call("GET", f"{path}/register-audit", params=wrong).status_code == 422
+    unknown = f"/shops/{uuid.uuid4()}/registers/schedule_h1/print"
+    assert pharmacist.call("GET", unknown, params=days).status_code == 404
+
+
+def test_a_recall_over_the_web(world: World, cashier: AppClient) -> None:
+    """A letter comes, the batch is frozen, sent back, and the paper is printed."""
+    product = world.asha.private_product_id
+    batch = world.asha.private_batch_id
+    pharmacist = world.client("pharmacist", "desktop")
+    delivery = movement_body(world.asha, product_id=str(product), batch_id=str(batch), quantity=20)
+    assert pharmacist.call("POST", "/stock-movements", json=delivery).status_code == 201
+    letter = {"product_name": "Asha private product", "batch_number": "B1", "reason": "glass in the bottle",
+              "reference": "letter 5", "written_on": "2026-12-20", "recall_class": 1}  # fmt: skip
+    assert pharmacist.call("POST", "/safety-alerts", json=letter).json() == {"is_new": True}
+    assert pharmacist.call("POST", "/safety-alerts", json=letter).json() == {"is_new": False}
+    path = f"/shops/{world.asha.shop_id}"
+    (item,) = cashier.call("GET", f"{path}/recalls").json()
+    assert (item["state"], item["units_in_stock"]) == ("frozen", 20)
+    hold = f"{path}/recalls/{item['hold_id']}"
+    line = {"product_id": str(product), "units": 1}
+    refused = cashier.call("POST", f"{path}/bills", json=bill_for(world, 1, {"cash": 150}, lines=[line]))
+    assert refused.json()["detail"]["code"] == "not_enough"
+    notice = {"step": "inspector_informed", "note": "phone"}
+    assert pharmacist.call("POST", f"{hold}/notices", json=notice).status_code == 201
+    back = {"idempotency_key": str(uuid.uuid4()), "note": "delivery note 7"}
+    assert pharmacist.call("POST", f"{hold}/return", json=back).json()["units_returned"] == 20
+    again = pharmacist.call("POST", f"{hold}/return", json=back | {"idempotency_key": str(uuid.uuid4())})
+    assert (again.status_code, again.json()["detail"]["code"]) == (422, "nothing_left")
+    assert cashier.call("GET", f"{path}/recalls").json() == []
+    assert "glass in the bottle" in cashier.call("GET", f"{hold}/print").text
+
+
+def test_the_preview_only_looks_forward(world: World) -> None:
+    owner = world.client("owner", "owner")
+    path = f"/shops/{world.asha.shop_id}/rule-preview"
+    assert owner.call("GET", path, params={"day": "2020-01-01"}).status_code == 422
+    rules = owner.call("GET", path, params={"day": "2099-01-01"}).json()["rules"]
+    assert {item["rule"] for item in rules["begin"]} >= {"pack_code.not_scanned"}
+    assert rules["end"] == []
 
 
 def test_a_business_bill_with_its_e_invoice(world: World, cashier: AppClient) -> None:

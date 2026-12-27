@@ -32,7 +32,7 @@ from cloud.billing.pricing import MAX_LINES, PricingError
 from cloud.billing.reading import e_invoice_for, read_bill
 from cloud.billing.returns import return_goods
 from cloud.billing.storage import BillingError, NewBill, NewReturn, WantedLine, create_bill
-from cloud.compliance.facts import CheckedLine, Prescription, SaleBlockedError
+from cloud.compliance.facts import CheckedLine, NoRulesError, Prescription, SaleBlockedError
 from cloud.identity.access import Access, Allow
 from cloud.stock.ledger import IdempotencyConflictError
 
@@ -168,9 +168,13 @@ def answers_for_errors() -> Generator[None, None, None]:
     except BillingError as error:
         status = 404 if error.code == "unknown_bill" else 422
         raise HTTPException(status, {"code": error.code, "message": str(error), **error.details}) from error
+    except NoRulesError as error:
+        # 503: the request was fine, the server is not ready. Selling without the laws would be worse than not selling.
+        not_ready = {"code": "rules_missing", "message": str(error)}
+        raise HTTPException(status_code=503, detail=not_ready) from error
     except SaleBlockedError as error:
-        detail = {"code": "sale_blocked", "message": str(error), "lines": describe_lines(error.lines)}
-        raise HTTPException(status_code=422, detail=detail) from error
+        blocked = {"code": "sale_blocked", "message": str(error), "lines": describe_lines(error.lines)}
+        raise HTTPException(status_code=422, detail=blocked) from error
     except BatchChoiceError as error:
         detail = {"code": error.code, "message": str(error), "available": error.available}
         raise HTTPException(status_code=422, detail=detail) from error
@@ -230,7 +234,7 @@ def note_refusal(access: Access, new: NewBill, error: SaleBlockedError) -> None:
     The sale's own transaction has been undone, so this needs a new one. Names of patients are left out on purpose: nothing was sold,
     so there is no reason to keep them.
     """
-    details = {
+    details: dict[str, Any] = {
         "shop_id": str(new.shop_id),
         "rules": error.broken_rules(),
         "products": sorted({str(line.product_id) for line in error.lines}),
