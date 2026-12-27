@@ -1,6 +1,6 @@
 /** Small helpers for the screens: scans from everywhere, and the cursor always back in the typing line. */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { ScanDetector } from "../../src/hardware/scanner.ts";
 
 /**
@@ -39,6 +39,19 @@ export function useScanner(gap: number, onScan: (text: string) => void, restore:
     window.addEventListener("keydown", press, { capture: true });
     return () => window.removeEventListener("keydown", press, { capture: true });
   }, [gap]);
+}
+
+/**
+ * Keeps the cursor in the typing line while the mouse presses something else.
+ *
+ * Normally the pressed button takes the cursor. If the button then disappears, such as "Remove", the next Enter would reach nothing. The
+ * recovery code is the exception: it can be marked and copied.
+ */
+export function keepCursor(event: MouseEvent): void {
+  const target = event.target as HTMLElement;
+  if (target.closest("input, .code") === null) {
+    event.preventDefault();
+  }
 }
 
 /** Numbers of letters after which a name needs smaller letters. */

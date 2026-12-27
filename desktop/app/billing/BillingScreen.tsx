@@ -2,7 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, type KeyboardEvent, typ
 import { shortMoney } from "../logic/words.ts";
 import { OfficeContext } from "../office.ts";
 import { Edges, type Tone } from "../parts/Edges.tsx";
-import { useScanner } from "../parts/hooks.ts";
+import { keepCursor, useScanner } from "../parts/hooks.ts";
 import { Menu } from "../parts/Menu.tsx";
 import { NEW_CUSTOMER, WAYS, type Desk, type Mode, type RxField, type Way } from "./desk.ts";
 import { Panel } from "./Panels.tsx";
@@ -143,7 +143,8 @@ export function BillingScreen({ desk }: { desk: Desk }): ReactElement {
     return stage.current.start();
   }, [desk]);
   useLayoutEffect(() => stage.current?.update());
-  useEffect(() => input.current?.focus(), []);
+  const focus = (): void => input.current?.focus({ preventScroll: true });
+  useEffect(focus, []);
   useScanner(
     office.settings.scannerGap,
     (text) => void desk.scan(text),
@@ -163,7 +164,8 @@ export function BillingScreen({ desk }: { desk: Desk }): ReactElement {
       ref={root}
       data-mode={desk.mode}
       onPointerDown={(event) => stage.current?.drag(event.nativeEvent)}
-      onClick={() => input.current?.focus({ preventScroll: true })}
+      onClick={focus}
+      onMouseDown={keepCursor}
     >
       <h1 className="hidden">medoRa billing</h1>
       <header className="top">

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import { OfficeContext, type ScreenName } from "../office.ts";
 import { Edges, type Tone } from "./Edges.tsx";
-import { useScanner } from "./hooks.ts";
+import { keepCursor, useScanner } from "./hooks.ts";
 import { Menu } from "./Menu.tsx";
 
 export type FrameProps = {
@@ -51,7 +51,7 @@ export function Frame(props: FrameProps): ReactElement {
     }
   };
   return (
-    <div className="screen" onClick={() => input.current?.focus({ preventScroll: true })}>
+    <div className="screen" onMouseDown={keepCursor} onClick={() => input.current?.focus({ preventScroll: true })}>
       <header className="top">
         {props.top}
         {office.phase === "open" && (
