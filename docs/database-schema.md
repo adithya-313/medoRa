@@ -80,7 +80,7 @@ Fixed-dose combinations that may not be sold (Section 26A)
 | --- | --- | --- | --- |
 | notification | text | yes | Number of the notification |
 | printed_name | text | yes | The combination as printed in the gazette |
-| names_every_salt | boolean | yes | False: the text is not exact, so a person has to check |
+| covers | text | yes | exact: only these salts; any_medicine: all that contain them; any_combination: them with any other; at_least: not exact, a person has to look |
 | starts_on | date | yes | First day of the ban |
 | ends_on | date |  | First day without the ban; empty: still banned |
 | document_key | text | yes | The document that says so |
@@ -323,7 +323,7 @@ Cheaper government-shop medicines, for comparison
 | drug_code | text | yes | Number in the Jan Aushadhi list |
 | generic_name | text | yes |  |
 | unit_size | text | yes |  |
-| mrp_paise | bigint | yes | Printed price of the pack |
+| mrp_paise | bigint |  | Printed price of the pack; empty: the official list has no price yet |
 | group_name | text |  | Therapeutic group |
 | document_key | text | yes | The document that says so |
 

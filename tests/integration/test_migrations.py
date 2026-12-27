@@ -36,7 +36,20 @@ def test_up_down_up_gives_the_same_schema(empty_database_url: str) -> None:
 
 def test_every_single_step_can_be_undone(empty_database_url: str) -> None:
     """Going back one step always gives exactly the structure from before that step."""
-    revisions = ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011"]
+    revisions = [
+        "0001",
+        "0002",
+        "0003",
+        "0004",
+        "0005",
+        "0006",
+        "0007",
+        "0008",
+        "0009",
+        "0010",
+        "0011",
+        "0012",
+    ]
     snapshots: list[list[str]] = []
     for revision in revisions:
         upgrade(empty_database_url, revision)

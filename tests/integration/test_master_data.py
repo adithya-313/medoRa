@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import UUID
 
 import psycopg
 import pytest
@@ -128,16 +129,105 @@ def test_a_banned_combination_of_june_2026_is_flagged(admin: Connection) -> None
     assert "banned" not in flags_on(admin, one_more, "2026-12-27")
 
 
-def test_each_of_the_16_bans_flags_its_own_combination(admin: Connection, curated: Tables) -> None:
-    """Every line of the ban list works, also the one whose text is not exact: that one asks a person."""
-    assert len(curated["banned_combinations"]) == 16
+def own_flags(connection: Connection, product_id: UUID, notification: str) -> set[str]:
+    """The answers that one notification gives for a product, whatever other bans say."""
+    rows = connection.execute(
+        "SELECT flag FROM product_flags(%s, '2026-12-27') WHERE detail LIKE %s",
+        (product_id, f"{notification}: %"),
+    ).fetchall()
+    return {flag for (flag,) in rows}
+
+
+def test_each_ban_flags_its_own_combination(admin: Connection, curated: Tables) -> None:
+    """Every line of every ban list works: with its own strength and form, and with a person asked where the text demands it."""
     for ban in curated["banned_combinations"]:
-        product = add_medicine(
-            admin, ban["printed_name"], dict.fromkeys(ban["salts"].split("|"), "10 mg"), dosage_form="topical"
-        )
-        flags = flags_on(admin, product, "2026-07-01")
-        wanted = "banned" if ban["names_every_salt"] == "true" else "check_ban"
-        assert flags[wanted].startswith(ban["notification"])  # type: ignore[union-attr]
+        salts = ban["salts"].split("|")
+        strengths = ban["strengths"].split("|") if ban["strengths"] else ["10 mg"] * len(salts)
+        parts = dict(zip(salts, strengths, strict=True))
+        if ban["covers"] in ("any_medicine", "any_combination"):
+            parts["Jojoba oil"] = "1 g"  # something that no list forbids
+        product = add_medicine(admin, ban["notification"], parts, dosage_form=ban["only_form"] or "tablet")
+        asks = ban["covers"] == "at_least" or ban["condition"] != ""
+        assert own_flags(admin, product, ban["notification"]) == {"check_ban" if asks else "banned"}, ban
+
+
+def test_a_banned_medicine_is_banned_alone_and_with_others(admin: Connection) -> None:
+    """ "Cisapride and its formulations" covers every medicine with cisapride. It is forbidden since 10 February 2011."""
+    alone = add_medicine(admin, "Alone", {"Cisapride": "10 mg"})
+    mixed = add_medicine(admin, "Mixed", {"Cisapride": "10 mg", "Simethicone": "125 mg"})
+    for product in (alone, mixed):
+        assert "banned" in flags_on(admin, product, "2011-02-10")
+        assert "banned" not in flags_on(admin, product, "2011-02-09")
+
+
+def test_a_medicine_that_is_only_banned_in_combinations(admin: Connection) -> None:
+    """ "Analgin with any other drug": analgin alone is not forbidden by that line."""
+    alone = add_medicine(admin, "Alone", {"Metamizole": "500 mg"})
+    mixed = add_medicine(admin, "Mixed", {"Metamizole": "500 mg", "Jojoba oil": "1 g"})
+    assert "banned" not in flags_on(admin, alone, "2026-12-27")
+    assert "banned" in flags_on(admin, mixed, "2026-12-27")
+
+
+def test_common_legal_medicines_are_not_flagged(admin: Connection) -> None:
+    """Each of these stands next to a ban that differs in strength, form or a second salt. A false alarm would teach people to
+    ignore the real ones."""
+    legal: list[tuple[dict[str, str], str]] = [
+        (
+            {"Aceclofenac": "100 mg", "Paracetamol": "325 mg"},
+            "tablet",
+        ),  # banned: 50 mg + 125 mg, and slow release
+        ({"Norfloxacin": "400 mg", "Tinidazole": "600 mg"}, "tablet"),  # banned: eye ointment
+        ({"Ofloxacin": "200 mg", "Ornidazole": "500 mg"}, "tablet"),  # banned: suspension and injection
+        ({"Metformin": "500 mg", "Pioglitazone": "15 mg"}, "tablet"),  # banned: other strengths
+        ({"Gliclazide": "80 mg", "Metformin": "500 mg"}, "tablet"),  # banned: 325 mg and 400 mg of metformin
+        ({"Chlorpheniramine": "2 mg", "Dextromethorphan": "10 mg"}, "oral_liquid"),
+        ({"Gatifloxacin": "3 mg"}, "drops"),  # banned: tablets, capsules, liquids, injections
+        ({"Chloramphenicol": "5 mg", "Dexamethasone": "1 mg"}, "drops"),  # banned: internal use
+        ({"Dextropropoxyphene": "65 mg"}, "injection"),
+    ]
+    for parts, form in legal[:-1]:
+        flags = flags_on(admin, add_medicine(admin, "Legal", parts, dosage_form=form), "2026-12-27")
+        assert not {"banned", "check_ban"} & set(flags), (parts, flags)
+    parts, form = legal[-1]
+    flags = flags_on(admin, add_medicine(admin, "Cancer pain", parts, dosage_form=form), "2026-12-27")
+    assert "cancer pain only" in str(flags["check_ban"])
+    assert "banned" not in flags
+
+
+def test_controlled_medicines_have_their_class(admin: Connection) -> None:
+    """Tramadol was known before, Etizolam came with the act, and Paracetamol is not controlled."""
+    for salt, expected in (("Tramadol", True), ("Etizolam", True), ("Codeine", True), ("Paracetamol", False)):
+        flags = flags_on(admin, add_medicine(admin, salt, {salt: "1 mg"}), "2026-12-27")
+        assert ("class_narcotic_psychotropic" in flags) is expected
+    # From July 2027 the pack needs a code (Schedule H2 names the class).
+    product = add_medicine(admin, "Etizolam", {"Etizolam": "0.5 mg"})
+    assert "qr_code" not in flags_on(admin, product, "2027-06-30")
+    assert "qr_code" in flags_on(admin, product, "2027-07-01")
+
+
+@pytest.mark.parametrize(
+    ("salt", "day_before", "first_day"),
+    [("Oxytocin", "2018-08-31", "2018-09-01"), ("Tapentadol", "2021-10-31", "2021-11-01")],
+)
+def test_h1_starts_on_the_day_that_the_gazette_names(
+    admin: Connection, salt: str, day_before: str, first_day: str
+) -> None:
+    """Both gazettes name a later day than their own date. A website had given us the date of the gazette."""
+    product = add_medicine(admin, salt, {salt: "10 mg"}, product_type="rx", regulatory_class="schedule_h")
+    assert (class_on(admin, product, day_before), class_on(admin, product, first_day)) == (
+        "schedule_h",
+        "schedule_h1",
+    )
+
+
+def test_a_product_without_a_price_is_loaded_as_unknown(admin: Connection, curated: Tables) -> None:
+    """353 products of the Jan Aushadhi list have the price 0, "under process". Nobody may see them as free."""
+    tables = copy.deepcopy(curated)
+    row = dict.fromkeys(SHAPES["jan_aushadhi_products"].columns, "")
+    row |= {"drug_code": "1", "generic_name": "Test", "unit_size": "10's", "document_key": "medora-templates"}
+    tables["jan_aushadhi_products"] = [row]
+    load_tables(admin, tables, "6" * 64)
+    assert admin.execute("SELECT mrp_paise FROM jan_aushadhi_products").fetchall() == [(None,)]
 
 
 def test_an_inexact_ban_asks_a_person(admin: Connection) -> None:
@@ -217,7 +307,6 @@ def test_the_pack_code_starts_in_july_2028_for_antimicrobials(admin: Connection)
 def test_a_rule_can_be_added_and_ended_with_data_only(admin: Connection, curated: Tables) -> None:
     """A new law is one new line in a file. Here Ibuprofen is H1 for exactly one month."""
     tables = copy.deepcopy(curated)
-    tables["salts"].append({"name": "Ibuprofen", "document_key": "medora-templates"})
     tables["schedule_rules"].append(
         dict.fromkeys(SHAPES["schedule_rules"].columns, "")
         | {
@@ -361,7 +450,9 @@ def test_bad_data_leaves_the_old_snapshot_in_force(admin: Connection, curated: T
     tables["banned_combinations"][0]["document_key"] = "no-such-document"
     with pytest.raises(QualityError, match="no-such-document"):
         load_tables(admin, tables, "5" * 64)
-    assert fetch_value(admin, "SELECT count(*) FROM banned_combinations") == 16
+    assert fetch_value(admin, "SELECT count(*) FROM banned_combinations") == len(
+        curated["banned_combinations"]
+    )
 
 
 def test_from_the_files_to_the_database(empty_database_url: str, tmp_path: Path) -> None:

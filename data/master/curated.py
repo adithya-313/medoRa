@@ -22,7 +22,6 @@ FILES = {
     "sources": ("licences.yaml", "licences"),
     "documents": ("documents.yaml", "documents"),
     "schedule_rules": ("schedule_rules.yaml", "rules"),
-    "banned_combinations": ("banned_combinations.yaml", "bans"),
     "pack_code_fields": ("pack_code_fields.yaml", "fields"),
     "gst_rates": ("gst_rates.yaml", "rates"),
     "category_templates": ("category_templates.yaml", "templates"),
@@ -34,6 +33,11 @@ SHORT_NAMES = {
     "category_templates": {"rate_key": "gst", "is_discreet": "discreet"},
 }
 TEMPLATE_DOCUMENT = "medora-templates"
+
+
+def read_yaml(text: str) -> Any:
+    """Read YAML text. The C version of the reader does the same as yaml.safe_load, about ten times as fast, if it exists."""
+    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))  # noqa: S506 - both are safe loaders
 
 
 def cell(value: Any) -> str:
@@ -67,7 +71,7 @@ def read_rows(folder: Path, table: str) -> list[Row]:
         ValueError: If the file has a word that is not a column. A misspelt column would otherwise be lost silently.
     """
     file_name, top_word = FILES[table]
-    entries = yaml.safe_load((folder / file_name).read_text(encoding="utf-8"))[top_word]
+    entries = read_yaml((folder / file_name).read_text(encoding="utf-8"))[top_word]
     columns = SHAPES[table].columns
     short_names = {"document_key": "document"} | SHORT_NAMES.get(table, {})
     names_in_file = {column: short_names.get(column, column) for column in columns}
@@ -95,7 +99,7 @@ def read_salts(folder: Path) -> Tables:
     Raises:
         ValueError: If two salts claim the same spelling. The program could then not tell which one is meant.
     """
-    entries = yaml.safe_load((folder / "salts.yaml").read_text(encoding="utf-8"))["salts"]
+    entries = read_yaml((folder / "salts.yaml").read_text(encoding="utf-8"))["salts"]
     tables: Tables = {"salts": [], "salt_spellings": [], "salt_classes": []}
     owner_of: dict[str, str] = {}
     for entry in entries:
@@ -113,6 +117,63 @@ def read_salts(folder: Path) -> Tables:
     return tables
 
 
+def read_bans(folder: Path) -> list[Row]:
+    """Read banned_combinations.yaml, where the bans of one official list stand in one group.
+
+    The document and the starting date stand at the group. A ban names its own date only if it differs.
+
+    Raises:
+        ValueError: If an entry has a word that is not known.
+    """
+    groups = read_yaml((folder / "banned_combinations.yaml").read_text(encoding="utf-8"))["groups"]
+    columns = SHAPES["banned_combinations"].columns
+    rows: list[Row] = []
+    for group in groups:
+        for entry in group["bans"]:
+            unknown = (
+                set(entry) - set(columns) - {"list_number"}
+            )  # the number is only for people and one test
+            if unknown:
+                raise ValueError(f"banned_combinations.yaml: unknown word {sorted(unknown)} in {entry}")
+            complete = {
+                "document_key": group["document"],
+                "starts_on": group["starts_on"],
+                "covers": "exact",
+            } | entry
+            rows.append({column: cell(complete.get(column)) for column in columns})
+    return rows
+
+
+def add_controlled_medicines(folder: Path, tables: Tables) -> None:
+    """Put the medicines of controlled_medicines.yaml into the class "narcotic_psychotropic".
+
+    A medicine that is not in salts.yaml becomes a new salt, with the law as its document. Example: Tramadol is known already
+    and only gets the class; Etizolam is new.
+
+    Raises:
+        ValueError: If a medicine is listed twice.
+    """
+    content = read_yaml((folder / "controlled_medicines.yaml").read_text(encoding="utf-8"))
+    document = content["document"]
+    salt_of = {row["spelling"]: row["salt"] for row in tables["salt_spellings"]}
+    done: set[str] = set()
+    for entry in content["medicines"]:
+        name = entry["name"]
+        salt = salt_of.get(spelling_key(name))
+        if salt is None:
+            salt = name
+            tables["salts"].append({"name": name, "document_key": document})
+            for spelling in [name, *entry.get("aliases", [])]:
+                salt_of[spelling_key(spelling)] = name
+                tables["salt_spellings"].append({"spelling": spelling_key(spelling), "salt": name})
+        if salt in done:
+            raise ValueError(f"controlled_medicines.yaml: {name} is listed twice")
+        done.add(salt)
+        tables["salt_classes"].append(
+            {"salt": salt, "drug_class": "narcotic_psychotropic", "document_key": document}
+        )
+
+
 def read_curated(folder: Path = CURATED_FOLDER) -> Tables:
     """Read all hand-checked files.
 
@@ -123,6 +184,8 @@ def read_curated(folder: Path = CURATED_FOLDER) -> Tables:
     tables |= read_salts(folder)
     for table in FILES:
         tables[table] = read_rows(folder, table)
+    tables["banned_combinations"] = read_bans(folder)
+    add_controlled_medicines(folder, tables)
     for row in tables["schedule_rules"]:
         row["rule_key"] = rule_key(row)
     for row in tables["category_templates"]:

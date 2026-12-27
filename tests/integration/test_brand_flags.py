@@ -29,7 +29,7 @@ def ban(notification: str, salts: str, **changes: str) -> Row:
             "notification": notification,
             "printed_name": salts.replace("|", " + "),
             "salts": salts,
-            "names_every_salt": "true",
+            "covers": "exact",
             "starts_on": "2024-08-12",
             "document_key": "medora-templates",
         }
@@ -152,11 +152,13 @@ def test_a_ban_with_a_condition_asks_a_person(admin: Connection, tables: Tables)
     load(
         admin,
         tables,
-        ban("S.O. 3(E)", "Aceclofenac|Paracetamol", condition="cancelled by a court, appeal open"),
+        ban("S.O. 3(E)", "Amoxicillin|Clavulanic acid", condition="cancelled by a court, appeal open"),
     )
-    flags = brand_flags(admin, "Testaceclo")  # both strengths, because this ban names none
+    flags = brand_flags(admin, "Testclav")
     assert "banned" not in flags
-    assert flags["check_ban"] == "S.O. 3(E): Aceclofenac + Paracetamol (cancelled by a court, appeal open)"
+    assert (
+        flags["check_ban"] == "S.O. 3(E): Amoxicillin + Clavulanic acid (cancelled by a court, appeal open)"
+    )
 
 
 def test_an_unknown_composition_is_never_silent(admin: Connection, tables: Tables) -> None:

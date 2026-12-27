@@ -184,8 +184,8 @@ def test_the_national_list_brings_salts_and_classes() -> None:
     assert add_salts_from_nlem(tables, medicines, "nlem-2022") == []
     tables["essential_medicines"] = medicines
     check_quality(tables)
-    # Amoxicillin and Paracetamol were known; Clavulanic acid, Metronidazole, Paclitaxel and Rabies vaccine are new.
-    assert len(tables["salts"]) == number_of_salts + 4
+    # Paclitaxel and Rabies vaccine are new; the other four stand in the hand-checked files.
+    assert len(tables["salts"]) == number_of_salts + 2
     assert medicines[1]["salts"] == "Amoxicillin|Clavulanic acid"
     classes = {(row["salt"], row["drug_class"]) for row in tables["salt_classes"]}
     assert {
@@ -207,11 +207,13 @@ def test_jan_aushadhi(tmp_path: Path) -> None:
     """The list as saved from the site; a missing column is an error and not an empty value."""
     file = tmp_path / "list.csv"
     file.write_text(
-        "Sr No,Drug Code,Generic Name,Unit Size,MRP,Group Name\n1,7,Paracetamol Tablets IP 500 mg,10's,8.00,Pain\n",
+        "Sr No,Drug Code,Generic Name,Unit Size,MRP,Group Name\n1,7,Paracetamol Tablets IP 500 mg,10's,8.00,Pain\n"
+        "2,8,Price is still open,10's,0.00,Pain\n",
         encoding="utf-8",
     )
     rows = read_jan_aushadhi(file, "jan-aushadhi")
     assert (rows[0]["drug_code"], rows[0]["mrp_paise"], rows[0]["group_name"]) == ("7", "800", "Pain")
+    assert rows[1]["mrp_paise"] == ""  # the site explains its zeros: "under process"
     file.write_text("Drug Code,Name\n1,x\n", encoding="utf-8")
     with pytest.raises(UnreadableListError, match="Generic Name"):
         read_jan_aushadhi(file, "jan-aushadhi")

@@ -137,7 +137,7 @@ def load_rules(connection: Connection, tables: Tables, salt_id: Callable[[str], 
     ban_columns = (
         "notification",
         "printed_name",
-        "names_every_salt",
+        "covers",
         "only_form",
         "condition",
         "starts_on",

@@ -35,6 +35,7 @@ BRANDS: list[Brand] = [
     ("Testmox 5 mg/g eye ointment", "Moxifloxacin (as moxifloxacin hydrochloride) 5 mg/1 g eye ointment", 1, "Eye ointment"),
     ("Testaceclo Junior oral tablet", "Aceclofenac 50 mg and acetaminophen 125 mg oral tablet", 2, "Oral tablet"),
     ("Testaceclo oral tablet", "Aceclofenac 100 mg and acetaminophen 325 mg oral tablet", 2, "Oral tablet"),
+    ("Testnew oral tablet", "Newmedicin hydrochloride 5 mg oral tablet", 1, "Oral tablet"),
     ("Testodd oral tablet", "Gliclazide 80 mg oral tablet", 2, "Oral tablet"),  # two codes, but only one name
 ]  # fmt: skip
 

@@ -56,7 +56,7 @@ BAN_TESTS = [
     f"tests/integration/test_master_data.py::{name}"
     for name in (
         "test_a_banned_combination_of_june_2026_is_flagged",
-        "test_each_of_the_16_bans_flags_its_own_combination",
+        "test_each_ban_flags_its_own_combination",
         "test_the_january_2027_alcohol_rule",
         "test_a_sale_needs_a_pharmacist_from_the_first_minute_of_the_rule_in_india",
     )
@@ -246,7 +246,9 @@ def check_bans(connection: Connection, runner: Runner) -> CheckResult:
 def before_the_june_ban(tables: Tables) -> Tables:
     """The same facts without what came in June 2026, and with one older price, for showing a difference report."""
     earlier = copy.deepcopy(tables)
-    earlier["banned_combinations"] = []
+    earlier["banned_combinations"] = [
+        row for row in earlier["banned_combinations"] if row["document_key"] != "fdc-ban-2026"
+    ]
     earlier["schedule_rules"] = [
         row for row in earlier["schedule_rules"] if row["document_key"] != "h1-alcohol-2026"
     ]
