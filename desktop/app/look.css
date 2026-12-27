@@ -51,6 +51,7 @@ h1, p { margin: 0; }
 .menu summary { list-style: none; line-height: 48px; cursor: pointer; font-weight: 600; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu nav {
+  max-height: calc(100vh - 90px); overflow-y: auto; scrollbar-width: thin;
   position: absolute; right: -14px; top: 50px; width: 290px; padding: 14px; border-radius: 28px; background: #ffffff;
   box-shadow: 0 0 0 1px #0b0d1012, 0 18px 40px -14px #0b0d1059; display: flex; flex-direction: column; font-size: 24px; font-weight: 500;
 }
@@ -240,6 +241,41 @@ td.strong { font-weight: 600; }
 .customer .sold .amount { color: var(--second); font-weight: 400; }
 .customer .sold .price { margin-left: auto; flex: none; }
 .customer .sum { font-size: min(140px, 14vw); line-height: 1.1; font-weight: 600; letter-spacing: -0.04em; }
+
+/* ---------- paperwork: a list with one large line in the middle, and a panel about it (parts/WorkScreen.tsx) ---------- */
+.body:has(.work) { overflow: hidden; }
+.work { position: relative; height: 100%; }
+.reel { --middle: calc(44px + var(--above) * 42px); position: absolute; left: 0; right: 500px; top: 0; bottom: 0; }
+.reel section { position: absolute; left: 0; right: 0; top: 0; transition: transform 0.4s cubic-bezier(0.22, 1.1, 0.36, 1); }
+.reel button { width: 100%; display: flex; align-items: center; gap: 24px; height: 40px; margin-top: -20px; font-size: 24px; font-weight: 500; color: var(--second); }
+.reel .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reel .right { flex: none; }
+.reel .now button { height: 72px; margin-top: -36px; font-size: 54px; letter-spacing: -0.035em; font-weight: 600; color: var(--ink); line-height: 1.02; }
+.reel .now.medium button { font-size: 34px; letter-spacing: -0.02em; }
+.reel .now.long button { font-size: 26px; letter-spacing: -0.015em; }
+.reel .now .title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.reel .about { margin: 6px 0 0; font-size: 20px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.panel { position: absolute; right: 0; top: 0; bottom: 0; width: 460px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; scrollbar-width: none; }
+.panel .card { padding: 18px 24px; border-radius: 28px; background: #ffffffc7; }
+.panel .head { display: flex; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
+.panel .head span, .panel .fact span, .panel .foot-note { color: var(--second); }
+.panel .fact { min-height: 34px; padding: 3px 0; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.panel .fact span { min-width: 0; overflow-wrap: anywhere; }
+.panel .fact b { font-weight: 600; text-align: right; flex: none; max-width: 62%; }
+.panel .foot-note { margin-top: 8px; font-size: 16px; line-height: 1.4; }
+.path { list-style: none; margin: 0; padding: 0; display: flex; gap: 5px; font-size: 16px; color: var(--second); }
+.path li { flex: 1; min-width: 0; }
+.path li::before { content: ""; display: block; height: 12px; margin-bottom: 8px; border-radius: 6px; background: var(--off); transition: background 0.4s; }
+.path .done::before { background: var(--ink); }
+.path .stuck::before { background: var(--red); }
+.path [aria-current] { color: var(--ink); font-weight: 600; }
+.bars { display: flex; gap: 6px; font-size: 15px; color: var(--second); }
+.bars div { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
+.bars i { display: block; height: 110px; margin-bottom: 6px; border-radius: 8px; background: var(--ink); transform-origin: 50% 100%; transition: transform 0.5s cubic-bezier(0.22, 1.1, 0.36, 1); }
+.bars .bad { background: var(--red); }
+.pick-file { display: none; }
+@media (max-width: 1200px) { .reel { right: 420px; } .panel { width: 390px; } }
+@media (max-height: 690px) { .reel { --middle: calc(36px + var(--above) * 40px); } .reel .about { font-size: 18px; } .panel { gap: 10px; } .panel .fact { min-height: 28px; } .panel .card { padding: 12px 20px; } .bars i { height: 80px; } }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

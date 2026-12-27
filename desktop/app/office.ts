@@ -22,7 +22,9 @@ import { SyncWorker } from "../src/sync/worker.ts";
 import type { World } from "./world.ts";
 
 export type Phase = "loading" | "setup" | "sign_in" | "open";
-export type ScreenName = "billing" | "returns" | "packs" | "recalls" | "registers" | "tasks" | "counter";
+export type ScreenName =
+  | "billing" | "returns" | "packs" | "recalls" | "registers" | "tasks" | "counter"
+  | "delivery" | "orders" | "suppliers" | "claims" | "count" | "reports" | "import" | "log"; // prettier-ignore
 export type Settings = { paper: PaperWidth; scannerGap: number };
 
 const USUAL_SETTINGS: Settings = { paper: 80, scannerGap: USUAL_GAP };

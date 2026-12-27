@@ -6,6 +6,7 @@
  */
 
 import type { DeviceKey } from "./device.ts";
+import { StoreCloud } from "./store.ts";
 import { LoginError, renew, type Addresses, type Answer, type Network, type Tokens } from "./login.ts";
 import type { CachedPass, PublicKey } from "../identity/offline_pass.ts";
 
@@ -220,6 +221,12 @@ export class Cloud {
   private async ask<Result>(method: string, path: string, body?: object): Promise<Result> {
     return JSON.parse(await this.send(method, path, body)) as Result;
   }
+
+  /** Orders, deliveries, claims, counting, reports and files (store.ts). */
+  readonly store = new StoreCloud(
+    (method, path, body) => this.ask(method, path, body),
+    (method, path, body) => this.send(method, path, body),
+  );
 
   me = (): Promise<Me> => this.ask("GET", "/me");
   /** Joins a pharmacy with the code of an invitation. */

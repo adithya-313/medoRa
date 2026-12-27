@@ -19,6 +19,8 @@ jobs:
     env:
       OPERATIONS: 10000
     steps:
+      # Our four fixed ports lie in the range from which the system hands out ports by itself. Without this line one of them is sometimes taken.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=53000,55432,58000,58080
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
