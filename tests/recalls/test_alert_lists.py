@@ -150,3 +150,30 @@ def test_an_empty_list_is_fine_if_the_titles_are_there() -> None:
 
 def test_words_for_nothing() -> None:
     assert [tidy(text) for text in ("NA", " n/a ", "-", "Nanda", None)] == ["", "", "", "Nanda", ""]
+
+
+def test_the_invisible_mark_of_excel_does_not_hide_the_first_column() -> None:
+    """Without the column S.No the mark stands directly in front of "Name of Product"."""
+    text = "\ufeff" + make_csv(NSQ_TITLES[1:], nsq_row()[1:])
+    assert len(read_cdsco_csv(text, URL)[0]) == 1
+
+
+def test_a_counterfeit_names_its_reason_and_its_list() -> None:
+    def row(remarks: str) -> list[str]:
+        return ["1", "Azee 500", "AB12", "Manufacturing Date: Feb-2026\nExpiry Date: Jan-2029", "Made: somewhere", "State Lab", "",
+                "NOV-2026", remarks]  # fmt: skip
+
+    (first, second), _ = read_cdsco_csv(make_csv(SPURIOUS_TITLES, row("Not made by us."), row("")), URL)
+    assert (first.reason, second.reason) == ("Not made by us.", "reported as spurious")
+    assert first.reference == "CDSCO list of spurious drugs, NOV-2026, reported by unknown"
+    assert (first.source, first.manufacturer) == ("state", None)
+
+
+def test_errors_name_the_problem() -> None:
+    """Somebody has to find out from the message what has changed on the page."""
+    with pytest.raises(UnreadableListError, match=r"missing columns: \['Batch No'\]"):
+        read_cdsco_csv(make_csv([title for title in NSQ_TITLES if title != "Batch No"], nsq_row()[1:]), URL)
+    row = nsq_row()
+    row[-1] = "soon"
+    with pytest.raises(UnreadableListError, match="not a month: 'soon'"):
+        read_cdsco_csv(make_csv(NSQ_TITLES, row), URL)

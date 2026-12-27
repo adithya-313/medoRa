@@ -195,3 +195,24 @@ def test_every_gs1_code_is_read_back(gtin: str, batch: str, month: date, batch_f
 def test_no_text_makes_the_reader_fail(text: str) -> None:
     """A scanner can deliver anything. The answer may be "unreadable", but the counter must go on."""
     assert check_scan(text, PACK).result in (MATCHES, MISMATCH, UNREADABLE)
+
+
+def test_words_that_every_company_uses_prove_nothing() -> None:
+    """Two makers are not the same because both are a "Private Limited"."""
+    pack = dataclasses.replace(PACK, manufacturer="Cipla Private Limited")
+    found = compare_pack_code(dataclasses.replace(FULL, manufacturer="Other Private Limited"), pack)
+    assert found.differences == ("manufacturer",)
+
+
+def test_the_longest_code_that_is_read() -> None:
+    """7,089 characters fit into the biggest QR code. A longer text is no code."""
+    start = "Batch No: AB12\nColour: "
+    longest = start + "x" * (7_089 - len(start))
+    assert read_pack_code(longest) is not None
+    assert read_pack_code(longest + "x") is None
+
+
+def test_only_the_first_question_mark_begins_the_questions() -> None:
+    code = read_pack_code("https://example.in/p?batch=AB12&exp=08/2026&note=what?&x=1#exp")
+    assert code is not None
+    assert (code.batch_number, code.expires_on) == ("AB12", AUGUST)

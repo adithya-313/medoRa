@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Any
 
@@ -104,7 +105,8 @@ def test_conditions(text: str, fact: Fact, expected: bool) -> None:
     ],
 )
 def test_nonsense_is_refused_when_it_is_read(text: str) -> None:
-    with pytest.raises(RuleError):
+    # The message repeats the condition, so that its author finds it among all others.
+    with pytest.raises(RuleError, match=re.escape(repr(text))):
         read_condition(text)
 
 
@@ -179,3 +181,11 @@ def test_the_worst_answer_counts(outcomes: list[str]) -> None:
 def test_the_file_for_the_counter_is_up_to_date() -> None:
     """If this fails after a change of a rule: python -m tools.compliance.write_shared_cases, then look at the difference in git."""
     assert FILE.read_text(encoding="utf-8") == make_file()
+
+
+def test_several_explanations_are_joined() -> None:
+    """A rule that is broken because of two facts names both."""
+    rule = rule_from_texts(row(applies_to=[], broken_if=["ban is banned", "recall is frozen"]))
+    facts = ORDINARY | {"ban": "banned", "recall": "frozen"}
+    (found,) = decide([rule], facts, DAY, {"ban": "S.O. 1", "recall": "alert 7"})
+    assert found.detail == "S.O. 1; alert 7"

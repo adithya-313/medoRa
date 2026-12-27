@@ -31,6 +31,8 @@ columns are described in [docs/database-schema.md](../../docs/database-schema.md
 | 0012 | bans of a medicine alone or with anything else; Jan Aushadhi products without a price |
 | 0013 | bills, credit notes, customers and their credit, stock guards (see `cloud/billing/README.md`) |
 | 0014 | bans that start above an amount, such as nimesulide above 100 mg |
+| 0015 | legal rules, approvals, prescriptions and registers (see `cloud/compliance/README.md`) |
+| 0016 | safety alerts, held batches and the steps of a recall (see `cloud/recalls/README.md`) |
 
 ```bash
 uv run python -m cloud.database.migrate upgrade postgresql://user:password@localhost/medora
