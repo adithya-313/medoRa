@@ -207,11 +207,16 @@ GATES = [
 ]
 
 
-def compute_phase5_gates(checks: list[CheckResult]) -> list[Gate]:
-    """Turn the check results into gates. A check that did not run is NOT RUN, which is not a pass."""
+def compute_gates(wanted: list[tuple[str, str, str]], checks: list[CheckResult]) -> list[Gate]:
+    """Turn check results into gates. A check that did not run is NOT RUN, which is not a pass.
+
+    Args:
+        wanted: Per gate its number, the check that decides it, and the claim.
+        checks: The finished checks.
+    """
     by_id = {check.check_id: check for check in checks}
     gates: list[Gate] = []
-    for gate_id, check_id, claim in GATES:
+    for gate_id, check_id, claim in wanted:
         check = by_id.get(check_id)
         if check is None:
             gates.append(Gate(gate_id, claim, False, NOT_RUN, "the check did not run"))
@@ -221,6 +226,11 @@ def compute_phase5_gates(checks: list[CheckResult]) -> list[Gate]:
             Gate(gate_id, claim, check.status == PASS, check.status, "; ".join(check.notes) or numbers)
         )
     return gates
+
+
+def compute_phase5_gates(checks: list[CheckResult]) -> list[Gate]:
+    """The gates of this phase."""
+    return compute_gates(GATES, checks)
 
 
 def run_phase5(repo_root: Path, make_runner: RunnerFactory = SubprocessRunner) -> Report:
