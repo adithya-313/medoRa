@@ -36,6 +36,7 @@ from tests.support.permission_matrix import (
 )
 from tests.support.pharmacy_world import World, make_world, movement_body
 from tools.testing.identity import call_app, list_endpoints
+from tools.testing.postgres import fetch_value
 
 pytestmark = pytest.mark.integration
 
@@ -113,14 +114,7 @@ def test_with_consent_staff_get_exactly_the_consent_cells(world: World, role: st
 @pytest.mark.parametrize("call", CALLS, ids=lambda call: f"{call.method} {call.route} {call.action}")
 def test_nobody_gets_in_without_signing_in(world: World, call: Call) -> None:
     """Without a token every endpoint answers 401. v1's tenant header changes nothing."""
-    path = call.route.format(
-        shop_id=world.asha.shop_id,
-        product_id=uuid.uuid4(),
-        membership_id=uuid.uuid4(),
-        request_id=uuid.uuid4(),
-        bill_id=uuid.uuid4(),
-        customer_id=uuid.uuid4(),
-    )
+    path = call.path(shop_id=world.asha.shop_id)
     headers = {"X-Tenant-ID": str(world.asha.tenant_id)}
     assert call_app(world.api, call.method, path, headers).status_code == 401
 
@@ -158,6 +152,12 @@ SQL_FOR_ACTION = {
     "credit.collect": "INSERT INTO credit_entries (tenant_id, customer_id, kind, amount_paise, method, actor, "
     "idempotency_key) VALUES (current_tenant_id(), %(customer)s, 'payment', -1, 'cash', 'x', gen_random_uuid())",
     "credit.set_limit": "SELECT set_credit_limit(%(customer)s, 100)::int",
+    "sale.approve": "INSERT INTO sale_approvals (tenant_id, approval_id, shop_id, content_sha256) "
+    "VALUES (current_tenant_id(), gen_random_uuid(), %(shop)s, 'x')",
+    "register.read": "SELECT count(*) FROM prescriptions",
+    "recall.read": "SELECT count(*) FROM batch_holds",
+    "recall.handle": "INSERT INTO hold_decisions (tenant_id, hold_id, decision, reason, actor) "
+    "VALUES (current_tenant_id(), %(hold)s, 'frozen', 'x', 'x')",
     "shop.manage": "UPDATE shops SET place = 'x' WHERE shop_id = %(shop)s",
 }
 INSERT_MOVEMENT = (
@@ -176,6 +176,7 @@ def database_allows(connection: Connection, world: World, action: str) -> bool:
         "batch": world.asha.shared_batch_id,
         "bill": world.bill_id,
         "customer": world.customer_id,
+        "hold": world.hold_id,
     }
     if statement in ("sold", "received", "adjusted"):
         values |= {"kind": statement, "quantity": -1 if statement == "sold" else 1}
@@ -206,7 +207,32 @@ def filled_world(world: World) -> World:
     sold = counter.call("POST", f"/shops/{world.asha.shop_id}/bills", json=body)
     assert sold.status_code == 201, sold.text
     world.bill_id = sold.json()["bill_id"]
+    world.hold_id = add_recall_and_prescription(world, pharmacist.person_id())
     return world
+
+
+def add_recall_and_prescription(world: World, pharmacist_id: uuid.UUID) -> int:
+    """Rows behind the actions of Phase 6, written as administrator. Returns the number of the held batch."""
+    with psycopg.connect(world.admin_url) as admin:
+        # On duty until in one hour. An end in the future leaves room for the statement that starts another time on duty.
+        admin.execute(
+            "INSERT INTO duty_shifts (tenant_id, shop_id, person_id, pharmacist_name, council_number, started_at, ended_at) "
+            "VALUES (%s, %s, %s, 'x', 'x', now() - interval '1 minute', now() + interval '1 hour')",
+            (world.asha.tenant_id, world.asha.shop_id, pharmacist_id),
+        )
+        # Not read exactly, so the batch is only "possible" and the grid can still sell it.
+        admin.execute(
+            "INSERT INTO safety_alerts (alert_key, source, kind, product_name, batch_number, reason, reference, published_on, "
+            "was_read_exactly) VALUES ('grid', 'cdsco', 'nsq', 'Shared tablets', 'B1', 'x', 'x', '2026-12-01', false)"
+        )
+        admin.execute("SELECT set_config('app.tenant_id', %s, true)", (str(world.asha.tenant_id),))
+        admin.execute(
+            "INSERT INTO prescriptions (tenant_id, bill_id, prescriber_name, prescriber_address, prescriber_registration, "
+            "patient_name, patient_address, reference, prescribed_on) VALUES (%s, %s, 'a', 'b', 'c', 'd', 'e', 'f', '2026-12-01')",
+            (world.asha.tenant_id, world.bill_id),
+        )
+        query = "SELECT max(hold_id) FROM batch_holds WHERE tenant_id = %s"
+        return int(fetch_value(admin, query, (world.asha.tenant_id,)))
 
 
 @pytest.fixture

@@ -187,6 +187,48 @@ documents:
     effective_date: 1993-01-29
     retrieved_at: 2026-12-27T21:05:00+05:30
     is_official_copy: true
+  - name: drugs-act-1940
+    source_key: cdsco
+    source_url: https://faolex.fao.org/docs/pdf/ind157230.pdf
+    notification_or_edition: "Drugs and Cosmetics Act 1940, edition of the CDSCO (copy in the law collection of the FAO)"
+    # The dates are those of the edition, not of the act. See drugs-rules-1945.
+    published_on: 2022-11-17
+    effective_date: 2022-11-17
+    retrieved_at: 2026-12-27T22:15:00+05:30
+    is_official_copy: true
+  - name: drugs-rules-1945
+    source_key: cdsco
+    source_url: https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/drug_rules/Drugs%20Rules%201945_2024%2009.pdf
+    notification_or_edition: "Drugs Rules 1945, edition of the CDSCO as amended up to G.S.R. 360(E)"
+    # The dates are those of the edition. Single paragraphs are older or, like Schedule H2, start later.
+    published_on: 2024-07-01
+    effective_date: 2024-07-01
+    retrieved_at: 2026-12-27T22:15:00+05:30
+    is_official_copy: true
+  - name: dpco-2013
+    source_key: gazette
+    source_url: https://pharma-dept.gov.in/sites/default/files/DPCO2013_0.pdf
+    notification_or_edition: "Drugs (Prices Control) Order 2013, S.O. 1221(E)"
+    published_on: 2013-05-15
+    effective_date: 2013-05-15
+    retrieved_at: 2026-12-27T22:15:00+05:30
+    is_official_copy: true
+  - name: medical-ethics-2002
+    source_key: nmc
+    source_url: https://nmc.org.in/page/rules-regulations-rules-regulations-of-erstwhile-mci-code-of-medical-ethics-regulations-2002
+    notification_or_edition: "Code of Medical Ethics Regulations 2002, amended up to 8 October 2016"
+    published_on: 2002-04-06
+    effective_date: 2002-04-06
+    retrieved_at: 2026-12-27T22:15:00+05:30
+    is_official_copy: true
+  - name: kerala-amrith-2024
+    source_key: kerala_drugs_control
+    source_url: https://keralakaumudi.com/en/news/news.php?id=1223101
+    notification_or_edition: "Operation AMRITH, announcement of the Government of Kerala, 6 January 2024"
+    published_on: 2024-01-06
+    effective_date: 2024-01-06
+    retrieved_at: 2026-12-27T22:15:00+05:30
+    is_official_copy: false
   - name: medora-templates
     source_key: medora
     source_url: https://github.com/adithya-313/medoRa

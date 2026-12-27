@@ -215,8 +215,35 @@ def controlled_sale(
     )
 
 
+def responsible_for(world: World, sale: dict[str, object]) -> str:
+    """Write a controlled sale straight into the ledger and return the council number the database puts next to it.
+
+    Through the API, such a sale now needs a bill with a prescription (Phase 6), and a bill always has the present time. The ledger's
+    own rule is about sales that arrive late, so it is tested directly. The row is undone at the end.
+    """
+    columns = (
+        "shop_id",
+        "product_id",
+        "batch_id",
+        "movement_type",
+        "quantity",
+        "occurred_at",
+        "idempotency_key",
+    )
+    with psycopg.connect(world.admin_url) as admin:
+        council_number: str = fetch_value(
+            admin,
+            f"WITH stored AS (INSERT INTO stock_movements (tenant_id, actor, {', '.join(columns)}) "
+            f"VALUES (%s, 'test', {', '.join(['%s'] * len(columns))}) RETURNING duty_shift_id) "
+            "SELECT council_number FROM duty_shifts JOIN stored ON stored.duty_shift_id = duty_shifts.shift_id",
+            (world.asha.tenant_id, *(sale[column] for column in columns)),
+        )
+        admin.rollback()
+    return council_number
+
+
 def test_a_controlled_sale_names_the_pharmacist_on_duty_at_that_time(world: World) -> None:
-    """The cashier sells, the pharmacist of that moment is responsible, also for a sale that arrives late."""
+    """The pharmacist of that moment is responsible, also for a sale that arrives late."""
     batch_id = add_batch(world, world.asha, world.controlled_product_id)
     cashier = world.client("cashier", "desktop")
     now = datetime.now(UTC)
@@ -242,26 +269,19 @@ def test_a_controlled_sale_names_the_pharmacist_on_duty_at_that_time(world: Worl
             "UPDATE duty_shifts SET started_at = now() - interval '2 hours' WHERE pharmacist_name = 'evening'"
         )
     now = datetime.now(UTC)
-    for hours_ago, expected in ((1, "KL-DUTY-2"), (3, "KL-DUTY-1"), (7, None)):
-        body = controlled_sale(world, batch_id, now - timedelta(hours=hours_ago))
-        answer = cashier.call("POST", "/stock-movements", json=body)
-        if expected is None:
-            assert answer.status_code == 422
-            continue
-        assert answer.status_code == 201
-        with psycopg.connect(world.admin_url) as admin:
-            responsible = fetch_value(
-                admin,
-                "SELECT council_number FROM stock_movements "
-                "JOIN duty_shifts ON duty_shifts.shift_id = stock_movements.duty_shift_id WHERE movement_id = %s",
-                (answer.json()["movement_id"],),
-            )
-        assert responsible == expected
+    for hours_ago, expected in ((1, "KL-DUTY-2"), (3, "KL-DUTY-1")):
+        sale = controlled_sale(world, batch_id, now - timedelta(hours=hours_ago))
+        assert responsible_for(world, sale) == expected
+        # Since Phase 6 a pharmacist on duty is not enough: without a bill there is no prescription.
+        answer = cashier.call("POST", "/stock-movements", json=sale | {"idempotency_key": str(uuid.uuid4())})
+        assert answer.status_code == 422
+        assert "prescription_sale_needs_bill" in answer.text
+    with pytest.raises(psycopg.errors.CheckViolation, match="on duty"):
+        responsible_for(world, controlled_sale(world, batch_id, now - timedelta(hours=7)))
     # A pharmacist in one shop does not cover the sister shop.
     elsewhere = controlled_sale(world, batch_id, now, world.asha.other_shop_id)
-    assert (
-        world.client("owner", "desktop").call("POST", "/stock-movements", json=elsewhere).status_code == 422
-    )
+    with pytest.raises(psycopg.errors.CheckViolation, match="on duty"):
+        responsible_for(world, elsewhere)
 
 
 def test_a_forgotten_shift_ends_by_itself(world: World) -> None:

@@ -323,12 +323,19 @@ def load(connection: Connection, dataset: Dataset) -> int:
             "tenant_id, device_unit_id, shop_id, batch_id, product_id, serial_number",
             device_unit_rows(dataset),
         )
+        # The generator makes up a year of stock movements but no bills. Since Phase 6 the ledger refuses the sale of a prescription
+        # medicine without a bill, so this one check is off for the made-up history. ALTER TABLE belongs to the transaction: whatever
+        # happens, no other connection ever sees the check switched off.
+        connection.execute("ALTER TABLE stock_movements DISABLE TRIGGER stock_movements_need_bill")
         copy_rows(
             connection,
             "stock_movements",
             f"tenant_id, {MOVEMENT_COLUMNS}",
             (movement_row(tenant_id, movement) for tenant_id, movement in dataset.movements),
         )
+        # The checks that wait for the end (transfers must balance) run now, because a table with waiting checks cannot be altered.
+        connection.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        connection.execute("ALTER TABLE stock_movements ENABLE TRIGGER stock_movements_need_bill")
     # Tells PostgreSQL how much data there is now, so that it plans the following queries well.
     connection.execute("ANALYZE")
     return load_audit_entries(connection, dataset)

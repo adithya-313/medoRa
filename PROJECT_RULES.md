@@ -4,7 +4,7 @@ One page. The session prompt's hard rules stay above this file.
 
 ## Purpose
 Software for Kerala medical stores: a counter app that also works without internet, an owner app, and an admin app for
-medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 5 are built; nothing
+medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 6 are built (6 without its screens); nothing
 is live yet.
 
 ## Parts and data flow
@@ -18,6 +18,8 @@ desktop / owner / admin app -> cloud/ (FastAPI) -> PostgreSQL 17
 - `data/synthetic` made-up stores with a fixed seed. `data/master` official medicine lists, with the source of every row.
   `cloud/catalogue` reads product names and pack codes.
 - `cloud/billing` prices, tax, bills, returns and customer credit; `desktop/src/billing` the same sums for the counter.
+- `cloud/compliance` legal rules, approvals, registers; `cloud/recalls` alerts and frozen batches; `desktop/src/compliance` the same
+  rules for the counter.
 - `showcase/` one live proof page per phase. `bench/` + `docs/adr/` decisions.
 
 ## Commands
@@ -28,7 +30,7 @@ npm run typecheck && npm run lint && npm run test:ts
 uv run pytest -p no:cacheprovider -m unit            # seconds
 uv run pytest -p no:cacheprovider -m integration     # needs Docker, or MEDORA_TEST_POSTGRES_URL (not for Keycloak)
 uv run --group mutation python -m tools.ci.mutation_gate   # Linux only
-uv run python -m showcase run --phase 5
+uv run python -m showcase run --phase 6
 ```
 Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nightly workflow runs mutation tests and showcases.
 
@@ -43,7 +45,10 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 7. Bill numbers have no gaps, a repeated request never makes a second bill, and nothing is sold that is not there.
 8. No real shop uses billing before a pharmacist or accountant has checked `docs/billing/bills-to-check.md`. The owner decided
    on 27 December 2026 to merge Phase 5 without that check, because no shop uses medoRa yet.
-9. Safety warnings about medicines are shown; the pharmacist decides (owner's ruling). They never lock the checkout.
+9. Safety warnings about medicines are shown; the pharmacist decides (owner's ruling). They never lock the checkout. Only what the law
+   forbids is blocked: rules with `outcome: block` in `compliance_rules.yaml`, each with its paragraph, and batches frozen by a recall.
+10. Every sale of a prescription medicine stands in its register, in the same transaction as the bill. Serial numbers have no gaps.
+11. Python and TypeScript decide the same: a changed rule also needs `python -m tools.compliance.write_shared_cases`.
 
 ## Budgets
 - Stock at 10 million rows: one product 10 ms, whole list 200 ms, 500 writes/s (ADR-004).
@@ -64,11 +69,14 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 - Every framework choice gets an ADR: rules committed first, then measured, then the document is generated from the results.
 - Branches: `feature/p<phase>-<work>`. Commits: `feat:`, `fix:`, `test:`, `docs:`, `bench:`, `ci:`, `refactor:`.
 - Every test has exactly one tier marker. Python lines up to 110 characters.
-- Generated files: `docs/database-schema.md`, ADR-004 to ADR-008, `docs/billing/bills-to-check.md`, `tests/fixtures/*`. Run their writer, do not edit them.
+- Generated files: `docs/database-schema.md`, ADR-004 to ADR-009, `docs/billing/bills-to-check.md`, `tests/fixtures/*`. Run their writer, do not edit them.
 
 ## The owner's computer
 Windows, Ryzen 7 7445HS, RTX 4050 (6 GB), 16 GB RAM, Docker and WSL2. Internet often through a phone.
 
 ## Not confirmed
+- The printed registers: no pharmacist and no Assistant Drugs Controller has seen them. Needed before the first real shop. When it has
+  happened, write who, when and the answer into `docs/compliance/registers-reviewed.md`.
+- The official text of Operation AMRITH. The rule for antibiotics rests on reports about it (`is_official_copy: false`).
 - Where medoRa will be hosted in India, and with how much memory (Keycloak alone used about 720 MiB on the laptop).
 - The format of Kerala council numbers and HPR IDs. They are stored as entered.

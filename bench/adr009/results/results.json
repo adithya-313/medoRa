@@ -1,0 +1,31 @@
+{
+  "candidates": {
+    "table": {
+      "carts": 2000,
+      "wrong_carts": 0,
+      "H1_right": true,
+      "H2_explains_itself": true,
+      "H3_updates_without_release": true,
+      "H4_same_at_the_counter": true,
+      "H5_wrong_rules_refused": true
+    },
+    "zen": {
+      "carts": 2000,
+      "wrong_carts": 0,
+      "H1_right": true,
+      "H2_explains_itself": true,
+      "H3_updates_without_release": true,
+      "H4_same_at_the_counter": true,
+      "H5_wrong_rules_refused": false
+    },
+    "opa": {
+      "carts": 2000,
+      "wrong_carts": 0,
+      "H1_right": true,
+      "H2_explains_itself": true,
+      "H3_updates_without_release": true,
+      "H4_same_at_the_counter": false,
+      "H5_wrong_rules_refused": false
+    }
+  }
+}

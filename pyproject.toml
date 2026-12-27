@@ -87,23 +87,28 @@ ignore_missing_imports = true
 # (unmutated) code and never tests a mutant. bench/adr002 is copied because one assignment test compares
 # against the ADR-002 reference implementation; tools/testing signs the proofs that the proof tests check.
 [tool.mutmut]
-also_copy = ["pytest.ini", "bench/adr002", "tools/testing", "tools/billing", "docs/billing"]
+also_copy = ["pytest.ini", "bench/adr002", "tools/testing", "tools/billing", "tools/compliance", "docs/billing", "data/master"]
 source_paths = [
     "cloud/audit/chain.py",
     "cloud/billing/documents.py",
     "cloud/billing/fefo.py",
     "cloud/billing/pricing.py",
     "cloud/catalogue/gtin.py",
+    "cloud/catalogue/pack_codes.py",
+    "cloud/compliance/rules.py",
     "cloud/experiments/assignment.py",
     "cloud/experiments/analysis.py",
     "cloud/identity/proofs.py",
     "cloud/identity/rules.py",
+    "cloud/recalls/readers.py",
     "tools/ci/test_change_gate.py",
 ]
 pytest_add_cli_args_test_selection = [
     "-m",
     "unit",
     "tests/billing",
+    "tests/compliance",
+    "tests/recalls/test_alert_lists.py",
     "tests/cloud/test_audit_chain_rules.py",
     "tests/cloud/test_gtin.py",
     "tests/cloud/test_experiment_assignment.py",

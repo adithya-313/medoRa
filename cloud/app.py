@@ -9,7 +9,7 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from cloud.api import billing_routes, data_routes, identity_routes, support_routes
+from cloud.api import billing_routes, compliance_routes, data_routes, identity_routes, support_routes
 from cloud.identity.access import IdentityService
 from cloud.identity.offline_pass import OfflineKeys
 from cloud.identity.settings import IdentitySettings, RequestLimits
@@ -80,6 +80,6 @@ def create_app(service_name: str, data_access: DataAccess | None = None) -> Fast
         )
         app.add_exception_handler(psycopg.errors.InsufficientPrivilege, refused_by_isolation)
         app.state.offline_keys = data_access.offline_keys
-        for routes in (data_routes, billing_routes, identity_routes, support_routes):
+        for routes in (data_routes, billing_routes, compliance_routes, identity_routes, support_routes):
             app.include_router(routes.router)
     return app

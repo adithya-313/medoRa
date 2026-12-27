@@ -13,6 +13,7 @@ from fastapi import FastAPI
 from cloud.database.connection import tenant_transaction
 from cloud.identity.members import invite
 from cloud.identity.provision import set_staff_role
+from tests.support.master_world import load_rules_into
 from tests.support.permission_matrix import ROLES, STAFF_ROLES
 from tests.support.store_data import NOON, Pharmacy, add_pharmacy, add_product
 from tools.testing.identity import AppClient, FakeIssuer, make_api
@@ -40,6 +41,7 @@ class World:
     controlled_product_id: UUID
     customer_id: str | None = None
     bill_id: str | None = None
+    hold_id: int | None = None
 
     def client(self, subject: str, app: str, methods: tuple[str, ...] = ("pwd", "otp")) -> AppClient:
         """Sign somebody in on a new device."""
@@ -97,6 +99,7 @@ def make_world(admin_url: str, app_url: str, key_folder: Path) -> World:
     """Build both pharmacies. In the first one, a person named like the role works in every role."""
     issuer = FakeIssuer()
     api = make_api(app_url, issuer, key_folder)
+    load_rules_into(admin_url)
     with psycopg.connect(admin_url) as admin:
         shared = add_product(admin, f"Shared {uuid.uuid4()}")
         controlled = add_product(

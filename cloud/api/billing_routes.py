@@ -7,9 +7,9 @@ correct are answered with 422 and a short code, for example {"code": "payment_mi
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -32,6 +32,7 @@ from cloud.billing.pricing import MAX_LINES, PricingError
 from cloud.billing.reading import e_invoice_for, read_bill
 from cloud.billing.returns import return_goods
 from cloud.billing.storage import BillingError, NewBill, NewReturn, WantedLine, create_bill
+from cloud.compliance.facts import CheckedLine, NoRulesError, Prescription, SaleBlockedError
 from cloud.identity.access import Access, Allow
 from cloud.stock.ledger import IdempotencyConflictError
 
@@ -55,6 +56,21 @@ class LineRequest(StrictModel):
     pack_price_paise: Annotated[int, Field(ge=0)] | None = None
     batch_id: UUID | None = None
     override_reason: Text | None = None
+    scanned_code: Annotated[str, Field(max_length=7_089)] | None = None
+
+
+class PrescriptionRequest(StrictModel):
+    """What was copied from a prescription. Everything may be left out; the answer then says what is needed."""
+
+    prescriber_name: Text | None = None
+    prescriber_address: Text | None = None
+    prescriber_registration: Text | None = None
+    patient_name: Text | None = None
+    patient_address: Text | None = None
+    reference: Text | None = None
+    prescribed_on: date | None = None
+    repeats_allowed: Annotated[int, Field(ge=0, le=50)] = 0
+    copy_kept: bool = False
 
 
 class BillRequest(StrictModel):
@@ -67,6 +83,8 @@ class BillRequest(StrictModel):
     customer_id: UUID | None = None
     is_business_sale: bool = False
     price_includes_tax: bool = True
+    prescription: PrescriptionRequest | None = None
+    approval_id: UUID | None = None
 
 
 class ReturnedLine(StrictModel):
@@ -130,6 +148,16 @@ class ShopDetails(StrictModel):
     sends_e_invoices: bool
 
 
+def describe_lines(lines: Sequence[CheckedLine]) -> list[dict[str, Any]]:
+    """The answers of the rules in a form the counter can show. IDs and tuples become JSON by themselves."""
+    return [dataclasses.asdict(line) | {"product_id": str(line.product_id)} for line in lines]
+
+
+def prescription_from(body: PrescriptionRequest | None) -> Prescription | None:
+    """Turn the JSON into what cloud/compliance works with."""
+    return None if body is None else Prescription(**body.model_dump())
+
+
 @contextmanager
 def answers_for_errors() -> Generator[None, None, None]:
     """Translate the errors of cloud/billing into answers a counter can act on."""
@@ -140,6 +168,13 @@ def answers_for_errors() -> Generator[None, None, None]:
     except BillingError as error:
         status = 404 if error.code == "unknown_bill" else 422
         raise HTTPException(status, {"code": error.code, "message": str(error), **error.details}) from error
+    except NoRulesError as error:
+        # 503: the request was fine, the server is not ready. Selling without the laws would be worse than not selling.
+        not_ready = {"code": "rules_missing", "message": str(error)}
+        raise HTTPException(status_code=503, detail=not_ready) from error
+    except SaleBlockedError as error:
+        blocked = {"code": "sale_blocked", "message": str(error), "lines": describe_lines(error.lines)}
+        raise HTTPException(status_code=422, detail=blocked) from error
     except BatchChoiceError as error:
         detail = {"code": error.code, "message": str(error), "available": error.available}
         raise HTTPException(status_code=422, detail=detail) from error
@@ -179,10 +214,33 @@ def post_bill(
         customer_id=body.customer_id,
         is_business_sale=body.is_business_sale,
         price_includes_tax=body.price_includes_tax,
+        prescription=prescription_from(body.prescription),
+        approval_id=body.approval_id,
     )
-    with answers_for_errors(), access.transaction() as connection:
-        bill = create_bill(connection, access.tenant, new)
-    return dataclasses.asdict(bill)
+    with answers_for_errors():
+        try:
+            with access.transaction() as connection:
+                bill = create_bill(connection, access.tenant, new)
+        except SaleBlockedError as error:
+            note_refusal(access, new, error)
+            raise
+    warnings = [{"line_number": line, **dataclasses.asdict(found)} for line, found in bill.warnings]
+    return dataclasses.asdict(bill) | {"warnings": warnings}
+
+
+def note_refusal(access: Access, new: NewBill, error: SaleBlockedError) -> None:
+    """Write a refused sale into the audit log, so that the shop can show an inspector that it refuses.
+
+    The sale's own transaction has been undone, so this needs a new one. Names of patients are left out on purpose: nothing was sold,
+    so there is no reason to keep them.
+    """
+    details: dict[str, Any] = {
+        "shop_id": str(new.shop_id),
+        "rules": error.broken_rules(),
+        "products": sorted({str(line.product_id) for line in error.lines}),
+    }
+    with access.transaction() as connection:
+        append_entry(connection, new.actor, "sale.refused", "shop", str(new.shop_id), details)
 
 
 @router.get("/bills/{bill_id}")

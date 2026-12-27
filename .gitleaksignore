@@ -5,3 +5,7 @@
 47d8b39382c3a7d8fba7bc95ad6717c21ccaa913:data/master/curated/documents.yaml:generic-api-key:45
 47d8b39382c3a7d8fba7bc95ad6717c21ccaa913:data/master/curated/documents.yaml:generic-api-key:53
 47d8b39382c3a7d8fba7bc95ad6717c21ccaa913:data/master/curated/documents.yaml:generic-api-key:61
+# Checked by hand on 27 December 2026: the same names, copied into a test file.
+51590cf6d659853491a4c57f68e507d1f42f6d8c:tests/fixtures/compliance_cases.json:generic-api-key:10
+51590cf6d659853491a4c57f68e507d1f42f6d8c:tests/fixtures/compliance_cases.json:generic-api-key:13
+51590cf6d659853491a4c57f68e507d1f42f6d8c:tests/fixtures/compliance_cases.json:generic-api-key:23

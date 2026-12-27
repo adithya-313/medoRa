@@ -13,6 +13,7 @@ import psycopg
 from cloud.billing.storage import NewBill, WantedLine
 from cloud.database.connection import ActingAs, connect_as_app, tenant_transaction
 from cloud.stock.ledger import record_movement
+from tests.support.master_world import load_rules_into
 from tests.support.store_data import NOON, OWNER, Pharmacy, add_pharmacy, add_product
 from tools.testing.postgres import fetch_value
 
@@ -120,6 +121,7 @@ class BillingShop:
 
 def make_billing_shop(admin_url: str, app_url: str) -> BillingShop:
     """Create a new pharmacy; tests that count things get their own."""
+    load_rules_into(admin_url)
     with psycopg.connect(admin_url) as admin:
         pharmacy = add_pharmacy(admin, f"Billing {uuid.uuid4()}", add_product(admin, "Shared"))
     return BillingShop(pharmacy, admin_url, app_url)

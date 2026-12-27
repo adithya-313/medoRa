@@ -15,6 +15,7 @@ from __future__ import annotations
 import pandas
 import pandera.pandas as pandera
 
+from cloud.compliance.rules import RuleError, rule_from_texts
 from data.master.brands import salts_in_composition
 from data.master.tables import SHAPES, Row, Tables, key_of, split_list
 
@@ -47,7 +48,7 @@ PATTERNS: dict[str, dict[str, str]] = {
     "salt_spellings": {"spelling": r"^[a-z0-9]+( [a-z0-9]+)*$"},
     "salt_classes": {"drug_class": f"^{DRUG_CLASS}$"},
     "schedule_rules": {
-        "flag": r"^(schedule_h1|qr_code)$",
+        "flag": r"^(schedule_h|schedule_h1|schedule_x|qr_code)$",
         "salt": r"^.*$",
         "drug_class": f"^{DRUG_CLASS}?$",
         "more_than_alcohol_percent": r"^(\d{1,2}(\.\d)?)?$",
@@ -62,6 +63,12 @@ PATTERNS: dict[str, dict[str, str]] = {
         "above_strength": YES_NO,
         "only_form": r"^(tablet|capsule|oral_liquid|injection|topical|drops|inhaler|other)?$",
         "condition": r"^.*$",
+        "starts_on": DATE,
+        "ends_on": OPTIONAL_DATE,
+    },
+    "compliance_rules": {
+        "outcome": r"^(block|warn)$",
+        "applies_to": r"^.*$",
         "starts_on": DATE,
         "ends_on": OPTIONAL_DATE,
     },
@@ -176,7 +183,7 @@ def period_problems(tables: Tables) -> list[str]:
     """A rule or ban must not end before it starts. Dates written as 2027-01-09 sort correctly as text."""
     return [
         f"{table}: {key_of(table, row)}: ends before it starts"
-        for table in ("schedule_rules", "banned_combinations")
+        for table in ("schedule_rules", "banned_combinations", "compliance_rules")
         for row in tables[table]
         if row["ends_on"] and row["ends_on"] <= row["starts_on"]
     ]
@@ -212,6 +219,17 @@ def price_and_tax_problems(tables: Tables) -> list[str]:
     return problems
 
 
+def compliance_problems(tables: Tables) -> list[str]:
+    """Read every compliance rule with the program that uses it at the counter, so that it cannot refuse a rule later."""
+    problems: list[str] = []
+    for row in tables["compliance_rules"]:
+        try:
+            rule_from_texts(row | {name: split_list(row[name]) for name in ("applies_to", "broken_if")})
+        except (RuleError, ValueError) as error:
+            problems.append(f"compliance_rules: {row['rule_key']}: {error}")
+    return problems
+
+
 def check_quality(tables: Tables) -> None:
     """Check all tables.
 
@@ -223,5 +241,6 @@ def check_quality(tables: Tables) -> None:
         problems += column_problems(table, tables[table])
     problems += document_problems(tables) + salt_problems(tables)
     problems += period_problems(tables) + subject_problems(tables) + price_and_tax_problems(tables)
+    problems += compliance_problems(tables)
     if problems:
         raise QualityError(f"{len(problems)} problem(s):\n" + "\n".join(problems))

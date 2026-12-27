@@ -88,6 +88,19 @@ Fixed-dose combinations that may not be sold (Section 26A)
 | condition | text |  | What a person has to check, such as a court decision; empty: nothing |
 | above_strength | boolean | yes | True: the strengths are limits, and only more than that is banned |
 
+## batch_holds
+
+Batches of a pharmacy that an alert names. Written only by the database itself
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| hold_id | bigint | yes |  |
+| batch_id | uuid | yes |  |
+| alert_id | uuid | yes |  |
+| state | text | yes | First result of the comparison: frozen or possible |
+| created_at | timestamp with time zone | yes |  |
+
 ## batches
 
 One delivery batch of one product. Expiry, price and origin belong to the batch
@@ -120,6 +133,20 @@ The last number given out per shop, kind of document and financial year
 | kind | text | yes | sale or return |
 | financial_year | text | yes | 2627 for April 2026 to March 2027 |
 | last_serial | integer | yes | Number of the newest bill |
+
+## bill_findings
+
+What the rules said about each sold line. A blocked sale has no bill, so it stands in the audit log
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| bill_id | uuid | yes |  |
+| line_number | smallint | yes |  |
+| rule_key | text | yes |  |
+| outcome | text | yes | warn, or allow for a rule that was checked and kept |
+| citation | text | yes |  |
+| detail | text |  | The special case, such as the number of a notification |
 
 ## bill_lines
 
@@ -189,6 +216,7 @@ Bills and credit notes. Never changed after they were written
 | idempotency_key | uuid | yes | Chosen by the counter; one key, one bill |
 | request_sha256 | text | yes | Fingerprint of the request, to recognise a key that is used for something else |
 | created_at | timestamp with time zone | yes |  |
+| approval_id | uuid |  | For prescription medicines: the pharmacist's approval |
 
 ## brand_medicine_salts
 
@@ -265,6 +293,23 @@ What a new product inherits from its category
 | licence_kind | text | yes | drug, ayush, food, cosmetic, medical_device or none |
 | device_class | text |  | Risk class A (low) to D (high); empty: not known or no device |
 | is_discreet | boolean | yes | Neutral name on customer screens |
+| document_key | text | yes | The document that says so |
+
+## compliance_rules
+
+What is checked at every sale, as data. Read by cloud/compliance/rules.py
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| rule_key | text | yes | Short name, such as prescription.patient_address |
+| outcome | text | yes | block or warn |
+| applies_to | text[] | yes | Whom it concerns; empty: every sale |
+| broken_if | text[] | yes | When it is broken |
+| reason | text | yes | Shown at the counter |
+| remedy | text | yes | What can be done now |
+| citation | text | yes | Paragraph of the law |
+| starts_on | date | yes | First day of the rule |
+| ends_on | date |  | First day without the rule; empty: still in force |
 | document_key | text | yes | The document that says so |
 
 ## credit_entries
@@ -414,6 +459,20 @@ GST rates of the goods a medical store sells
 | covers | text | yes | What it is for |
 | document_key | text | yes | The document that says so |
 
+## hold_decisions
+
+What a person decided about a held batch. The newest decision counts
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| decision_id | bigint | yes |  |
+| hold_id | bigint | yes |  |
+| decision | text | yes | frozen: it is this medicine. released: it is another one, it may be sold |
+| reason | text | yes | What was compared |
+| actor | text | yes |  |
+| decided_at | timestamp with time zone | yes |  |
+
 ## invitations
 
 Open and used invitations. Accepting one is the only way to get a job in a pharmacy
@@ -522,6 +581,28 @@ medoRa's own staff and government viewers. Changed only by an administrator, not
 | started_at | timestamp with time zone | yes | First day |
 | ended_at | timestamp with time zone |  | Access ended; empty: still active |
 
+## prescriptions
+
+The prescription register: who prescribed what to whom. Never changed
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| bill_id | uuid | yes | The sale; one bill holds the medicines of one prescription |
+| shop_id | uuid | yes | Filled in by the database |
+| serial | integer | yes | Number in the prescription register of the shop; the law wants it written on the prescription |
+| prescriber_name | text | yes |  |
+| prescriber_address | text | yes |  |
+| prescriber_registration | text | yes | Registration number of the doctor |
+| patient_name | text | yes |  |
+| patient_address | text | yes |  |
+| reference | text | yes | Number of the prescription, or the name of its scan |
+| prescribed_on | date | yes | Date on the prescription |
+| repeats_allowed | smallint | yes | How often the doctor allowed it to be used again; 0: only once |
+| copy_kept | boolean | yes | Schedule X: the shop keeps the second copy |
+| same_prescription | text | yes | Doctor, number and date in one text; finds the same prescription again |
+| recorded_at | timestamp with time zone | yes |  |
+
 ## price_ceiling_salts
 
 Salts and strengths of a price ceiling
@@ -599,6 +680,48 @@ Everything a store can sell, with its tax, legal and storage rules
 | dosage_form | text |  | tablet, capsule, ...; empty: not known or no medicine |
 | alcohol_percent | numeric(4,1) |  | Alcohol by volume in oral liquids; empty: not known |
 
+## recall_steps
+
+What the shop did about a recall, as the CDSCO guidelines ask for
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| step_id | bigint | yes |  |
+| hold_id | bigint | yes |  |
+| shop_id | uuid | yes |  |
+| step | text | yes | returned_to_supplier, supplier_informed or inspector_informed |
+| units | integer | yes | Base units it is about |
+| movement_id | bigint |  | For a return: the stock movement |
+| note | text | yes | To whom, and the number of the letter or delivery note |
+| actor | text | yes |  |
+| recorded_at | timestamp with time zone | yes |  |
+
+## register_counters
+
+The last number given out per shop and register
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| register | text | yes | prescription, schedule_h1, schedule_x or antibiotic |
+| last_serial | integer | yes |  |
+
+## register_entries
+
+Which sold lines stand in which register. Written only by the database itself
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| register | text | yes | schedule_h1, schedule_x or antibiotic |
+| serial | integer | yes | 1, 2, 3, ... without gaps |
+| bill_id | uuid | yes |  |
+| line_number | smallint | yes |  |
+| prescription_class | text | yes | Why a prescription was needed on that day |
+
 ## role_permissions
 
 The permission matrix. A pair that is missing here is not allowed
@@ -621,6 +744,44 @@ Rows of the permission matrix
 | scope | text | yes | tenant: in one pharmacy. platform: medoRa itself |
 | needs_second_factor | boolean | yes | True: a password alone is not enough |
 | description | text | yes |  |
+
+## safety_alerts
+
+Alerts about bad batches, from authorities and manufacturers
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| alert_id | uuid | yes |  |
+| owner_tenant_id | uuid |  | Empty: public. Filled: a letter that only this pharmacy got |
+| alert_key | text | yes | Made from source, product and batch, so that reading a list twice adds nothing |
+| source | text | yes | cdsco, state or manufacturer |
+| kind | text | yes | nsq (not of standard quality), spurious, adulterated, misbranded or recall |
+| recall_class | smallint |  | 1: dangerous, 2, or 3: harmless, as in the CDSCO guidelines; empty: not said |
+| product_name | text | yes | As printed |
+| batch_number | text | yes | As printed |
+| manufacturer | text |  | As printed, often with the address |
+| manufactured_on | date |  |  |
+| expires_on | date |  | Last day of the printed month |
+| reason | text | yes | Why, for example the test that failed |
+| reference | text | yes | Where it stands, such as the title and row of a list |
+| source_url | text |  |  |
+| published_on | date | yes |  |
+| was_read_exactly | boolean | yes | False: read from scanned paper, so characters can be wrong. Such an alert never freezes by itself |
+| received_at | timestamp with time zone | yes |  |
+
+## sale_approvals
+
+A pharmacist on duty approved a sale. Good for one bill and 15 minutes
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| approval_id | uuid | yes | Chosen by the program |
+| shop_id | uuid | yes |  |
+| content_sha256 | text | yes | Fingerprint of the medicines and the prescription that were approved |
+| approved_by | uuid | yes | The pharmacist; filled in by the database |
+| shift_id | uuid | yes | The time on duty; filled in by the database |
+| approved_at | timestamp with time zone | yes |  |
 
 ## salt_classes
 

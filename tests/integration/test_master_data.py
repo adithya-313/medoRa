@@ -51,7 +51,7 @@ def test_every_loaded_row_leads_to_a_document_and_a_licence(admin: Connection) -
     tables_with_facts = admin.execute(
         "SELECT table_name FROM information_schema.columns WHERE column_name = 'document_key' AND table_schema = 'public'"
     ).fetchall()
-    assert len(tables_with_facts) == 13
+    assert len(tables_with_facts) == 14
     for (table,) in tables_with_facts:
         # A pharmacy's own products are the only rows that may lack a document; here none exist.
         orphans = fetch_value(
@@ -358,7 +358,7 @@ def test_the_pack_code_starts_in_july_2028_for_antimicrobials(admin: Connection)
 
 
 def test_a_rule_can_be_added_and_ended_with_data_only(admin: Connection, curated: Tables) -> None:
-    """A new law is one new line in a file. Here Ibuprofen is H1 for exactly one month."""
+    """A new law is one new line in a file. Here Ibuprofen is H1 for exactly one month; before and after it is Schedule H."""
     tables = copy.deepcopy(curated)
     tables["schedule_rules"].append(
         dict.fromkeys(SHAPES["schedule_rules"].columns, "")
@@ -375,7 +375,12 @@ def test_a_rule_can_be_added_and_ended_with_data_only(admin: Connection, curated
     load_tables(admin, tables, "1" * 64)
     product = add_medicine(admin, "Ibu", {"Ibuprofen": "400 mg"})
     days = ("2027-02-28", "2027-03-01", "2027-03-31", "2027-04-01")
-    assert [class_on(admin, product, day) for day in days] == ["none", "schedule_h1", "schedule_h1", "none"]
+    assert [class_on(admin, product, day) for day in days] == [
+        "schedule_h",
+        "schedule_h1",
+        "schedule_h1",
+        "schedule_h",
+    ]
 
 
 def test_a_sale_needs_a_pharmacist_from_the_first_minute_of_the_rule_in_india(

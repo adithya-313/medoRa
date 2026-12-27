@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from uuid import UUID
 
+import psycopg
+
 from cloud.database.connection import Connection
+from data.master.curated import read_curated
+from data.master.loader import load_tables
 from tests.support.store_data import add_product
 from tools.testing.postgres import fetch_value
 
@@ -45,3 +49,10 @@ def class_on(connection: Connection, product_id: UUID, day: str) -> str:
     """The drug schedule of a product on a day."""
     schedule: str = fetch_value(connection, "SELECT regulatory_class_on(%s, %s::date)", (product_id, day))
     return schedule
+
+
+def load_rules_into(admin_url: str) -> None:
+    """Load the real hand-checked laws, unless this database has them already. Without laws nothing can be sold."""
+    with psycopg.connect(admin_url) as admin:
+        if fetch_value(admin, "SELECT count(*) FROM compliance_rules") == 0:
+            load_tables(admin, read_curated(), "c" * 64)

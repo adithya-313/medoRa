@@ -1,0 +1,559 @@
+# The prescription medicines of Schedule H and Schedule X of the Drugs Rules, 1945.
+#
+# Read by a program from the edition of the CDSCO (amended up to G.S.R. 360(E) of 1 July 2024), then compared with the PDF by eye. The PDF
+# was made by scanning and has reading errors ("Aliopurinol"); they are corrected here.
+#
+# number         entry in the schedule, so that everybody can look it up
+# name           the ingredient without its salt: note 2 of the schedule covers all salts, esters and derivatives
+# aliases        the name as printed, and other common names
+# steroid        true: creams are covered too (note 4). Other creams and gels are exempt (note 2)
+# antimicrobial  true: medoRa's own class for medicines against bacteria and viruses, see salts.yaml
+#
+# Numbers that are missing here are deleted entries ("***") or stand under not_entered.
+document: drugs-rules-1945
+starts_on: 2024-07-01
+# Whole groups that the schedule names, for which medoRa has a class of its own.
+#   32  Antibiotics                                -> class antimicrobial
+#   346 Narcotic drugs listed in the NDPS Act      -> class narcotic_psychotropic
+classes: [antimicrobial, narcotic_psychotropic]
+# Groups that no list of names can cover. A medicine out of them must be marked by hand in the product's details.
+not_entered:
+  - {number: 31, printed: "Androgenic, anabolic, oestrogenic and progestational substances"}
+  - {number: 35, printed: "Organic compounds of arsenic"}
+  - {number: 50, printed: "Barbituric acid, its salts and derivatives"}
+  - {number: 134, printed: "Corticosteroids"}
+  - {number: 178, printed: "Alkaloids of ergot"}
+  - {number: 236, printed: "Halogenated hydroxyquinolines"}
+  - {number: 252, printed: "Intravenous fat emulsion"}
+  - {number: 260, printed: "Iron preparations for parenteral use"}
+  - {number: 264, printed: "Isonicotinic acid hydrazine and its derivatives"}
+  - {number: 387, printed: "Para-aminobenzene sulphonamide and its derivatives"}
+  - {number: 388, printed: "Para-aminosalicylic acid, its salts and derivatives"}
+  - {number: 397, printed: "Derivatives of phenothiazine"}
+  - {number: 404, printed: "Active principles of the pituitary gland"}
+  - {number: 428, printed: "Alkaloids of rauwolfia"}
+  - {number: 449, printed: "Septopal beads and chains"}
+  - {number: 457, printed: "S-neominophagen"}
+  - {number: 462, printed: "Sodium and meglumine iothalamates"}
+  - {number: 372, printed: "Oxazolidine (scanned text unclear)"}
+  - {number: 370, printed: "Orthoclone Sterile"}
+  - {number: 288, printed: "Levovist"}
+  - {number: 8, printed: "Actilyse"}
+  - {number: 306, printed: "Melagenina"}
+schedule_h:
+  - {number: 1, name: Abacavir, antimicrobial: true}
+  - {number: 2, name: Abciximab}
+  - {number: 3, name: Acamprosate, aliases: [Acamprosate Calcium]}
+  - {number: 4, name: Acebutol, aliases: [Acebutol Hydrochloride]}
+  - {number: 5, name: Aclarubicin}
+  - {number: 6, name: Albendazole}
+  - {number: 7, name: Alclometasone, aliases: [Alclometasone Dipropionate], steroid: true}
+  - {number: 9, name: Acyclovir, aliases: [Aciclovir], antimicrobial: true}
+  - {number: 10, name: Adenosine}
+  - {number: 11, name: Corticotropin, aliases: [Adrenocorticotrophic hormone, ACTH]}
+  - {number: 12, name: Alendronate, aliases: [Alendronate Sodium]}
+  - {number: 13, name: Allopurinol}
+  - {number: 14, name: Alphachymotrypsin, aliases: [Chymotrypsin]}
+  - {number: 16, name: Alprostadil}
+  - {number: 17, name: Amantadine, aliases: [Amantadine Hydrochloride]}
+  - {number: 18, name: Amifostine}
+  - {number: 19, name: Amikacin, aliases: [Amikacin Sulphate], antimicrobial: true}
+  - {number: 20, name: Amiloride, aliases: [Amiloride Hydrochloride]}
+  - {number: 21, name: Amineptine}
+  - {number: 22, name: Aminoglutethimide}
+  - {number: 23, name: Sodium para-aminosalicylate}
+  - {number: 24, name: Amiodarone, aliases: [Amiodarone Hydrochloride]}
+  - {number: 25, name: Amitriptyline}
+  - {number: 26, name: Amlodipine, aliases: [Amlodipine Besylate]}
+  - {number: 27, name: Amoscanate}
+  - {number: 28, name: Amoxapine}
+  - {number: 29, name: Amrinone, aliases: [Amrinone Lactate]}
+  - {number: 30, name: Analgin, aliases: [Metamizole, Dipyrone]}
+  - {number: 33, name: Apraclonidine}
+  - {number: 34, name: Aprotinin}
+  - {number: 36, name: Arteether, aliases: [Artemotil]}
+  - {number: 37, name: Artemether}
+  - {number: 38, name: Artesunate}
+  - {number: 39, name: Articaine, aliases: [Articaine Hydrochloride]}
+  - {number: 40, name: Atenolol}
+  - {number: 41, name: Atracurium, aliases: [Atracurium Besylate]}
+  - {number: 42, name: Atorvastatin}
+  - {number: 43, name: Auranofin}
+  - {number: 44, name: Azathioprine}
+  - {number: 45, name: Aztreonam, antimicrobial: true}
+  - {number: 46, name: Bacampicillin, antimicrobial: true}
+  - {number: 47, name: Baclofen}
+  - {number: 48, name: Balsalazide}
+  - {number: 51, name: Basiliximab}
+  - {number: 52, name: Benazepril, aliases: [Benazepril Hydrochloride]}
+  - {number: 53, name: Benidipine, aliases: [Benidipine Hydrochloride]}
+  - {number: 54, name: Benserazide, aliases: [Benserazide Hydrochloride]}
+  - {number: 55, name: Betahistine, aliases: [Betahistine Dihydrochloride]}
+  - {number: 56, name: Bethanidine, aliases: [Bethanidine Sulphate]}
+  - {number: 57, name: Bezafibrate}
+  - {number: 58, name: Bicalutamide}
+  - {number: 59, name: Biclotymol}
+  - {number: 60, name: Bifonazole}
+  - {number: 61, name: Bimatoprost}
+  - {number: 62, name: Biperiden, aliases: [Biperiden Hydrochloride]}
+  - {number: 63, name: Biphenyl Acetic Acid}
+  - {number: 64, name: Bitoscanate}
+  - {number: 65, name: Bleomycin}
+  - {number: 66, name: Brimonidine, aliases: [Brimonidine Tartrate]}
+  - {number: 67, name: Bromhexine, aliases: [Bromhexine Hydrochloride]}
+  - {number: 68, name: Bromocriptine, aliases: [Bromocriptine Mesylate]}
+  - {number: 69, name: Budesonide, steroid: true}
+  - {number: 70, name: Bulaquine}
+  - {number: 71, name: Bupivacaine, aliases: [Bupivacaine Hydrochloride]}
+  - {number: 72, name: Bupropion}
+  - {number: 73, name: Buspirone}
+  - {number: 74, name: Butenafine, aliases: [Butenafine Hydrochloride]}
+  - {number: 75, name: Butorphanol, aliases: [Butorphanol Tartrate]}
+  - {number: 76, name: Cabergoline}
+  - {number: 77, name: Calcium dobesilate}
+  - {number: 78, name: Candesartan}
+  - {number: 79, name: Capecitabine}
+  - {number: 80, name: Captopril}
+  - {number: 81, name: Carbidopa}
+  - {number: 82, name: Carbocisteine}
+  - {number: 83, name: Carboplatin}
+  - {number: 84, name: Carboquone}
+  - {number: 85, name: Carisoprodol}
+  - {number: 86, name: L-Carnitine, aliases: [Levocarnitine, Carnitine]}
+  - {number: 87, name: Carteolol, aliases: [Carteolol Hydrochloride]}
+  - {number: 88, name: Carvedilol}
+  - {number: 89, name: Cefadroxyl, antimicrobial: true}
+  - {number: 90, name: Cefotaxime, aliases: [Cefotaxime Sodium], antimicrobial: true}
+  - {number: 91, name: Cefazolin, aliases: [Cefazolin Sodium], antimicrobial: true}
+  - {number: 99, name: Cefuroxime, antimicrobial: true}
+  - {number: 100, name: Celecoxib}
+  - {number: 101, name: Centchroman}
+  - {number: 102, name: Centbutindole}
+  - {number: 103, name: Centpropazine}
+  - {number: 104, name: Cetirizine, aliases: [Cetirizine Hydrochloride]}
+  - {number: 106, name: Chlormezanone}
+  - {number: 108, name: Chlorpromazine}
+  - {number: 109, name: Chlorzoxazone}
+  - {number: 111, name: Cimetidine}
+  - {number: 112, name: Cinnarizine}
+  - {number: 113, name: Ciprofloxacin, aliases: [Ciprofloxacin Hydrochloride], antimicrobial: true}
+  - {number: 114, name: Cisplatin}
+  - {number: 115, name: Citalopram, aliases: [Citalopram Hydrobromide]}
+  - {number: 116, name: Clarithromycin, antimicrobial: true}
+  - {number: 117, name: Clavulanic Acid, antimicrobial: true}
+  - {number: 118, name: Clidinium, aliases: [Clidinium Bromide]}
+  - {number: 119, name: Clindamycin, antimicrobial: true}
+  - {number: 120, name: Clobazam}
+  - {number: 121, name: Clobetasol, aliases: [Clobetasol Propionate], steroid: true}
+  - {number: 122, name: Clobetasone, aliases: [Clobetasone 17-Butyrate], steroid: true}
+  - {number: 124, name: Clofibrate}
+  - {number: 125, name: Clonazepam}
+  - {number: 126, name: Clonidine, aliases: [Clonidine Hydrochloride]}
+  - {number: 127, name: Clopamide}
+  - {number: 128, name: Clopidogrel, aliases: [Clopidogrel Bisulphate]}
+  - {number: 129, name: Clostebol, aliases: [Clostebol Acetate]}
+  - {number: 130, name: Clotrimazole}
+  - {number: 131, name: Clozapine}
+  - {number: 133, name: Colchicine}
+  - {number: 135, name: Sulfamethoxazole, aliases: [Sulphamethoxazole], antimicrobial: true}
+  - {number: 135, name: Trimethoprim, antimicrobial: true}
+  - {number: 136, name: Cyclandelate}
+  - {number: 137, name: Ciclosporin, aliases: [Cyclosporine, Cyclosporin]}
+  - {number: 138, name: Daclizumab}
+  - {number: 139, name: Danazol}
+  - {number: 140, name: Dapsone, antimicrobial: true}
+  - {number: 141, name: Desloratadine}
+  - {number: 142, name: Desogestrol}
+  - {number: 143, name: Dexrazoxane}
+  - {number: 144, name: Dextranomer}
+  - {number: 146, name: Dextropropoxyphene}
+  - {number: 148, name: Diazoxide}
+  - {number: 149, name: Diclofenac}
+  - {number: 150, name: Dicyclomine, aliases: [Dicycloverine, Dicyclomine Hydrochloride]}
+  - {number: 151, name: Didanosine, antimicrobial: true}
+  - {number: 152, name: Digoxin}
+  - {number: 153, name: Dilazep, aliases: [Dilazep Hydrochloride]}
+  - {number: 154, name: Diltiazem}
+  - {number: 155, name: Dinoprostone}
+  - {number: 157, name: Dipivefrin, aliases: [Dipivefrin Hydrochloride]}
+  - {number: 158, name: Pamidronate}
+  - {number: 159, name: Disopyramide}
+  - {number: 160, name: Docetaxel}
+  - {number: 161, name: Domperidone}
+  - {number: 162, name: Donepezil, aliases: [Donepezil Hydrochloride]}
+  - {number: 163, name: Dopamine, aliases: [Dopamine Hydrochloride]}
+  - {number: 164, name: Dothiepin, aliases: [Dosulepin, Dothiepin Hydrochloride]}
+  - {number: 165, name: Doxapram, aliases: [Doxapram Hydrochloride]}
+  - {number: 166, name: Doxazosin, aliases: [Doxazosin Mesylate]}
+  - {number: 167, name: Doxepin, aliases: [Doxepin Hydrochloride]}
+  - {number: 168, name: Doxorubicin, aliases: [Doxorubicin Hydrochloride]}
+  - {number: 169, name: Drotrecogin-Alpha}
+  - {number: 170, name: Ebastine}
+  - {number: 171, name: Econozole}
+  - {number: 172, name: Efavirenz, antimicrobial: true}
+  - {number: 173, name: Enalapril, aliases: [Enalapril Maleate]}
+  - {number: 174, name: Enfenamic Acid}
+  - {number: 175, name: Epinephrine, aliases: [Adrenaline]}
+  - {number: 176, name: Epirubicin}
+  - {number: 177, name: Eptifibatide}
+  - {number: 179, name: Esomeprazole}
+  - {number: 180, name: Estradiol, aliases: [Oestradiol, Estradiol Succinate]}
+  - {number: 181, name: Estramustine, aliases: [Estramustine Phosphate]}
+  - {number: 182, name: Etanercept}
+  - {number: 183, name: Ethacridine, aliases: [Ethacridine Lactate]}
+  - {number: 185, name: Ethamsylate, aliases: [Etamsylate]}
+  - {number: 186, name: Ethinyloestradiol, aliases: [Ethinylestradiol]}
+  - {number: 188, name: Etidronate}
+  - {number: 189, name: Etodolac}
+  - {number: 190, name: Etomidate}
+  - {number: 191, name: Etoposide}
+  - {number: 192, name: Exemestane}
+  - {number: 193, name: Famciclovir, antimicrobial: true}
+  - {number: 194, name: Famotidine}
+  - {number: 195, name: Fenbendazole}
+  - {number: 196, name: Fenofibrate}
+  - {number: 197, name: Fexofenadine}
+  - {number: 198, name: Finasteride}
+  - {number: 199, name: Flavoxate, aliases: [Flavoxate Hydrochloride]}
+  - {number: 200, name: Fluorouracil, aliases: [5-Fluorouracil]}
+  - {number: 201, name: Fludarabine}
+  - {number: 202, name: Flufenamic Acid}
+  - {number: 203, name: Flunarizine, aliases: [Flunarizine Hydrochloride]}
+  - {number: 204, name: Fluoxetine, aliases: [Fluoxetine Hydrochloride]}
+  - {number: 205, name: Flupenthixol, aliases: [Flupentixol]}
+  - {number: 206, name: Fluphenazine}
+  - {number: 207, name: Flurazepam}
+  - {number: 208, name: Flurbiprofen}
+  - {number: 209, name: Flutamide}
+  - {number: 210, name: Fluticasone, aliases: [Fluticasone Propionate], steroid: true}
+  - {number: 211, name: Fluvoxamine, aliases: [Fluvoxamine Maleate]}
+  - {number: 212, name: Formestane}
+  - {number: 213, name: Fosfestrol, aliases: [Fosfestrol Sodium]}
+  - {number: 214, name: Fosinopril, aliases: [Fosinopril Sodium]}
+  - {number: 215, name: Fosphenytoin, aliases: [Fosphenytoin Sodium]}
+  - {number: 216, name: Fotemustine}
+  - {number: 217, name: Gabapentin}
+  - {number: 218, name: Galanthamine, aliases: [Galanthamine Hydrobromide]}
+  - {number: 219, name: Gallamine}
+  - {number: 220, name: Gancyclovir, antimicrobial: true}
+  - {number: 221, name: Ganirelix}
+  - {number: 222, name: Gatifloxacin, antimicrobial: true}
+  - {number: 223, name: Gemcitabine}
+  - {number: 224, name: Gemfibrozil}
+  - {number: 225, name: Gemtuzumab}
+  - {number: 226, name: Chenodeoxycholic Acid}
+  - {number: 227, name: Gliclazide}
+  - {number: 228, name: Glimepiride}
+  - {number: 229, name: Glucagon}
+  - {number: 230, name: Glycopyrrolate, aliases: [Glycopyrronium]}
+  - {number: 231, name: Glydiazinamide}
+  - {number: 232, name: Goserelin, aliases: [Goserelin Acetate]}
+  - {number: 233, name: Granisetron}
+  - {number: 234, name: Guanethidine}
+  - {number: 235, name: Gugulipid}
+  - {number: 237, name: Haloperidol}
+  - {number: 238, name: Heparin}
+  - {number: 239, name: Hepatitis B Vaccine}
+  - {number: 240, name: Hyaluronidase}
+  - {number: 241, name: Hydrocortisone, steroid: true}
+  - {number: 242, name: Hydrotalcite}
+  - {number: 243, name: Hydroxyzine}
+  - {number: 244, name: Ibuprofen}
+  - {number: 245, name: Idebenone}
+  - {number: 246, name: Indapamide}
+  - {number: 247, name: Imipramine}
+  - {number: 248, name: Indinavir, aliases: [Indinavir Sulphate], antimicrobial: true}
+  - {number: 249, name: Indomethacin, aliases: [Indometacin]}
+  - {number: 250, name: Insulin human}
+  - {number: 251, name: Interferon}
+  - {number: 253, name: Iobitridol}
+  - {number: 254, name: Iohexol}
+  - {number: 255, name: Iopamidol}
+  - {number: 256, name: Iomeprol}
+  - {number: 257, name: Iopromide}
+  - {number: 258, name: Irbesartan}
+  - {number: 259, name: Irinotecan, aliases: [Irinotecan Hydrochloride]}
+  - {number: 261, name: Isepamicin, antimicrobial: true}
+  - {number: 262, name: Isocarboxazid}
+  - {number: 263, name: Isoflurane}
+  - {number: 265, name: Isosorbide dinitrate}
+  - {number: 265, name: Isosorbide mononitrate}
+  - {number: 266, name: Isotretinoin}
+  - {number: 267, name: Isoxsuprine}
+  - {number: 268, name: Itopride}
+  - {number: 270, name: Ketoconazole}
+  - {number: 271, name: Ketoprofen}
+  - {number: 272, name: Ketorolac, aliases: [Ketorolac Tromethamine]}
+  - {number: 273, name: Labetalol, aliases: [Labetalol Hydrochloride]}
+  - {number: 274, name: Lacidipine}
+  - {number: 275, name: Lamivudine, antimicrobial: true}
+  - {number: 276, name: Lamotrigine}
+  - {number: 277, name: Latanoprost}
+  - {number: 278, name: Leflunomide}
+  - {number: 279, name: Lercanidipine, aliases: [Lercanidipine Hydrochloride]}
+  - {number: 280, name: Letrozole}
+  - {number: 281, name: Leuprolide, aliases: [Leuprorelin, Leuprolide Acetate]}
+  - {number: 282, name: Levamisole}
+  - {number: 283, name: Norepinephrine, aliases: [Noradrenaline, Levarterenol]}
+  - {number: 284, name: Levobunolol}
+  - {number: 285, name: Levocetirizine}
+  - {number: 286, name: Levodopa}
+  - {number: 289, name: Lidoflazine}
+  - {number: 290, name: Linezolid, antimicrobial: true}
+  - {number: 291, name: Lithium Carbonate, aliases: [Lithium]}
+  - {number: 292, name: Lofepramine}
+  - {number: 293, name: Loperamide}
+  - {number: 294, name: Lorazepam}
+  - {number: 295, name: Losartan, aliases: [Losartan Potassium]}
+  - {number: 296, name: Loteprednol, steroid: true}
+  - {number: 297, name: Lovastatin}
+  - {number: 298, name: Loxapine}
+  - {number: 299, name: Mebendazole}
+  - {number: 300, name: Mebeverine, aliases: [Mebeverine Hydrochloride]}
+  - {number: 301, name: Medroxyprogesterone, aliases: [Medroxyprogesterone Acetate]}
+  - {number: 302, name: Mefenamic Acid}
+  - {number: 303, name: Mefloquine, aliases: [Mefloquine Hydrochloride]}
+  - {number: 304, name: Megestrol, aliases: [Megestrol Acetate]}
+  - {number: 305, name: Meglumine Iocarmate}
+  - {number: 307, name: Melitracen, aliases: [Melitracen Hydrochloride]}
+  - {number: 308, name: Meloxicam}
+  - {number: 309, name: Mephenesin}
+  - {number: 310, name: Mephentermine}
+  - {number: 312, name: Mesterolone}
+  - {number: 313, name: Metaxalone}
+  - {number: 314, name: Methicillin, aliases: [Methicillin Sodium], antimicrobial: true}
+  - {number: 315, name: Methocarbamol}
+  - {number: 316, name: Methotrexate}
+  - {number: 317, name: Metoclopramide}
+  - {number: 318, name: Metoprolol, aliases: [Metoprolol Tartrate]}
+  - {number: 319, name: Metrizamide}
+  - {number: 320, name: Metronidazole, antimicrobial: true}
+  - {number: 321, name: Mexiletine, aliases: [Mexiletine Hydrochloride]}
+  - {number: 322, name: Mianserin, aliases: [Mianserin Hydrochloride]}
+  - {number: 323, name: Miconazole}
+  - {number: 325, name: Mifepristone}
+  - {number: 326, name: Milrinone, aliases: [Milrinone Lactate]}
+  - {number: 327, name: Miltefosine}
+  - {number: 328, name: Minocycline, antimicrobial: true}
+  - {number: 329, name: Minoxidil}
+  - {number: 330, name: Mirtazapine}
+  - {number: 331, name: Misoprostol}
+  - {number: 332, name: Mitoxantrone, aliases: [Mitoxantrone Hydrochloride]}
+  - {number: 333, name: Mizolastine}
+  - {number: 334, name: Moclobemide}
+  - {number: 335, name: Mometasone, aliases: [Mometasone Furoate], steroid: true}
+  - {number: 336, name: Montelukast, aliases: [Montelukast Sodium]}
+  - {number: 337, name: Morphazinamide, aliases: [Morphazinamide Hydrochloride], antimicrobial: true}
+  - {number: 338, name: Mosapride}
+  - {number: 340, name: Mycophenolate, aliases: [Mycophenolate Mofetil]}
+  - {number: 341, name: Nadifloxacin, antimicrobial: true}
+  - {number: 342, name: Nadolol}
+  - {number: 343, name: Nafarelin, aliases: [Nafarelin Acetate]}
+  - {number: 344, name: Nalidixic Acid, antimicrobial: true}
+  - {number: 345, name: Naproxen}
+  - {number: 347, name: Natamycin}
+  - {number: 348, name: Nateglinide}
+  - {number: 349, name: Enbucrilate, aliases: [N-butyl-2-cyanoacrylate]}
+  - {number: 350, name: Nebivolol}
+  - {number: 351, name: Nabumetone}
+  - {number: 352, name: Nelfinavir, aliases: [Nelfinavir Mesilate], antimicrobial: true}
+  - {number: 353, name: Netilmicin, aliases: [Netilmicin Sulphate], antimicrobial: true}
+  - {number: 354, name: Nevirapine, antimicrobial: true}
+  - {number: 355, name: Nicergoline}
+  - {number: 356, name: Nicorandil}
+  - {number: 357, name: Nifedipine}
+  - {number: 358, name: Nimesulide}
+  - {number: 359, name: Nimustine, aliases: [Nimustine Hydrochloride]}
+  - {number: 361, name: Nitroglycerin, aliases: [Glyceryl trinitrate]}
+  - {number: 362, name: Norethisterone, aliases: [Norethisterone Enanthate]}
+  - {number: 363, name: Norfloxacin, antimicrobial: true}
+  - {number: 364, name: Otilonium, aliases: [Otilonium Bromide]}
+  - {number: 365, name: Ofloxacin, antimicrobial: true}
+  - {number: 366, name: Olanzapine}
+  - {number: 367, name: Omeprazole}
+  - {number: 368, name: Ornidazole, antimicrobial: true}
+  - {number: 369, name: Orphenadrine}
+  - {number: 371, name: Oxazepam}
+  - {number: 373, name: Oxcarbazepine}
+  - {number: 374, name: Oxetacaine, aliases: [Oxethazaine, Oxetacaine Hydrochloride]}
+  - {number: 375, name: Oxiconazole}
+  - {number: 376, name: Oxolinic Acid, antimicrobial: true}
+  - {number: 377, name: Oxprenolol, aliases: [Oxprenolol Hydrochloride]}
+  - {number: 378, name: Oxybutynin, aliases: [Oxybutynin Chloride]}
+  - {number: 379, name: Oxyfedrine}
+  - {number: 380, name: Oxymetazoline}
+  - {number: 381, name: Oxyphenbutazone}
+  - {number: 383, name: Ozothine}
+  - {number: 384, name: Paclitaxel}
+  - {number: 385, name: Pancuronium, aliases: [Pancuronium Bromide]}
+  - {number: 386, name: Pantoprazole}
+  - {number: 389, name: Parecoxib}
+  - {number: 390, name: Paroxetine, aliases: [Paroxetine Hydrochloride]}
+  - {number: 391, name: Penicillamine, aliases: [D-Penicillamine]}
+  - {number: 393, name: Pentoxifylline}
+  - {number: 394, name: Pepleomycin}
+  - {number: 395, name: Phenelzine, aliases: [Phenelzine Sulphate]}
+  - {number: 396, name: Phenobarbital}
+  - {number: 398, name: Phenylbutazone}
+  - {number: 399, name: Pimozide}
+  - {number: 400, name: Pindolol}
+  - {number: 401, name: Pioglitazone, aliases: [Pioglitazone Hydrochloride]}
+  - {number: 402, name: Piracetam}
+  - {number: 403, name: Piroxicam}
+  - {number: 405, name: Polidocanol}
+  - {number: 406, name: Polyestradiol, aliases: [Polyestradiol Phosphate]}
+  - {number: 407, name: Poractant Alfa}
+  - {number: 408, name: Praziquantel}
+  - {number: 409, name: Prednimustine}
+  - {number: 410, name: Prednisolone, steroid: true}
+  - {number: 411, name: Prenoxdiazin, aliases: [Prenoxdiazin Hydrochloride]}
+  - {number: 412, name: Promazine, aliases: [Promazine Hydrochloride]}
+  - {number: 413, name: Promegestone}
+  - {number: 414, name: Propafenone, aliases: [Propafenone Hydrochloride]}
+  - {number: 415, name: Propranolol, aliases: [Propranolol Hydrochloride]}
+  - {number: 416, name: Propofol}
+  - {number: 417, name: Protriptyline, aliases: [Protriptyline Hydrochloride]}
+  - {number: 419, name: Pyrvinium}
+  - {number: 420, name: Quetiapine, aliases: [Quetiapine Fumerate]}
+  - {number: 421, name: Quinapril}
+  - {number: 422, name: Quinidine, aliases: [Quinidine Sulphate]}
+  - {number: 423, name: Rabeprazole}
+  - {number: 424, name: Racecadotril}
+  - {number: 425, name: Raloxifene, aliases: [Raloxifene Hydrochloride]}
+  - {number: 426, name: Ramipril}
+  - {number: 427, name: Ranitidine}
+  - {number: 429, name: Reboxetine}
+  - {number: 430, name: Repaglinide}
+  - {number: 431, name: Reproterol, aliases: [Reproterol Hydrochloride]}
+  - {number: 432, name: Rilmenidine}
+  - {number: 433, name: Riluzole}
+  - {number: 434, name: Risperidone}
+  - {number: 435, name: Ritonavir, antimicrobial: true}
+  - {number: 436, name: Ritodrine, aliases: [Ritodrine hydrochloride]}
+  - {number: 437, name: Rituximab}
+  - {number: 438, name: Rivastigmine}
+  - {number: 439, name: Rocuronium, aliases: [Rocuronium bromide]}
+  - {number: 440, name: Ropinirole}
+  - {number: 441, name: Rosoxacin, antimicrobial: true}
+  - {number: 442, name: Rosiglitazone, aliases: [Rosiglitazone maleate]}
+  - {number: 443, name: Salbutamol, aliases: [Albuterol, Salbutamol sulphate]}
+  - {number: 444, name: Sulfasalazine, aliases: [Sulphasalazine]}
+  - {number: 445, name: Calcitonin, aliases: [Salmon calcitonin]}
+  - {number: 446, name: Saquinavir, antimicrobial: true}
+  - {number: 447, name: Satranidazole, antimicrobial: true}
+  - {number: 448, name: Secnidazole, antimicrobial: true}
+  - {number: 450, name: Serratiopeptidase}
+  - {number: 451, name: Sertraline, aliases: [Sertraline hydrochloride]}
+  - {number: 452, name: Sibutramine, aliases: [Sibutramine hydrochloride]}
+  - {number: 453, name: Sildenafil, aliases: [Sildenafil citrate]}
+  - {number: 454, name: Simvastatin}
+  - {number: 455, name: Sirolimus}
+  - {number: 456, name: Sisomicin, aliases: [Sisomicin sulphate], antimicrobial: true}
+  - {number: 458, name: Sodium picosulfate}
+  - {number: 459, name: Sodium cromoglycate, aliases: [Cromolyn sodium, Cromoglicic acid]}
+  - {number: 460, name: Sodium hyaluronate, aliases: [Hyaluronic acid, Hyaluronate]}
+  - {number: 461, name: Valproate, aliases: [Valproic acid, Sodium valproate, Divalproex, Divalproex sodium]}
+  - {number: 463, name: Somatostatin}
+  - {number: 464, name: Somatotropin}
+  - {number: 465, name: Sotalol}
+  - {number: 467, name: Spectinomycin, aliases: [Spectinomycin hydrochloride], antimicrobial: true}
+  - {number: 468, name: Spironolactone}
+  - {number: 469, name: Stavudine, antimicrobial: true}
+  - {number: 470, name: Sucralfate}
+  - {number: 471, name: Sulphadoxine, antimicrobial: true}
+  - {number: 472, name: Sulfamethoxine, antimicrobial: true}
+  - {number: 473, name: Sulphamethoxypyridazine, antimicrobial: true}
+  - {number: 474, name: Sulphaphenazole, antimicrobial: true}
+  - {number: 475, name: Sulpiride}
+  - {number: 476, name: Sulprostone, aliases: [Sulprostone hydrochloride]}
+  - {number: 477, name: Sumatriptan}
+  - {number: 478, name: Tacrine, aliases: [Tacrine hydrochloride]}
+  - {number: 479, name: Tamsulosin, aliases: [Tamsulosin hydrochloride]}
+  - {number: 480, name: Trapidil}
+  - {number: 481, name: Tegaserod, aliases: [Tegaserod maleate]}
+  - {number: 482, name: Teicoplanin, antimicrobial: true}
+  - {number: 483, name: Telmisartan}
+  - {number: 484, name: Temozolomide}
+  - {number: 485, name: Terazosin}
+  - {number: 486, name: Terbutaline, aliases: [Terbutaline sulphate]}
+  - {number: 487, name: Terfenadine}
+  - {number: 488, name: Terizidone, antimicrobial: true}
+  - {number: 489, name: Terlipressin}
+  - {number: 490, name: Testosterone}
+  - {number: 491, name: Tertatolol, aliases: [Tertatolol hydrochloride]}
+  - {number: 492, name: Thalidomide}
+  - {number: 494, name: Thiocolchicoside}
+  - {number: 495, name: Thiopropazate}
+  - {number: 496, name: Thymogene}
+  - {number: 497, name: Thymosin-alpha1}
+  - {number: 498, name: Tiaprofenic acid}
+  - {number: 499, name: Tibolone}
+  - {number: 500, name: Timolol, aliases: [Timolol maleate]}
+  - {number: 501, name: Tinidazole, antimicrobial: true}
+  - {number: 502, name: Tizanidine}
+  - {number: 503, name: Tobramycin, antimicrobial: true}
+  - {number: 504, name: Tolfenamic acid}
+  - {number: 505, name: Topiramate}
+  - {number: 506, name: Topotecan, aliases: [Topotecan hydrochloride]}
+  - {number: 508, name: Tranexamic acid}
+  - {number: 509, name: Tranylcypromine}
+  - {number: 510, name: Trazodone}
+  - {number: 511, name: Tretinoin}
+  - {number: 512, name: Trifluperazine}
+  - {number: 513, name: Trifluperidol, aliases: [Trifluperidol hydrochloride]}
+  - {number: 514, name: Triflusal}
+  - {number: 515, name: Trimetazidine, aliases: [Trimetazidine dihydrochloride]}
+  - {number: 516, name: Trimipramine}
+  - {number: 517, name: Bismuth subcitrate, aliases: [Tripotassium dicitrate bismuthate]}
+  - {number: 518, name: Tromantadine, aliases: [Tromantadine hydrochloride], antimicrobial: true}
+  - {number: 519, name: Urokinase}
+  - {number: 520, name: Valsartan}
+  - {number: 521, name: Vasopressin}
+  - {number: 522, name: Vecuronium, aliases: [Vecuronium bromide]}
+  - {number: 523, name: Venlafaxine, aliases: [Venlafaxine hydrochloride]}
+  - {number: 524, name: Verapamil, aliases: [Verapamil hydrochloride]}
+  - {number: 525, name: Verteporfin}
+  - {number: 526, name: Vincristine, aliases: [Vincristine sulphate]}
+  - {number: 527, name: Vinblastine, aliases: [Vinblastine sulphate]}
+  - {number: 528, name: Vindesine, aliases: [Vindesine sulphate]}
+  - {number: 529, name: Vinorelbine, aliases: [Vinorelbine tartrate]}
+  - {number: 530, name: Xipamide}
+  - {number: 531, name: Zidovudine, aliases: [Zidovudine hydrochloride], antimicrobial: true}
+  - {number: 532, name: Ziprasidone, aliases: [Ziprasidone hydrochloride]}
+  - {number: 533, name: Zoledronic acid}
+  - {number: 535, name: Zopiclone}
+  - {number: 536, name: Zuclopenthixol}
+  - {number: 537, name: Etizolam}
+  - {number: 539, name: Beclomethasone, aliases: [Beclometasone], steroid: true}
+  - {number: 540, name: Betamethasone, steroid: true}
+  - {number: 541, name: Desonide, steroid: true}
+  - {number: 542, name: Desoximetasone, aliases: [Desoxymetasone], steroid: true}
+  - {number: 543, name: Dexamethasone, steroid: true}
+  - {number: 544, name: Diflorasone, aliases: [Diflorasone diacetate], steroid: true}
+  - {number: 545, name: Fluocinonide, steroid: true}
+  - {number: 546, name: Fluocinolone, aliases: [Fluocinolone acetonide], steroid: true}
+  - {number: 547, name: Halobetasol, aliases: [Halobetasol propionate], steroid: true}
+  - {number: 548, name: Halometasone, steroid: true}
+  - {number: 549, name: Methylprednisolone, steroid: true}
+  - {number: 550, name: Prednicarbate, steroid: true}
+  - {number: 551, name: Triamcinolone, aliases: [Triamcinolone acetonide], steroid: true}
+  - {number: 552, name: Acitretin}
+  - {number: note 4, name: Hydroquinone, steroid: true}
+# Schedule X has no numbers. Its notes cover every salt and every preparation.
+schedule_x:
+  - {name: Amobarbital}
+  - {name: Glutethimide}
+  - {name: Pentobarbital}
+  - {name: Ketamine}
+  - {name: Amphetamine}
+  - {name: Meprobamate}
+  - {name: Phencyclidine}
+  - {name: Barbital}
+  - {name: Methamphetamine}
+  - {name: Phenmetrazine}
+  - {name: Cyclobarbital}
+  - {name: Dexamphetamine}
+  - {name: Methylphenidate}
+  - {name: Secobarbital}
+  - {name: Ethchlorvynol}
+  - {name: Methylphenobarbital}

@@ -50,7 +50,8 @@ and never committed, because their publishers have not allowed copies (`curated/
   released, so a person is asked. For a syrup the amount printed in front of "per 5 ml" is compared, not the dose on the prescription.
 - **Narcotic medicines added after 1993**, such as remifentanil. The class holds the medicines that the NDPS Act names (copy with the
   changes up to March 2021) and the list of the Central Bureau of Narcotics, which ends in 1993.
-- **Schedule H and X.** Only H1 is entered as dated rules.
+- **Later changes of Schedule H and X.** Both are entered from the Drugs Rules as amended up to 1 July 2024. Changes after that day, and
+  the dates on which older entries were added, are missing. H1 is complete with its dates.
 
 ## Synthetic stores (`data/synthetic/`)
 
