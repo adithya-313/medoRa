@@ -87,6 +87,7 @@ SHAPES: dict[str, TableShape] = {
             "printed_name",
             "salts",
             "strengths",
+            "above_strength",
             "covers",
             "only_form",
             "condition",

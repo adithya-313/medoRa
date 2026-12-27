@@ -46,11 +46,10 @@ and never committed, because their publishers have not allowed copies (`curated/
   https://mlds.ihtsdotools.org before medoRa goes live.
 - **Bans that no program can check.** All official lists since 1983 are read, but some lines name a group ("vitamins with painkillers")
   or a use. They stand under `not_entered` in `banned_combinations.yaml` with the reason. So "not flagged" does not mean "allowed".
-- **Nimesulide above 100 mg.** News reports name a ban of December 2025. The gazette has not been read yet.
-- **Six gazettes read on other websites.** They are marked `is_official_copy: false`: the antivirals and pregabalin in Schedule H1,
-  three about Schedule H2, and the GST rates. The first comparison found two wrong starting days, so these need one too.
-- **Narcotic medicines named in separate notifications**, such as fentanyl, pethidine, methadone and oxycodone. The class holds
-  the medicines that the NDPS Act itself names (copy with the changes up to March 2021).
+- **Slow release and size of a dose.** The nimesulide ban allows slow-release tablets, and the database does not know how a tablet is
+  released, so a person is asked. For a syrup the amount printed in front of "per 5 ml" is compared, not the dose on the prescription.
+- **Narcotic medicines added after 1993**, such as remifentanil. The class holds the medicines that the NDPS Act names (copy with the
+  changes up to March 2021) and the list of the Central Bureau of Narcotics, which ends in 1993.
 - **Schedule H and X.** Only H1 is entered as dated rules.
 
 ## Synthetic stores (`data/synthetic/`)

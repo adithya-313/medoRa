@@ -59,6 +59,7 @@ PATTERNS: dict[str, dict[str, str]] = {
     "banned_combinations": {
         "covers": r"^(exact|any_medicine|any_combination|at_least)$",
         "strengths": r"^(\d+(\.\d+)? (mg|mcg|g|ml|IU)(\|\d+(\.\d+)? (mg|mcg|g|ml|IU))*)?$",
+        "above_strength": YES_NO,
         "only_form": r"^(tablet|capsule|oral_liquid|injection|topical|drops|inhaler|other)?$",
         "condition": r"^.*$",
         "starts_on": DATE,
@@ -193,6 +194,8 @@ def subject_problems(tables: Tables) -> list[str]:
             problems.append(f"banned_combinations: {row['notification']}: a combination needs two salts")
         if row["strengths"] and len(split_list(row["strengths"])) != len(split_list(row["salts"])):
             problems.append(f"banned_combinations: {row['notification']}: needs a strength for every salt")
+        if row["above_strength"] == "true" and not row["strengths"]:
+            problems.append(f"banned_combinations: {row['notification']}: a limit needs a strength")
     return problems
 
 

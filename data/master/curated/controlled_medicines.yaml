@@ -5,8 +5,15 @@
 #
 # LEFT OUT: entries that name no medicine but a street drug or a chemical (LSD, DMT, JWH-018 and others). No pharmacy stocks them.
 #
-# GAP: the government names further narcotic medicines in separate notifications, for example for fentanyl, pethidine, methadone
-# and oxycodone. We have no official copy of them, so they are not here. "No class" does not mean "not controlled".
+# The rows with "document: narcotic-list-1993" come from the second list, "Manufactured Narcotic Drugs". Their number is the entry in
+# that list. Only entries that name a medicine are here, not chemicals for making them.
+#
+# LEFT OUT because the list itself exempts the forms that shops sell: ethylmorphine (35), dihydrocodeine (36), pholcodine (37),
+# diphenoxylate with atropine (58) and dextropropoxyphene by mouth (87). Codeine (35) has the same exemption for cough syrups, but
+# the act names codeine itself, so it stays in the class: asking once too often is safer than once too little.
+#
+# GAP: our copy ends in 1993. Medicines added later, for example remifentanil, are not here. "No class" does not mean
+# "not controlled".
 document: ndps-act
 medicines:
   - {number: section 2, name: Codeine}
@@ -99,3 +106,29 @@ medicines:
   - {number: 110O, name: Phenazepam}
   - {number: 110Y, name: Tramadol}
   - {number: 110ZN, name: Etizolam}
+  - {number: 1, name: Oxycodone, document: narcotic-list-1993}
+  - {number: 2, name: Hydrocodone, aliases: [Dihydrocodeinone], document: narcotic-list-1993}
+  - {number: 3, name: Hydromorphone, aliases: [Dihydromorphinone], document: narcotic-list-1993}
+  - {number: 17, name: Pethidine, aliases: [Meperidine], document: narcotic-list-1993}
+  - {number: 19, name: Ketobemidone, document: narcotic-list-1993}
+  - {number: 20, name: Alphaprodine, document: narcotic-list-1993}
+  - {number: 24, name: Methadone, aliases: [Amidone], document: narcotic-list-1993}
+  - {number: 28, name: Dipipanone, document: narcotic-list-1993}
+  - {number: 29, name: Normethadone, document: narcotic-list-1993}
+  - {number: 30, name: Phenadoxone, document: narcotic-list-1993}
+  - {number: 44, name: Trimeperidine, document: narcotic-list-1993}
+  - {number: 45, name: Dextromoramide, document: narcotic-list-1993}
+  - {number: 47, name: Phenazocine, document: narcotic-list-1993}
+  - {number: 59, name: Phenoperidine, document: narcotic-list-1993}
+  - {number: 74, name: Fentanyl, document: narcotic-list-1993}
+  - {number: 75, name: Piritramide, document: narcotic-list-1993}
+  - {number: 77, name: Etorphine, document: narcotic-list-1993}
+  - {number: 80, name: Bezitramide, document: narcotic-list-1993}
+  - {number: 82, name: Propiram, document: narcotic-list-1993}
+  - {number: 85, name: Sufentanil, document: narcotic-list-1993}
+  - {number: 86, name: Tilidine, document: narcotic-list-1993}
+  # The list gives only the chemical name for entry 88. It is the one of alfentanil.
+  - {number: 88, name: Alfentanil, document: narcotic-list-1993}
+  - {number: 96, name: Levorphanol, aliases: [Levorphan], document: narcotic-list-1993}
+  - {number: 101, name: Nicomorphine, document: narcotic-list-1993}
+  - {number: 102, name: Oxymorphone, document: narcotic-list-1993}

@@ -144,6 +144,8 @@ def test_each_ban_flags_its_own_combination(admin: Connection, curated: Tables) 
     for ban in curated["banned_combinations"]:
         salts = ban["salts"].split("|")
         strengths = ban["strengths"].split("|") if ban["strengths"] else ["10 mg"] * len(salts)
+        if ban["above_strength"] == "true":
+            strengths = [strength.replace("100 mg", "100.1 mg") for strength in strengths]
         parts = dict(zip(salts, strengths, strict=True))
         if ban["covers"] in ("any_medicine", "any_combination"):
             parts["Jojoba oil"] = "1 g"  # something that no list forbids
@@ -167,6 +169,47 @@ def test_a_medicine_that_is_only_banned_in_combinations(admin: Connection) -> No
     mixed = add_medicine(admin, "Mixed", {"Metamizole": "500 mg", "Jojoba oil": "1 g"})
     assert "banned" not in flags_on(admin, alone, "2026-12-27")
     assert "banned" in flags_on(admin, mixed, "2026-12-27")
+
+
+@pytest.mark.parametrize(
+    ("strength", "form", "day", "expected"),
+    [
+        ("100 mg", "tablet", "2026-12-27", False),  # the amount itself is allowed
+        ("0.1 g", "tablet", "2026-12-27", False),  # the same amount, written differently
+        ("101 mg", "tablet", "2026-12-27", True),
+        ("0.2 g", "capsule", "2026-12-27", True),
+        (
+            "1000 mg",
+            "tablet",
+            "2026-12-27",
+            True,
+        ),  # as text, "1000000 mcg" would come before "100000 mcg" plus one
+        ("50 mg", "tablet", "2026-12-27", False),
+        ("200 mg", "topical", "2026-12-27", False),  # only what is swallowed
+        ("200 mg", "tablet", "2025-12-29", False),
+        ("200 mg", "tablet", "2025-12-30", True),
+    ],
+)
+def test_nimesulide_is_banned_above_100_mg(
+    admin: Connection, strength: str, form: str, day: str, expected: bool
+) -> None:
+    """The first ban with a limit. A slow-release tablet is allowed, and the database does not know that, so a person is asked."""
+    alone = add_medicine(admin, "Alone", {"Nimesulide": strength}, dosage_form=form)
+    mixed = add_medicine(admin, "Mixed", {"Nimesulide": strength, "Jojoba oil": "1 g"}, dosage_form=form)
+    for product in (alone, mixed):
+        flags = flags_on(admin, product, day)
+        assert ("check_ban" in flags) is expected
+        assert "banned" not in flags
+
+
+def test_a_nimesulide_syrup_is_compared_by_its_printed_amount(admin: Connection) -> None:
+    """ "200 mg per 5 ml" is above the limit of 100 mg, the usual "50 mg per 5 ml" is not."""
+    for amount, expected in (("50 mg", False), ("200 mg", True)):
+        syrup = add_medicine(admin, "Syrup", {"Nimesulide": amount}, dosage_form="oral_liquid")
+        admin.execute(
+            "UPDATE product_compositions SET per_amount = 5, per_unit = 'ml' WHERE product_id = %s", (syrup,)
+        )
+        assert ("check_ban" in flags_on(admin, syrup, "2026-12-27")) is expected
 
 
 def test_common_legal_medicines_are_not_flagged(admin: Connection) -> None:
@@ -196,8 +239,17 @@ def test_common_legal_medicines_are_not_flagged(admin: Connection) -> None:
 
 
 def test_controlled_medicines_have_their_class(admin: Connection) -> None:
-    """Tramadol was known before, Etizolam came with the act, and Paracetamol is not controlled."""
-    for salt, expected in (("Tramadol", True), ("Etizolam", True), ("Codeine", True), ("Paracetamol", False)):
+    """Tramadol was known before, Etizolam came with the act, Fentanyl with the second list. Paracetamol is not controlled."""
+    for salt, expected in (
+        ("Tramadol", True),
+        ("Etizolam", True),
+        ("Codeine", True),
+        ("Fentanyl", True),
+        ("Pethidine", True),
+        ("Methadone", True),
+        ("Oxycodone", True),
+        ("Paracetamol", False),
+    ):
         flags = flags_on(admin, add_medicine(admin, salt, {salt: "1 mg"}), "2026-12-27")
         assert ("class_narcotic_psychotropic" in flags) is expected
     # From July 2027 the pack needs a code (Schedule H2 names the class).
@@ -470,7 +522,7 @@ def test_from_the_files_to_the_database(empty_database_url: str, tmp_path: Path)
 
 def test_going_back_one_step_keeps_the_careful_answer(empty_database_url: str, curated: Tables) -> None:
     """The old table knows only "exact" and "look at it". The two new kinds must become "look at it", never "exact"."""
-    upgrade(empty_database_url, "0012")
+    upgrade(empty_database_url)
     with psycopg.connect(empty_database_url) as connection:
         load_tables(connection, curated, "7" * 64)
     downgrade(empty_database_url, "0011")
@@ -478,8 +530,12 @@ def test_going_back_one_step_keeps_the_careful_answer(empty_database_url: str, c
         rows = connection.execute(
             "SELECT names_every_salt, count(*) FROM banned_combinations GROUP BY 1"
         ).fetchall()
-    # The old table cannot hold a ban for the form "other", so that one is left out until the next load.
-    kept = [row for row in curated["banned_combinations"] if row["only_form"] != "other"]
+    # The old tables cannot hold a ban for the form "other" or one with a limit, so those are left out until the next load.
+    kept = [
+        row
+        for row in curated["banned_combinations"]
+        if row["only_form"] != "other" and row["above_strength"] == "false"
+    ]
     exact = sum(1 for row in kept if row["covers"] == "exact")
     assert dict(rows) == {True: exact, False: len(kept) - exact}
-    upgrade(empty_database_url, "0012")
+    upgrade(empty_database_url)

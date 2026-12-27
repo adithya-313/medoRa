@@ -139,6 +139,7 @@ def read_bans(folder: Path) -> list[Row]:
                 "document_key": group["document"],
                 "starts_on": group["starts_on"],
                 "covers": "exact",
+                "above_strength": False,
             } | entry
             rows.append({column: cell(complete.get(column)) for column in columns})
     return rows
@@ -148,17 +149,18 @@ def add_controlled_medicines(folder: Path, tables: Tables) -> None:
     """Put the medicines of controlled_medicines.yaml into the class "narcotic_psychotropic".
 
     A medicine that is not in salts.yaml becomes a new salt, with the law as its document. Example: Tramadol is known already
-    and only gets the class; Etizolam is new.
+    and only gets the class; Etizolam is new. A row may name its own document, because the medicines come from two lists: Fentanyl
+    stands in the second one. The others use the document at the top of the file.
 
     Raises:
         ValueError: If a medicine is listed twice.
     """
     content = read_yaml((folder / "controlled_medicines.yaml").read_text(encoding="utf-8"))
-    document = content["document"]
     salt_of = {row["spelling"]: row["salt"] for row in tables["salt_spellings"]}
     done: set[str] = set()
     for entry in content["medicines"]:
         name = entry["name"]
+        document = entry.get("document", content["document"])
         salt = salt_of.get(spelling_key(name))
         if salt is None:
             salt = name

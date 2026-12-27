@@ -79,6 +79,19 @@ def test_two_rates_and_a_discount_on_the_bill() -> None:
     assert (bill.total_paise, bill.payable_paise) == (20_070, 20_100)
 
 
+def test_the_official_example_of_rule_35() -> None:
+    """The GST department's leaflet on valuation: ₹100 with 18% inside contain ₹15.25 of tax (Rule 35 of the CGST Rules).
+
+    Inside the state the same rule is used for each half: 100 x 9/118 = 7.627, so 7.63 and 7.63. That is one paisa more in sum,
+    because each half is rounded by itself.
+    """
+    sale = line(units=1, pack=1, price=10_000, rate=1800)
+    outside = price_cart(Cart((sale,), is_inter_state=True))
+    assert amounts(outside.lines[0]) == (8_475, 0, 0, 1_525, 10_000)
+    inside = price_cart(Cart((sale,)))
+    assert amounts(inside.lines[0]) == (8_474, 763, 763, 0, 10_000)
+
+
 def test_prices_without_tax_and_another_state() -> None:
     """100.00 + 5% IGST = 105.00, exactly the MRP. Inside the state 2.50 + 2.50."""
     quoted = line(price=10_000, mrp_paise=10_500)
