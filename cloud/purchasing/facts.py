@@ -51,7 +51,7 @@ WHERE sent_at IS NOT NULL AND expected_on >= %(since)s AND state <> 'draft'
 PRICES = """
 WITH prices AS (
     SELECT supplier_id, product_id, percentile_cont(0.5) WITHIN GROUP (
-        ORDER BY (taxable_paise::numeric / ((packs + free_packs) * units_per_pack))) AS price
+        ORDER BY (purchase_lines.taxable_paise::numeric / ((packs + free_packs) * units_per_pack))) AS price
     FROM purchase_lines JOIN purchases USING (tenant_id, purchase_id) WHERE received_on >= %(since)s AND packs > 0
     GROUP BY supplier_id, product_id
 )
@@ -171,7 +171,8 @@ def reorder_list(connection: Connection, shop_id: UUID, today: date) -> list[dic
     rows = connection.execute(
         "SELECT product_id, products.name, units_per_pack, base_unit, coalesce(sum(quantity) FILTER "
         "(WHERE expires_on IS NULL OR expires_on >= %s), 0)::integer FROM current_stock JOIN products USING (product_id) "
-        "JOIN batches USING (tenant_id, batch_id, product_id) WHERE shop_id = %s GROUP BY product_id",
+        "JOIN batches USING (tenant_id, batch_id, product_id) WHERE shop_id = %s "
+        "GROUP BY product_id, products.name, units_per_pack, base_unit",
         (today, shop_id),
     ).fetchall()
     found = []
