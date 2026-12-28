@@ -54,6 +54,7 @@ def test_every_single_step_can_be_undone(empty_database_url: str) -> None:
         "0015",
         "0016",
         "0017",
+        "0018",
     ]
     snapshots: list[list[str]] = []
     for revision in revisions:
