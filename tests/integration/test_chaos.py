@@ -16,7 +16,7 @@ import pytest
 from tests.support.compliance_world import ComplianceShop, load_rules_into, make_compliance_shop
 from tests.support.synced_counter import SyncedCounter
 from tools.chaos.judge import judge
-from tools.chaos.run import PROGRAMS, run_chaos
+from tools.chaos.run import find_program, run_chaos
 
 pytestmark = pytest.mark.integration
 Journal = dict[str, Any]
@@ -103,10 +103,8 @@ def test_the_judge_looks_into_the_cloud_itself(world: tuple[ComplianceShop, Jour
 
 def test_three_counters_survive_a_bad_day() -> None:
     """600 operations with cut lines, lost, doubled and late messages, and power cuts."""
-    program = next((path for path in PROGRAMS if path.exists()), None)
-    if program is None:
-        pytest.fail("build it first: cd desktop && cargo build --release -p medora-core --bin drive")
-    result = run_chaos(operations=600, seed=20261228, delay_bills=0, program=str(program.resolve()))
+    program = find_program(None)  # Stops with the command to build it, if it is not there.
+    result = run_chaos(operations=600, seed=20261228, delay_bills=0, program=program)
     assert {verdict.rule: verdict.problems[:3] for verdict in result.verdicts if not verdict.is_good} == {}
     counts = result.journal["counts"]
     # A run in which nothing went wrong would prove nothing.
