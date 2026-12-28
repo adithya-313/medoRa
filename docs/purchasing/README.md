@@ -43,4 +43,5 @@ with one. The numbers are on the showcase page of phase 9.
 - **Checking the signature of an e-invoice.** The key of the government's portal is only given to registered users. The arithmetic, the tax numbers and the
   buyer are checked.
 - **50 real invoices.** The tests use 50 invented ones in the official form INV-01.
-- **An accountant** has to look at the GSTR-1 and GSTR-3B figures before the first real shop uses them.
+- **An accountant** has to look at the GSTR-1 and GSTR-3B figures before the first real shop uses them. One table is missing on purpose: large bills
+  to private customers in other states (B2CL) are counted with all others, because the counter cannot write such bills yet.

@@ -306,6 +306,28 @@ CORRECTABLE = {
 }  # fmt: skip
 
 
+def read_corrections(corrections: dict[str, Any], is_delivery: bool) -> dict[str, Any]:
+    """Check what a person has typed for a line, so that a mistake is answered now and not while booking.
+
+    Lines of a delivery hold finished values (whole paise, a day), the other files hold texts as they stood in the table.
+
+    Raises:
+        TableError: If a value has a wrong form.
+    """
+    if not corrections.keys() <= CORRECTABLE:
+        raise TableError("this value cannot be corrected here")
+    if not is_delivery:
+        return {key: str(value) for key, value in corrections.items()}
+    values = dict(corrections)
+    if "expires_on" in values:
+        values["expires_on"] = str(read_day(str(values["expires_on"])) or "") or None
+    for key in ("mrp_paise", "received_units"):
+        # In Python, True is a whole number as well.
+        if key in values and (type(values[key]) is not int or values[key] < 0):
+            raise TableError(f"{key} has to be a whole number")
+    return values
+
+
 def resolve_row(
     connection: Connection, tenant_id: UUID, job_id: UUID, number: int, choice: Choice, actor: str
 ) -> None:
@@ -316,14 +338,12 @@ def resolve_row(
     ).fetchone()
     if row is None or row[1] == DONE:
         raise PurchaseError("no_row", "there is no such open line")
-    if not choice.corrections.keys() <= CORRECTABLE:
-        raise PurchaseError("lines", "this value cannot be corrected here")
-    content = row[0] | choice.corrections
+    is_delivery = job["kind"] in (E_INVOICE, SUPPLIER_FILE)
+    content = row[0] | read_corrections(choice.corrections, is_delivery)
     if choice.product_id is None and not choice.is_new:
         state, product_id, problem = LEFT_OUT, None, None
     else:
         product_id = choice.product_id or add_product(connection, tenant_id, content, actor)
-        is_delivery = job["kind"] in (E_INVOICE, SUPPLIER_FILE)
         problem = problem_of_line(content) if is_delivery else None
         if job["kind"] == OPENING_STOCK:
             problem = problem_of_row(OPENING_STOCK, content)
@@ -457,7 +477,7 @@ def delivery_from(
             InvoiceLine(
                 product_id=row["product_id"], batch_number=content["batch_number"],
                 expires_on=date.fromisoformat(content["expires_on"]) if content.get("expires_on") else None,
-                mrp_paise=int(content["mrp_paise"]), units_per_pack=pack, packs=content["packs"], free_packs=content["free_packs"],
+                mrp_paise=content["mrp_paise"], units_per_pack=pack, packs=content["packs"], free_packs=content["free_packs"],
                 pack_price_paise=content["pack_price_paise"], discount_paise=content["discount_paise"],
                 hsn_code=content.get("hsn_code") or hsn_code, gst_rate_basis_points=gst if rate is None else rate,
                 received_units=content.get("received_units"), amounts=amounts,

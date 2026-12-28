@@ -19,6 +19,7 @@ from cloud.importing.jobs import (
     read_job,
     resolve_row,
 )
+from cloud.importing.tables import TableError
 from cloud.purchasing.orders import PurchaseError
 from tests.support.billing_world import make_billing_shop
 from tests.support.purchase_world import TODAY, Buyer, as_file, as_table, e_invoice
@@ -223,6 +224,20 @@ def test_a_name_that_looks_like_a_known_one_waits_for_a_person(buyer: Buyer) -> 
     job = buyer.upload("products", as_table(["Name", "HSN", "GST", "Pack", "Schedule"], *rows))
     assert buyer.do(accept_new_products, buyer.tenant_id, job, "test") == 1
     assert buyer.do(finish_job, buyer.tenant_id, job, "test").waiting == 2
+
+
+@pytest.mark.parametrize("corrections", [{"mrp_paise": "12"}, {"mrp_paise": -1}, {"mrp_paise": True}, {"expires_on": "31/31/28"}, {"gst_rate": 5}])  # fmt: skip
+def test_a_wrong_correction_is_answered_at_once(buyer: Buyer, corrections: dict[str, Any]) -> None:
+    """And a day in the Indian way is understood."""
+    product = named(buyer, "Quartzol 250")
+    item = {"name": "Quartzol 250", "packs": 1, "price": 100}
+    job = buyer.upload("e_invoice", as_file(e_invoice("SD/1", [item])))
+    with pytest.raises(TableError):
+        buyer.do(resolve_row, buyer.tenant_id, job, 1, Choice(product, corrections=corrections), "test")
+    good = Choice(product, corrections={"mrp_paise": 200, "expires_on": "07/28"})
+    buyer.do(resolve_row, buyer.tenant_id, job, 1, good, "test")
+    done = buyer.do(finish_job, buyer.tenant_id, job, "test", received_on=TODAY)
+    assert lines_of(buyer, done.purchase_id)[0][9] == "2028-07-31"
 
 
 def test_clear_lines_of_opening_stock_do_not_wait_for_the_others(buyer: Buyer) -> None:

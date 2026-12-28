@@ -228,6 +228,8 @@ class PurchaseRequest(StrictModel):
 @router.post("/shops/{shop_id}/purchases", status_code=201)
 def post_purchase(access: ManagePurchases, shop_id: UUID, body: PurchaseRequest) -> dict[str, Any]:
     """Book a delivery. Safe to repeat with the same key."""
+    if (body.received_on or today()) > today():
+        raise HTTPException(422, detail={"code": "dates", "message": "goods cannot arrive tomorrow"})
     values = body.model_dump(exclude={"lines", "received_on"})
     new = NewPurchase(
         shop_id=shop_id,
