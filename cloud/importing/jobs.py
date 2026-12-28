@@ -28,7 +28,7 @@ from psycopg.types.json import Jsonb
 from cloud.audit.log import append_entry
 from cloud.billing.storage import INDIA
 from cloud.database.connection import Connection
-from cloud.importing.finding import Found, ProductFinder, learn, looks_alike
+from cloud.importing.finding import Found, finder_for, learn, looks_alike
 from cloud.importing.tables import (
     TableError,
     read_count,
@@ -162,7 +162,7 @@ def start_job(connection: Connection, tenant_id: UUID, new: NewJob) -> UUID:
         header, rows = {}, [dict(row) for row in read_table(new.content, new.file_name)]
     if not rows:
         raise TableError("the file has no lines")
-    finder = ProductFinder(connection, supplier_id)
+    finder = finder_for(connection, supplier_id)
     job_id = uuid4()
     connection.execute(
         "INSERT INTO import_jobs (tenant_id, job_id, shop_id, kind, file_name, file_sha256, header, actor) "

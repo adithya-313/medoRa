@@ -4,8 +4,8 @@ One page. The session prompt's hard rules stay above this file.
 
 ## Purpose
 Software for Kerala medical stores: a counter app that also works without internet, an owner app, and an admin app for
-medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 8 are built; the tests of Phase 7 with real
-devices and cashiers, and the speed of Phase 8 on real Windows computers, are open. Nothing is live yet.
+medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 9 are built. Open: the tests of Phase 7 with real
+devices and cashiers, the speed of Phase 8 on real Windows computers, and Phase 9 with real invoices and a real Marg export. Nothing is live yet.
 
 ## Parts and data flow
 ```
@@ -23,6 +23,8 @@ desktop / owner / admin app -> cloud/ (FastAPI) -> PostgreSQL 17
   rules for the counter.
 - `cloud/sync` + `desktop/core/src/sync.rs`, `lan.rs` + `desktop/src/sync`: selling without internet and becoming one again. What happens when
   copies differ is written in `docs/sync/conflict-rules.md`.
+- `cloud/purchasing` orders, deliveries, claims and supplier scores; `cloud/stock/counts.py` counting; `cloud/importing` files; `cloud/reports` sales
+  and GST. Decisions: `docs/purchasing/README.md`. The counter's screens for it share `desktop/app/parts/WorkScreen.tsx`.
 - `tools/trial` a complete medoRa on one computer with an invented shop. `tools/chaos` + `desktop/chaos` three counters on bad lines, and a judge.
 - `showcase/` one live proof page per phase. `bench/` + `docs/adr/` decisions.
 
@@ -36,7 +38,7 @@ uv run pytest -p no:cacheprovider -m unit            # seconds
 uv run pytest -p no:cacheprovider -m integration     # needs Docker, or MEDORA_TEST_POSTGRES_URL (not for Keycloak)
 npm run build:screens && cd desktop && cargo clippy --all-targets && cargo test   # the counter's core
 uv run --group mutation python -m tools.ci.mutation_gate   # Linux only
-uv run python -m showcase run --phase 8
+uv run python -m showcase run --phase 9
 cd desktop && cargo build --release -p medora-core --bin drive   # needed by the next line and by tests/integration/test_chaos.py
 uv run python -m tools.chaos.run                     # 600 operations; --operations 10000 is the exit gate
 uv run python -m tools.trial.server                  # to try the counter app

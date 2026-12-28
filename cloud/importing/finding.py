@@ -11,6 +11,7 @@ A wrong match would put a medicine under the name of another one. So everything 
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Mapping, Sequence
 from uuid import UUID
 
 from cloud.catalogue.gtin import normalise_gtin
@@ -57,29 +58,23 @@ def looks_alike(name: str, other: str) -> bool:
 
 
 class ProductFinder:
-    """Finds products for the lines of one file. Reads the catalogue once, which takes a moment for a large one."""
+    """Finds products for the lines of one file. Takes a moment to build for a large catalogue, so build it once per file."""
 
-    def __init__(self, connection: Connection, supplier_id: UUID | None) -> None:
-        """Read the active products of this pharmacy, and what was learned about this supplier."""
-        rows = connection.execute(
-            "SELECT product_id, name, gtin FROM products WHERE is_active ORDER BY name, product_id"
-        ).fetchall()
-        self.names: dict[UUID, str] = {row[0]: row[1] for row in rows}
+    def __init__(self, products: Sequence[tuple[UUID, str, str | None]], learned: Mapping[str, UUID]) -> None:
+        """Prepare the search.
+
+        Args:
+            products: ID, name and barcode number of every product.
+            learned: What persons have said before: text of the supplier (supplier_text) -> product.
+        """
         self.by_code: dict[str, list[UUID]] = {}
         self.by_name: dict[str, list[UUID]] = {}
-        for product_id, name, gtin in rows:
+        for product_id, name, gtin in products:
             self.by_name.setdefault(supplier_text(name), []).append(product_id)
             if gtin is not None:
                 self.by_code.setdefault(gtin, []).append(product_id)
-        self.matcher = ProductMatcher([(row[0], row[1]) for row in rows])
-        self.learned: dict[str, UUID] = {}
-        if supplier_id is not None:
-            self.learned = dict(
-                connection.execute(
-                    "SELECT supplier_text, product_id FROM supplier_products WHERE supplier_id = %s",
-                    (supplier_id,),
-                ).fetchall()
-            )
+        self.matcher = ProductMatcher([(product_id, name) for product_id, name, _ in products])
+        self.learned = learned
 
     def find(self, name: str, barcode: str | None = None) -> Found:
         """Find one product."""
@@ -101,6 +96,17 @@ class ProductFinder:
         if result.is_sure and suggestions and is_same_medicine(name, suggestions[0][1]):
             return Found(suggestions[0][0], "name", suggestions)
         return Found(None, None, suggestions)
+
+
+def finder_for(connection: Connection, supplier_id: UUID | None) -> ProductFinder:
+    """Read the active products of this pharmacy, and what was learned about this supplier."""
+    products = connection.execute(
+        "SELECT product_id, name, gtin FROM products WHERE is_active ORDER BY name, product_id"
+    ).fetchall()
+    learned = connection.execute(
+        "SELECT supplier_text, product_id FROM supplier_products WHERE supplier_id = %s", (supplier_id,)
+    ).fetchall()
+    return ProductFinder([(row[0], row[1], row[2]) for row in products], dict(learned))
 
 
 def learn(
