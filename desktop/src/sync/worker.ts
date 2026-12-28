@@ -5,8 +5,8 @@
  *                  2. send                  our events, until none is left
  *                  3. ask                   what has changed in the cloud: stock, prices, laws, recalls
  *
- * A round begins every 15 seconds, and at once after a bill (`nudge`). If nobody can be reached, the next rounds come after 1, 2, 4 and then
- * always 5 seconds: so a counter is up to date a few seconds after the internet comes back. If the cloud is there but has trouble, the breaks
+ * A round begins every 15 seconds, and at once after a bill (`nudge`). If nobody can be reached, the next rounds come after 1 and then
+ * always 2 seconds at most: so a counter is up to date a few seconds after the internet comes back. If the cloud is there but has trouble, the breaks
  * grow to a minute, so that hundreds of counters do not make the trouble worse.
  *
  * Nothing here can stop a sale: the worker runs beside the selling, and every step can be repeated without harm.
@@ -16,7 +16,10 @@ import { CloudError, isSignedOut, type SyncEvent } from "../cloud/cloud.ts";
 
 export const ROUND_MS = 15_000;
 const FIRST_BREAK_MS = 1_000;
-const LONGEST_BREAK_UNREACHABLE_MS = 5_000;
+// Asking a cloud that is not there costs the cloud nothing, and the counter one attempt to connect. It was 5 seconds until the owner's laptop
+// showed on 28 December 2026 that the bills arrived after 10 to 13 seconds, of which up to 5 were only this break.
+// To change this: together with the promise of 10 seconds in PROJECT_RULES.md (Budgets).
+const LONGEST_BREAK_UNREACHABLE_MS = 2_000;
 const LONGEST_BREAK_TROUBLE_MS = 60_000;
 
 /** What the core knows about sending and asking (SyncState in sync.rs). */
@@ -131,7 +134,7 @@ export class SyncWorker {
     this.timer = setTimeout(() => void this.runAndPlan(), wait);
   }
 
-  /** 15 seconds; after failures 1, 2, 4 ... up to the limit. A random part keeps many counters from coming back in the same moment. */
+  /** 15 seconds; after failures 1, 2, 4 ... but never above the limit. A random part keeps many counters from coming back in the same moment. */
   private nextBreak(): number {
     if (this.failures === 0) {
       return ROUND_MS;

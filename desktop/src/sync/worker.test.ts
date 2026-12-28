@@ -145,7 +145,7 @@ test("the breaks stay short without internet and grow when the cloud has trouble
   for (let round = 0; round < 5; round += 1) {
     await step();
   }
-  assert.deepEqual(waits, [1_000, 2_000, 4_000, 5_000, 5_000]);
+  assert.deepEqual(waits, [1_000, 2_000, 2_000, 2_000, 2_000]);
   cloudSide.error = new CloudError("try_again", "", 503);
   waits.length = 0;
   for (let round = 0; round < 3; round += 1) {
