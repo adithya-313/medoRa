@@ -132,7 +132,7 @@ def test_money_is_whole_paise_and_times_have_a_time_zone(migrated_url: str) -> N
     assert {name: kind for name, kind in money if kind != "bigint"} == not_money
     whole_paise = [name for name, kind in money if kind == "bigint"]
     assert [name for name in whole_paise if not name.endswith("_paise")] == []
-    assert len(whole_paise) == 19  # a new money column is added here on purpose
+    assert len(whole_paise) == 35  # a new money column is added here on purpose
     assert [name for name, kind in columns if kind in ("timestamp without time zone", "money", "real")] == []
 
 
