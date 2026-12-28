@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import os
 import math
 import shutil
 import socket
@@ -30,6 +31,8 @@ from tools.chaos.judge import Verdict, judge
 from tools.trial.server import prepared
 
 PROGRAMS = (Path("desktop/target/release/drive"), Path("desktop/target/release/drive.exe"))
+# Where the program lies, if not in this folder. The showcase of Phase 1 needs it: it runs all tests in a fresh copy, where nothing is built.
+PROGRAM_VARIABLE = "MEDORA_DRIVE"
 # From docs/sync/conflict-rules.md: 95 of 100 bills are in the cloud within this time after the internet is back.
 DELAY_TARGET_MS = 10_000
 # Packs per batch. So few that the counters fight for the last ones towards the end of the run.
@@ -63,6 +66,7 @@ class Result:
 
 def find_program(given: str | None) -> str:
     """The counter's core as a program."""
+    given = given or os.environ.get(PROGRAM_VARIABLE)
     found = [Path(given)] if given else [path for path in PROGRAMS if path.exists()]
     if not found or not found[0].exists():
         raise SystemExit("build it first: cd desktop && cargo build --release -p medora-core --bin drive")
