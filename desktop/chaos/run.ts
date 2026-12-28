@@ -170,7 +170,17 @@ class Run {
   /** The cloud's side of the stock changes too. Only the pharmacist may enter a delivery. */
   private async deliver(): Promise<void> {
     const counter = this.counters[0] as Counter;
-    const data = await counter.core.saleData([this.pick(this.products)]);
+    // Any of the three counters can decide on a delivery, but counter A enters it. A may lose its power in the same moment, and then nothing arrives.
+    const data = await counter.core.saleData([this.pick(this.products)]).catch((error: { code?: string }) => {
+      if (error.code === "crashed") {
+        return null;
+      }
+      throw error;
+    });
+    if (data === null) {
+      this.count("deliveries stopped by a power cut");
+      return;
+    }
     const batch = this.pick(data.batches);
     const units = 5 + Math.floor(this.random() * 100);
     const body = {

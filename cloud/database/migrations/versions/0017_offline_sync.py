@@ -73,7 +73,7 @@ BEGIN
     NEW.duty_shift_id := NULL;
     IF NEW.movement_type <> 'sold' OR NOT EXISTS (
         SELECT 1 FROM products
-        WHERE product_id = NEW.product_id AND is_controlled_drug(products.regulatory_class)
+        WHERE product_id = NEW.product_id AND is_controlled_drug(regulatory_class_on(products.product_id, (NEW.occurred_at AT TIME ZONE 'Asia/Kolkata')::date))
     ) THEN
         RETURN NEW;
     END IF;
@@ -240,7 +240,7 @@ END $$
 """
 # Where the functions come from, so that downgrade can bring the old ones back.
 CHANGED_FUNCTIONS = [
-    (ATTRIBUTE_CONTROLLED_SALE, "0008_duty_and_support_access", "CREATE_ATTRIBUTION"),
+    (ATTRIBUTE_CONTROLLED_SALE, "0010_master_data", "CREATE_CONTROLLED_SALE"),
     (NUMBER_BILL, "0013_billing", "CREATE_NUMBERING"),
     (SIGN_APPROVAL, "0015_compliance", "CREATE_APPROVAL"),
     (CHECK_APPROVAL, "0015_compliance", "CREATE_APPROVAL_CHECK"),
@@ -679,8 +679,10 @@ def downgrade() -> None:
     for function in (*NEW_FUNCTIONS, "give_shop_key()"):
         op.execute(f"DROP FUNCTION {function}")
     for _, module, name in CHANGED_FUNCTIONS:
-        old = getattr(importlib.import_module(f"cloud.database.migrations.versions.{module}"), name)
-        op.execute(old.replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION", 1))
+        step = importlib.import_module(f"cloud.database.migrations.versions.{module}")
+        old = getattr(step, name).replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION", 1)
+        # Only the function of step 0010 has a gap in its text; there it says from where the schedule comes.
+        op.execute(old.replace("{schedule}", getattr(step, "SCHEDULE_ON_THE_DAY", "")))
     for table in (
         "shop_secrets",
         "master_changes",

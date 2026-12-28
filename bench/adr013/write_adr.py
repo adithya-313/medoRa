@@ -27,6 +27,7 @@ CANDIDATES: dict[str, dict[str, Any]] = {
     "outbox": {
         "name": "our outbox",
         "files": OWN_FILES,
+        "programs": 0,
         "servers": "none",
         "licence": "our own",
         "is_free": True,
@@ -34,6 +35,7 @@ CANDIDATES: dict[str, dict[str, Any]] = {
     "electric": {
         "name": "Electric",
         "files": ["bench/adr013/candidates/electric.ts", "bench/adr013/candidates/write_api.ts"],
+        "programs": 1,
         "servers": "Electric",
         "licence": "Apache 2.0",
         "is_free": True,
@@ -41,6 +43,7 @@ CANDIDATES: dict[str, dict[str, Any]] = {
     "powersync": {
         "name": "PowerSync",
         "files": ["bench/adr013/candidates/powersync.ts", "bench/adr013/candidates/write_api.ts"],
+        "programs": 2,
         "servers": "PowerSync service, its own database",
         "licence": "service: FSL (not for a competing product), library: Apache 2.0",
         "is_free": True,
@@ -48,6 +51,7 @@ CANDIDATES: dict[str, dict[str, Any]] = {
     "crsqlite": {
         "name": "cr-sqlite",
         "files": ["bench/adr013/candidates/crsqlite.ts"],
+        "programs": 1,
         "servers": "a SQLite node beside PostgreSQL",
         "licence": "MIT or Apache 2.0, last release January 2024",
         "is_free": True,
@@ -102,7 +106,7 @@ def choose(results: dict[str, dict[str, Any]]) -> str:
         raise SystemExit("no candidate passes; the criteria have no answer for that")
     return min(
         passed,
-        key=lambda name: (CANDIDATES[name]["servers"] != "none", count_lines(CANDIDATES[name]["files"])),
+        key=lambda name: (CANDIDATES[name]["programs"], count_lines(CANDIDATES[name]["files"])),
     )
 
 

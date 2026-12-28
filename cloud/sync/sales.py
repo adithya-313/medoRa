@@ -3,8 +3,8 @@
 create_bill() in cloud/billing decides whether a sale may happen. Here it has happened: batches, prices and answers of the rules are taken as the
 counter wrote them. The database still checks every sum. What would have stopped the sale becomes a task for the pharmacist.
 
-The order of the locks is that of cloud/billing/storage.py: stock, bill counter, prescription, audit chain. The last one is held for as short as
-possible.
+The order of the locks is that of cloud/billing/storage.py: stock, bill counter, prescription, audit chain. Every one is taken as late as this order
+allows, because after a day without internet several counters send hundreds of bills at the same time, often with the same medicines.
 """
 
 from __future__ import annotations
@@ -86,17 +86,19 @@ def store_synced_sale(
     bill_id, lines = UUID(sale["bill_id"]), sale["lines"]
     # From here on, the database knows that this sale is over (migration 0017).
     apply_settings(connection, {"app.synced_at": billed_at.isoformat()})
-    lock_stock(connection, shop_id, [UUID(line["product_id"]) for line in lines])
-    prescription = read_prescription(sale["prescription"])
-    was_used_up = prescription is not None and is_used_up(connection, prescription)
     classes = {
         line["product_id"]: law_on(connection, laws, line["product_id"], billed_at.astimezone(INDIA).date())
         for line in lines
     }
     needs_prescription = any(class_name != "none" for class_name, _ in classes.values())
+    products = [(UUID(line["product_id"]), int(line["units"])) for line in lines]
+    if needs_prescription or sale["prescription"] is not None:
+        # Prescriptions and registers have locks of their own, and the stock comes before them.
+        lock_stock(connection, shop_id, [product_id for product_id, _ in products])
+    prescription = read_prescription(sale["prescription"])
+    was_used_up = prescription is not None and is_used_up(connection, prescription)
     approval_id = None
     if needs_prescription and seller.was_on_duty:
-        products = [(UUID(line["product_id"]), int(line["units"])) for line in lines]
         approval_id = store_approval(
             connection, tenant_id, shop_id, content_fingerprint(shop_id, products, prescription)
         )
@@ -136,6 +138,8 @@ def store_synced_sale(
     )
     insert_counter_findings(connection, tenant_id, bill_id, lines)
     insert_payments(connection, tenant_id, bill, "sale", sale["payments"])
+    # From here on nobody else changes the stock of these products. If we hold the lock already, asking again changes nothing.
+    lock_stock(connection, shop_id, [product_id for product_id, _ in products])
     note_stock_and_recalls(connection, tenant_id, shop_id, bill_id, lines)
     note_laws(connection, tenant_id, shop_id, bill_id, classes, prescription is not None)
     if was_used_up:

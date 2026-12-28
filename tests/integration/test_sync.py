@@ -6,6 +6,7 @@ import dataclasses
 import json
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -367,3 +368,15 @@ def test_the_key_of_the_shop_is_only_for_its_own_people(shop: ComplianceShop, co
     with connect_as_app(shop.billing.app_url) as connection, shop.work(connection, ActingAs("auditor")):
         row = connection.execute("SELECT count(*) FROM shop_secrets").fetchone()
     assert row == (0,)
+
+
+def test_a_repeated_request_waits_and_stores_nothing_twice(
+    shop: ComplianceShop, counter: SyncedCounter
+) -> None:
+    """A line breaks, and the counter sends the same bills again while the first request still works. The second one waits, then knows them all."""
+    product, batch = shop.billing.add_batch(100)
+    events = [counter.sell(product, batch, 1) for _ in range(5)]
+    with ThreadPoolExecutor(2) as pool:
+        answers = list(pool.map(lambda _: counter.send(*events), range(2)))
+    assert sorted(answers) == [["known"] * 5, ["stored"] * 5]
+    assert stock(shop, batch) == 95

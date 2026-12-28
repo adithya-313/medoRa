@@ -471,7 +471,7 @@ def test_a_category_gives_tax_licence_and_discretion(admin: Connection) -> None:
 
 
 def test_loading_twice_changes_nothing(admin: Connection, curated: Tables) -> None:
-    """Same snapshot, same content. Only the history gets one more line."""
+    """Same snapshot, same content. Only the history gets one more line, and the counters are told to fetch the laws again."""
 
     def contents() -> dict[str, int]:
         names = [
@@ -486,6 +486,7 @@ def test_loading_twice_changes_nothing(admin: Connection, curated: Tables) -> No
     load_tables(admin, curated, "0" * 64)
     after = contents()
     assert after.pop("catalogue_snapshots") == before.pop("catalogue_snapshots") + 1
+    assert after.pop("master_changes") == before.pop("master_changes") + 1
     assert after == before
 
 
