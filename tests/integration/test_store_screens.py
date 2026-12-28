@@ -26,7 +26,7 @@ TODAY = (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date()  # the day i
 
 def fields_of(name: str) -> set[str]:
     """The names in one TypeScript type. The fields of objects inside it are left out."""
-    found = re.search(rf"^export type {name} = (.*?);\n(?=[^\s}]|\Z)", TYPES, re.DOTALL | re.MULTILINE)
+    found = re.search(rf"^export type {name} = (.*?);\n(?=[^\s}}]|\Z)", TYPES, re.DOTALL | re.MULTILINE)
     assert found is not None, name
     outer = found.group(1).split("{", 1)[1].rsplit("}", 1)[0]
     while re.search(r"\{[^{}]*\}", outer):
@@ -47,11 +47,8 @@ def ask(world: World, method: str, path: str, body: Any = None, role: str = "pha
     options = {} if body is None else {"json": body}
     answer = world.client(role, "desktop").call(method, path, **options)
     assert answer.status_code in ((200, 201, 204) if status is None else (status,)), answer.text
-    return (
-        answer.json()
-        if answer.headers.get("content-type", "").startswith("application/json")
-        else answer.text
-    )
+    is_json = answer.headers.get("content-type", "").startswith("application/json")
+    return answer.json() if is_json and answer.content else answer.text
 
 
 def test_from_the_order_to_the_report(world: World) -> None:

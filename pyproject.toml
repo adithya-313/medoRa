@@ -45,6 +45,10 @@ master = [
     "pandera[pandas]>=0.37.1",
     "pdfplumber>=0.11.11",
 ]
+# ADR-014, scoring suppliers. Only the comparison needs it.
+adr014 = [
+    "scikit-learn>=1.8.0",
+]
 adr007 = [
     "camelot-py>=2.3.0",
 ]
@@ -82,7 +86,7 @@ warn_return_any = true
 strict_equality = true
 
 [[tool.mypy.overrides]]
-module = ["UnleashClient.*", "growthbook.*", "camelot.*", "sentence_transformers.*"]
+module = ["UnleashClient.*", "growthbook.*", "camelot.*", "sentence_transformers.*", "sklearn.*"]
 ignore_missing_imports = true
 
 # ADR-003: mutmut copies the project into mutants/ and runs pytest there. It does not copy pytest.ini by
