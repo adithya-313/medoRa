@@ -344,6 +344,7 @@ def test_all_runs_every_phase_and_fails_if_one_fails(
     monkeypatch.setattr(showcase_main, "run_phase4", lambda repo_root: report_for(4, True))
     monkeypatch.setattr(showcase_main, "run_phase5", lambda repo_root: report_for(5, True))
     monkeypatch.setattr(showcase_main, "run_phase6", lambda repo_root: report_for(6, True))
+    monkeypatch.setattr(showcase_main, "run_phase8", lambda repo_root: report_for(8, True))
     assert showcase_main.main(["run", "--phase", "1"]) == 0
     assert not Path("showcase/out/phase-0.html").exists()
     assert showcase_main.main(["run", "--all"]) == 1

@@ -26,7 +26,9 @@ from cryptography.hazmat.primitives.serialization import (
     Encoding,
     NoEncryption,
     PrivateFormat,
+    PublicFormat,
     load_pem_private_key,
+    load_pem_public_key,
 )
 
 from cloud.identity.proofs import PUBLIC_KEY_FIELDS
@@ -63,6 +65,20 @@ class OfflineKeys:
         if not files:
             raise RuntimeError(f"no signing key in {self.folder}; run cloud.identity.rotate_offline_key")
         return files[-1].stem, read_key(files[-1])
+
+    def find_public(self, key_id: str) -> ec.EllipticCurvePublicKey | None:
+        """The public half of a key, also of one that was deleted long ago. None: never one of ours.
+
+        A counter can be without internet for longer than a key lives. Its sales still have to be proved when they arrive.
+        """
+        # The name comes from outside. Comparing it with the names that exist keeps it from becoming a path.
+        for path in (*self.files(), *sorted(self.folder.glob("*.pub"))):
+            if path.stem == key_id:
+                if path.suffix == ".pem":
+                    return read_key(path).public_key()
+                key = load_pem_public_key(path.read_bytes())
+                return key if isinstance(key, ec.EllipticCurvePublicKey) else None
+        return None
 
     def published(self) -> dict[str, Any]:
         """Return all public keys in the usual format (JWKS)."""
@@ -120,6 +136,12 @@ def rotate_key(folder: Path, now: datetime, pass_lifetime: timedelta) -> tuple[s
     for old, successor in zip(files, files[1:], strict=False):
         replaced_at = datetime.strptime(successor.stem.split("-")[0], TIME_FORMAT).replace(tzinfo=UTC)
         if replaced_at + pass_lifetime < now:
+            # The private half goes. The public half stays, to check sales that arrive late.
+            public = read_key(old).public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo)
+            kept = old.with_suffix(".pub")
+            kept.write_bytes(public)
+            # Not secret, but nobody else has to write here: a foreign key in this folder could sign passes that we would believe.
+            kept.chmod(0o600)
             old.unlink()
             deleted.append(old.stem)
     return key_id, deleted

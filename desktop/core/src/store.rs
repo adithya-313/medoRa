@@ -7,7 +7,7 @@
 //! SQLite writes into one file. "WAL" keeps new rows in a second file first, so that searching goes on while a bill is stored. "synchronous =
 //! FULL" waits until the disk really has the bill: after a power cut a printed bill is still there.
 //!
-//! Read next: `schema.sql`, the tables.
+//! Read next: `schema.sql`, the tables, and `sync.rs`, which brings the bills to the cloud.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -19,11 +19,14 @@ use sha2::{Digest, Sha256};
 
 use crate::bill::{BillLine, NewBill, Prescription, check_bill};
 use crate::error::{CoreError, Result, error};
-use crate::vault::Vault;
+use crate::sync::{add_event, current_pass, last_serials};
+use crate::vault::{Vault, new_id};
 
 /// Counts up with every change of schema.sql. A newer database is never opened by an older program.
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 const DATA_FORMAT: i64 = 1;
+/// Letters of counters. C is missing: K1C/2627/000001 is a credit note of the cloud (cloud/billing/storage.py).
+const LETTERS: &str = "ABDEFGHIJKLMNOPQRSTUVWXYZ";
 /// Rule 46(b) of the CGST Rules: a bill number has at most 16 characters.
 const MAX_NUMBER_LENGTH: usize = 16;
 /// The clock may go back a little when Windows corrects it. More would bring bills into a wrong order.
@@ -95,6 +98,40 @@ pub struct DataFile {
     pub rules: Vec<Rule>,
     pub products: Vec<Product>,
     pub batches: Vec<Batch>,
+    /// False: only what has changed since `cursor` of the last answer. This and everything below comes from cloud/sync/changes.py.
+    #[serde(default = "yes")]
+    pub is_full: bool,
+    #[serde(default)]
+    pub gone: Vec<String>,
+    pub cursor: Option<i64>,
+    /// Counter -> how many of its events are inside the stock of this answer.
+    #[serde(default)]
+    pub seen: BTreeMap<String, i64>,
+    /// Financial year -> this counter's last bill that the cloud knows.
+    #[serde(default)]
+    pub own_serials: BTreeMap<String, i64>,
+    #[serde(default)]
+    pub open_tasks: i64,
+    pub hlc: Option<String>,
+    pub lan_key: Option<String>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+impl DataFile {
+    /// Reads the cloud's text and refuses what this program does not understand or could not sell with.
+    pub(crate) fn read(json: &str) -> Result<DataFile> {
+        let data: DataFile = serde_json::from_str(json)?;
+        if data.format != DATA_FORMAT {
+            return Err(error("format", format!("unknown format {}; update the app first", data.format)));
+        }
+        if data.rules.is_empty() || data.products.iter().any(|product| product.legal.is_empty()) {
+            return Err(error("format", "the file has no legal rules, or a product without them"));
+        }
+        Ok(data)
+    }
 }
 
 /// One hit of the search.
@@ -178,35 +215,49 @@ impl Store {
         if version > SCHEMA_VERSION {
             return Err(error("newer_database", "this database was made by a newer version of medoRa; update the app first"));
         }
+        if version > 0 && version < SCHEMA_VERSION {
+            // Version 1 only existed while the app was being built. No shop has ever used it.
+            return Err(error("older_database", "this database was made by a test version of medoRa and cannot be used"));
+        }
         if version == 0 {
             let script = format!("BEGIN; {} PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;", include_str!("schema.sql"));
             connection.execute_batch(&script)?;
+            // Every new database is a new counter. The setup registers this ID in the cloud.
+            connection.execute("INSERT INTO settings (name, value) VALUES ('counter_id', ?1)", [new_id()?])?;
         }
         Ok(Store { connection, vault })
     }
 
-    /// For backup.rs.
+    /// For backup.rs and sync.rs.
     pub(crate) fn connection(&self) -> &Connection {
         &self.connection
     }
 
+    /// For sync.rs: a change of the database, and the vault to encrypt what is written.
+    pub(crate) fn change(&mut self) -> Result<(Transaction<'_>, &Vault)> {
+        // "Immediate" waits for the right to write before anything is read. So two sales cannot both see the last strip.
+        Ok((self.connection.transaction_with_behavior(TransactionBehavior::Immediate)?, &self.vault))
+    }
+
+    /// For sync.rs.
+    pub(crate) fn vault(&self) -> &Vault {
+        &self.vault
+    }
+
     /// Reads a value that `set_setting` has kept. None: it was never set.
     pub fn setting(&self, name: &str) -> Result<Option<String>> {
-        let query = "SELECT value FROM settings WHERE name = ?1";
-        Ok(self.connection.query_row(query, [name], |row| row.get(0)).optional()?)
+        setting(&self.connection, name)
     }
 
     /// Keeps a value that is not secret, such as the chosen printer.
     pub fn set_setting(&self, name: &str, value: &str) -> Result<()> {
-        let query = "INSERT INTO settings (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = excluded.value";
-        self.connection.execute(query, [name, value])?;
-        Ok(())
+        keep_setting(&self.connection, name, value)
     }
 
     /// Gives this counter its letter, which stands in every bill number. It must be different for every counter of the shop.
     pub fn set_counter_letter(&self, letter: &str) -> Result<()> {
-        if letter.len() != 1 || !letter.bytes().all(|sign| sign.is_ascii_uppercase()) {
-            return Err(error("counter_letter", "the counter needs one letter from A to Z"));
+        if letter.len() != 1 || !LETTERS.contains(letter) {
+            return Err(error("counter_letter", "the counter needs one letter from A to Z, but not C"));
         }
         self.set_setting("counter_letter", letter)
     }
@@ -221,39 +272,19 @@ impl Store {
 
     /// Reads a secret again. None: nothing is kept under this name.
     pub fn secret(&self, name: &str) -> Result<Option<String>> {
-        let query = "SELECT sealed FROM secrets WHERE name = ?1";
-        let sealed: Option<Vec<u8>> = self.connection.query_row(query, [name], |row| row.get(0)).optional()?;
-        sealed.map(|sealed| self.vault.unseal(&format!("secret {name}"), &sealed)).transpose()
+        read_secret(&self.connection, &self.vault, name)
     }
 
-    /// Replaces products, stock and rules by those of a new data file. All or nothing.
+    /// Loads products, stock and rules when the counter is set up. All or nothing.
     ///
-    /// Refused as soon as this counter has sold something: the new file does not know these sales, and the stock would be too high. Joining
-    /// both is the work of Phase 8.
+    /// Refused as soon as this counter has sold something: what comes later goes through `apply_changes` (sync.rs), which leaves out what
+    /// the cloud does not know yet.
     pub fn load(&mut self, json: &str) -> Result<()> {
-        let data: DataFile = serde_json::from_str(json)?;
-        if data.format != DATA_FORMAT {
-            return Err(error("format", format!("unknown format {}; update the app first", data.format)));
-        }
-        if data.rules.is_empty() || data.products.iter().any(|product| product.legal.is_empty()) {
-            return Err(error("format", "the file has no legal rules, or a product without them"));
-        }
-        let change = self.connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if change.query_row("SELECT EXISTS (SELECT 1 FROM bills)", [], |row| row.get(0))? {
+        let data = DataFile::read(json)?;
+        if self.connection.query_row("SELECT EXISTS (SELECT 1 FROM bills)", [], |row| row.get(0))? {
             return Err(error("unsent_bills", "this counter has bills that the cloud does not know yet"));
         }
-        change.execute_batch(
-            "DELETE FROM stock_movements; DELETE FROM batches; DELETE FROM legal_states; DELETE FROM products; DELETE FROM compliance_rules;
-             INSERT INTO product_search (product_search) VALUES ('delete-all');",
-        )?;
-        insert_products(&change, &data.products)?;
-        insert_batches(&change, &data.batches, &data.made_at)?;
-        insert_rules(&change, &data.rules)?;
-        for (name, value) in [("shop", data.shop.to_string()), ("data_made_at", data.made_at.clone())] {
-            change.execute("INSERT OR REPLACE INTO settings (name, value) VALUES (?1, ?2)", params![name, value])?;
-        }
-        change.commit()?;
-        Ok(())
+        self.write_answer(&data)
     }
 
     /// Finds products while somebody types. Names that begin with the typed text come first, then the others in alphabetical order.
@@ -271,7 +302,7 @@ impl Store {
                 ORDER BY products.name NOT LIKE ?2 ESCAPE '\\', products.name LIMIT ?3
             )
             SELECT product_id, name, salts, base_unit, units_per_pack,
-                   (SELECT coalesce(sum(quantity), 0) FROM batches JOIN stock_movements USING (batch_id)
+                   (SELECT coalesce(sum(max(units, 0)), 0) FROM batches JOIN batch_stock USING (batch_id)
                     WHERE batches.product_id = hits.product_id AND recall <> 'frozen'
                       AND (expires_on IS NULL OR expires_on >= ?4))
             FROM hits";
@@ -382,7 +413,7 @@ impl Store {
 
     fn batches_of(&self, product_id: &str) -> Result<Vec<Batch>> {
         let query = "SELECT batch_id, product_id, batch_number, gtin, manufacturer, manufactured_on, expires_on, mrp_paise,
-                            (SELECT coalesce(sum(quantity), 0) FROM stock_movements WHERE stock_movements.batch_id = batches.batch_id),
+                            (SELECT units FROM batch_stock WHERE batch_stock.batch_id = batches.batch_id),
                             recall, recall_detail, needs_pack_code
                      FROM batches WHERE product_id = ?1 ORDER BY batch_number, batch_id";
         let mut statement = self.connection.prepare_cached(query)?;
@@ -441,15 +472,18 @@ impl Store {
     /// 3. check time, stock, expiry, recall and prescription
     /// 4. give out the next number; numbers have no gaps, because everything happens in one transaction
     /// 5. write bill, lines, payments, prescription and stock
+    /// 6. write the event that brings all this to the cloud
     ///
     /// Fails with a `CoreError`; then nothing at all was written.
     pub fn save_bill(&mut self, bill: &NewBill) -> Result<StoredBill> {
         check_bill(bill)?;
         let fingerprint: String = Sha256::digest(serde_json::to_vec(bill)?).iter().map(|byte| format!("{byte:02x}")).collect();
-        // "Immediate" waits for the right to write before anything is read. So two sales cannot both see the last strip.
-        let change = self.connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (change, vault) = self.change()?;
         if let Some(stored) = find_stored(&change, bill, &fingerprint)? {
             return Ok(stored);
+        }
+        if setting(&change, "needs_resume")?.is_some() {
+            return Err(error("needs_resume", "this counter came back from a backup and must ask the cloud first which bills it has made"));
         }
         let rules: i64 = change.query_row("SELECT count(*) FROM compliance_rules", [], |row| row.get(0))?;
         if rules == 0 || bill.rules_asked != rules {
@@ -475,8 +509,14 @@ impl Store {
                 fingerprint
             ],
         )?;
+        let content = sale_event(&change, vault, bill, serial, &number, &fingerprint)?;
+        let (counter_id, sequence) = add_event(&change, vault, "bill.sold", &content)?;
         for (line_number, line) in (1..).zip(&bill.lines) {
-            insert_line(&change, bill, line_number, line, &number)?;
+            insert_line(&change, bill, line_number, line)?;
+            let row =
+                "INSERT INTO stock_movements (counter_id, sequence, product_id, batch_id, movement_type, quantity, reference, occurred_at)
+                       VALUES (?1, ?2, ?3, ?4, 'sold', ?5, ?6, ?7)";
+            change.execute(row, params![counter_id, sequence, line.product_id, line.batch_id, -line.units, number, bill.billed_at])?;
         }
         for (method, amount) in &bill.payments {
             change.execute("INSERT INTO bill_payments VALUES (?1, ?2, ?3)", params![bill.bill_id, method, amount])?;
@@ -484,7 +524,7 @@ impl Store {
         if let Some(prescription) = &bill.prescription
             && prescription.is_complete()
         {
-            insert_prescription(&change, &self.vault, &bill.bill_id, prescription)?;
+            insert_prescription(&change, vault, &bill.bill_id, prescription)?;
         }
         change.commit()?;
         Ok(StoredBill { bill_id: bill.bill_id.clone(), number, already_stored: false })
@@ -511,6 +551,65 @@ impl Store {
 /// The purpose of a sealed prescription. With the bill's ID in it, nobody can move it to another bill unnoticed.
 fn purpose_of(bill_id: &str) -> String {
     format!("prescription of bill {bill_id}")
+}
+
+/// Reads a setting. None: it was never set.
+pub(crate) fn setting(connection: &Connection, name: &str) -> Result<Option<String>> {
+    let query = "SELECT value FROM settings WHERE name = ?1";
+    Ok(connection.query_row(query, [name], |row| row.get(0)).optional()?)
+}
+
+pub(crate) fn keep_setting(connection: &Connection, name: &str, value: &str) -> Result<()> {
+    let query = "INSERT INTO settings (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = excluded.value";
+    connection.execute(query, [name, value])?;
+    Ok(())
+}
+
+pub(crate) fn read_secret(connection: &Connection, vault: &Vault, name: &str) -> Result<Option<String>> {
+    let query = "SELECT sealed FROM secrets WHERE name = ?1";
+    let sealed: Option<Vec<u8>> = connection.query_row(query, [name], |row| row.get(0)).optional()?;
+    sealed.map(|sealed| vault.unseal(&format!("secret {name}"), &sealed)).transpose()
+}
+
+/// Forgets a product, before its new version is written.
+fn remove_product(change: &Transaction, product_id: &str) -> Result<()> {
+    let query = "SELECT rowid, name, salts FROM products WHERE product_id = ?1";
+    let old: Option<(i64, String, Option<String>)> =
+        change.query_row(query, [product_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))).optional()?;
+    if let Some((row, name, salts)) = old {
+        // The search keeps no texts. To take words out of it, SQLite must be told the old ones exactly.
+        let forget = "INSERT INTO product_search (product_search, rowid, name, salts) VALUES ('delete', ?1, ?2, ?3)";
+        change.execute(forget, params![row, name, salts])?;
+        change.execute("DELETE FROM legal_states WHERE product_id = ?1", [product_id])?;
+        change.execute("DELETE FROM products WHERE product_id = ?1", [product_id])?;
+    }
+    Ok(())
+}
+
+/// Writes what the cloud has sent: everything, or only what has changed.
+///
+/// Stock is not touched here. `cloud_units` is only one part of it; the view batch_stock adds what the cloud does not know yet.
+pub(crate) fn write_data(change: &Transaction, data: &DataFile) -> Result<()> {
+    // Batches belong to products, and a product is replaced as a whole. Until the end of the change they may stand alone.
+    change.execute_batch("PRAGMA defer_foreign_keys = ON")?;
+    if data.is_full {
+        change.execute_batch(
+            "DELETE FROM batches; DELETE FROM legal_states; DELETE FROM products;
+             INSERT INTO product_search (product_search) VALUES ('delete-all');",
+        )?;
+    }
+    for batch_id in data.gone.iter().chain(data.batches.iter().map(|batch| &batch.batch_id)) {
+        change.execute("DELETE FROM batches WHERE batch_id = ?1", [batch_id])?;
+    }
+    if !data.is_full {
+        for product in &data.products {
+            remove_product(change, &product.product_id)?;
+        }
+    }
+    insert_products(change, &data.products)?;
+    insert_batches(change, &data.batches)?;
+    change.execute("DELETE FROM compliance_rules", [])?;
+    insert_rules(change, &data.rules)
 }
 
 fn insert_products(change: &Transaction, products: &[Product]) -> Result<()> {
@@ -548,11 +647,8 @@ fn insert_products(change: &Transaction, products: &[Product]) -> Result<()> {
     Ok(())
 }
 
-fn insert_batches(change: &Transaction, batches: &[Batch], made_at: &str) -> Result<()> {
-    let mut batch_row = change.prepare("INSERT INTO batches VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)")?;
-    let mut stock_row = change.prepare(
-        "INSERT INTO stock_movements (product_id, batch_id, movement_type, quantity, occurred_at) VALUES (?1, ?2, 'opening', ?3, ?4)",
-    )?;
+fn insert_batches(change: &Transaction, batches: &[Batch]) -> Result<()> {
+    let mut batch_row = change.prepare("INSERT INTO batches VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)")?;
     for batch in batches {
         batch_row.execute(params![
             batch.batch_id,
@@ -565,9 +661,9 @@ fn insert_batches(change: &Transaction, batches: &[Batch], made_at: &str) -> Res
             batch.mrp_paise,
             batch.recall,
             batch.recall_detail,
-            batch.needs_pack_code
+            batch.needs_pack_code,
+            batch.units
         ])?;
-        stock_row.execute(params![batch.product_id, batch.batch_id, batch.units, made_at])?;
     }
     Ok(())
 }
@@ -620,7 +716,10 @@ fn check_medicines(change: &Transaction, bill: &NewBill, day: &str) -> Result<()
     let has_prescription = bill.prescription.as_ref().is_some_and(Prescription::is_complete);
     let mut wanted: BTreeMap<&str, i64> = BTreeMap::new();
     for line in &bill.lines {
-        *wanted.entry(&line.batch_id).or_default() += line.units;
+        // A pack in the seller's hand is there, whatever the stock says. The cloud writes a task for the pharmacist to count the shelf.
+        if !line.is_in_hand {
+            *wanted.entry(&line.batch_id).or_default() += line.units;
+        }
         let query = "SELECT recall, expires_on IS NOT NULL AND expires_on < ?3, mrp_paise,
                             law.prescription_class, law.banned IS NOT NULL
                      FROM batches
@@ -657,7 +756,7 @@ fn check_medicines(change: &Transaction, bill: &NewBill, day: &str) -> Result<()
         }
     }
     for (batch_id, units) in wanted {
-        let query = "SELECT coalesce(sum(quantity), 0) FROM stock_movements WHERE batch_id = ?1";
+        let query = "SELECT units FROM batch_stock WHERE batch_id = ?1";
         let left: i64 = change.query_row(query, [batch_id], |row| row.get(0))?;
         if left < units {
             return Err(error("not_enough", format!("only {left} are left of this batch")));
@@ -670,18 +769,17 @@ fn check_medicines(change: &Transaction, bill: &NewBill, day: &str) -> Result<()
 ///
 /// Every counter has its own letter and its own row of numbers. Two counters without internet can therefore never give out the same number.
 fn next_number(change: &Transaction, day: &str) -> Result<(String, i64, String)> {
-    let setting = |name: &str| -> Result<String> {
-        change
-            .query_row("SELECT value FROM settings WHERE name = ?1", [name], |row| row.get(0))
-            .optional()?
-            .ok_or_else(|| error("not_set_up", format!("the setting {name} is missing; finish the setup first")))
+    let needed = |name: &str| -> Result<String> {
+        setting(change, name)?.ok_or_else(|| error("not_set_up", format!("the setting {name} is missing; finish the setup first")))
     };
-    let shop: Value = serde_json::from_str(&setting("shop")?)?;
+    let shop: Value = serde_json::from_str(&needed("shop")?)?;
     let prefix = shop["bill_prefix"].as_str().ok_or_else(|| error("not_set_up", "the shop has no bill prefix"))?.to_owned();
-    let counter = setting("counter_letter")?;
+    let counter = needed("counter_letter")?;
     let year = financial_year(day)?;
-    let query = "SELECT coalesce(max(serial), 0) + 1 FROM bills WHERE financial_year = ?1";
-    let serial: i64 = change.query_row(query, [&year], |row| row.get(0))?;
+    let query = "SELECT coalesce(max(serial), 0) FROM bills WHERE financial_year = ?1";
+    let here: i64 = change.query_row(query, [&year], |row| row.get(0))?;
+    // After a backup came back, the cloud knows newer bills of this counter than the database.
+    let serial = here.max(last_serials(change)?.get(&year).copied().unwrap_or(0)) + 1;
     let number = format!("{prefix}{counter}/{year}/{serial:06}");
     if number.chars().count() > MAX_NUMBER_LENGTH {
         return Err(error("number_too_long", format!("{number} has more than {MAX_NUMBER_LENGTH} characters")));
@@ -689,8 +787,8 @@ fn next_number(change: &Transaction, day: &str) -> Result<(String, i64, String)>
     Ok((year, serial, number))
 }
 
-/// Step 5 for one line: the line, what the rules said, and the stock that leaves the shelf.
-fn insert_line(change: &Transaction, bill: &NewBill, line_number: i64, line: &BillLine, number: &str) -> Result<()> {
+/// Step 5 for one line: the line, and what the rules said.
+fn insert_line(change: &Transaction, bill: &NewBill, line_number: i64, line: &BillLine) -> Result<()> {
     change.execute(
         "INSERT INTO bill_lines VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
         params![
@@ -718,12 +816,24 @@ fn insert_line(change: &Transaction, bill: &NewBill, line_number: i64, line: &Bi
     for found in &line.findings {
         row.execute(params![bill.bill_id, line_number, found.rule_key, found.outcome, found.citation, found.detail])?;
     }
-    change.execute(
-        "INSERT INTO stock_movements (product_id, batch_id, movement_type, quantity, reference, occurred_at)
-         VALUES (?1, ?2, 'sold', ?3, ?4, ?5)",
-        params![line.product_id, line.batch_id, -line.units, number, bill.billed_at],
-    )?;
     Ok(())
+}
+
+/// Step 6: the content of the event. The cloud reads it in cloud/sync/sales.py.
+///
+/// The offline pass goes along. It is signed by the cloud and says who was working here at the moment of the sale; the bill's own "actor" is
+/// only a text that anybody could have written.
+fn sale_event(change: &Transaction, vault: &Vault, bill: &NewBill, serial: i64, number: &str, fingerprint: &str) -> Result<Value> {
+    let mut content = serde_json::to_value(bill)?;
+    for (name, value) in [
+        ("serial", Value::from(serial)),
+        ("number", Value::from(number)),
+        ("request_sha256", Value::from(fingerprint)),
+        ("pass", Value::from(current_pass(change, vault)?)),
+    ] {
+        content[name] = value;
+    }
+    Ok(content)
 }
 
 /// Step 5 for the prescription. It may only be used as often as the doctor has allowed.

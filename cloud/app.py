@@ -16,6 +16,7 @@ from cloud.api import (
     data_routes,
     identity_routes,
     support_routes,
+    sync_routes,
 )
 from cloud.identity.access import IdentityService
 from cloud.identity.offline_pass import OfflineKeys
@@ -94,6 +95,7 @@ def create_app(service_name: str, data_access: DataAccess | None = None) -> Fast
             counter_routes,
             identity_routes,
             support_routes,
+            sync_routes,
         ):
             app.include_router(routes.router)
     return app

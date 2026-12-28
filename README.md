@@ -22,6 +22,7 @@
    uv run python -m showcase run --phase 4
    uv run python -m showcase run --phase 5
    uv run python -m showcase run --phase 6
+   uv run python -m showcase run --phase 8
    uv run python -m showcase run --all
    ```
 

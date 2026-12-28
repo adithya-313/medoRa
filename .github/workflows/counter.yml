@@ -53,4 +53,5 @@ jobs:
           name: counter-windows
           path: |
             desktop/target/release/measure.exe
+            desktop/target/release/drive.exe
             desktop/target/release/medora-counter.exe

@@ -11,7 +11,7 @@ import { Desk, moneyLines, NEW_CUSTOMER } from "./desk.ts";
 const PHARMACIST: Seller = { name: "Beena", canApprove: true, pharmacist: "Beena, KL-7001" };
 const ANU: Regular = { customer_id: "c1", name: "Anu S", phone: "9000000001", gstin: null, credit_limit_paise: 0, owed_paise: 0 };
 
-type Changes = { core?: Partial<Core>; seller?: () => Seller; findCustomers?: (text: string) => Promise<Regular[]>; maySell?: () => Promise<boolean> };
+type Changes = { core?: Partial<Core>; seller?: () => Seller; findCustomers?: (text: string) => Promise<Regular[]>; maySell?: () => Promise<boolean>; stored?: () => void };
 
 function open(changes: Changes = {}) {
   const shop = new DemoShop();
@@ -21,6 +21,7 @@ function open(changes: Changes = {}) {
     paper: () => 80,
     findCustomers: changes.findCustomers ?? (async () => []),
     maySell: changes.maySell ?? (async () => true),
+    stored: changes.stored ?? (() => undefined),
     changed: () => undefined,
     now: () => new Date(`${DEMO_DAY}T06:00:00Z`),
   });
@@ -205,6 +206,29 @@ describe("questions", () => {
     assert.deepStrictEqual([desk.mode, cart()], ["bill", ["Hot water bottle x 7"]]);
     await desk.step(1);
     assert.strictEqual(desk.mode, "choice");
+  });
+
+  it("sells the pack in the hand although the stock says less", async () => {
+    let stored = 0;
+    const { shop, desk, say, cart } = open({ stored: () => (stored += 1) });
+    await say("hot water 9");
+    assert.deepStrictEqual(desk.choice?.options.map(({ text }) => text), ["Sell 7", "The pack is in my hand", "Leave it out"]);
+    await desk.pick(1);
+    assert.strictEqual(desk.choice?.title, "Which batch is on the pack?");
+    await desk.pick(0);
+    assert.deepStrictEqual([desk.mode, cart()], ["bill", ["Hot water bottle x 9"]]);
+    await desk.enter();
+    await desk.enter();
+    const [line, ...others] = shop.bills[0]?.lines ?? [];
+    assert.deepStrictEqual([line?.["units"], line?.["is_in_hand"], line?.["override_reason"]], [9, true, "Pack in hand, although the stock said 7"]);
+    assert.deepStrictEqual([others.length, stored], [0, 1]);
+  });
+
+  it("does not offer a recalled or expired pack", async () => {
+    const { shop, desk, say } = open();
+    shop.batches = shop.batches.map((batch, index) => ({ ...batch, units: 0, ...(index % 2 === 0 ? { recall: "frozen" as const } : { expires_on: "2026-12-27" }) }));
+    await say("hot water 1");
+    assert.deepStrictEqual(desk.choice?.options.map(({ text }) => text), ["Leave it out"]);
   });
 
   it("needs a reason for another batch", async () => {

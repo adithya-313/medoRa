@@ -7,6 +7,7 @@ const SCREENS: readonly [ScreenName, string][] = [
   ["packs", "Pack check"],
   ["recalls", "Recalls"],
   ["registers", "Registers"],
+  ["tasks", "To check"],
   ["counter", "This counter"],
 ];
 
@@ -34,6 +35,7 @@ export function Menu({ here, extras = [] }: { here: ScreenName; extras?: Extra[]
         {SCREENS.filter(([name]) => name !== here).map(([name, text]) => (
           <button key={name} onClick={() => office.open(name)}>
             {text}
+            {name === "tasks" && office.sync.status.openTasks > 0 ? ` (${office.sync.status.openTasks})` : ""}
           </button>
         ))}
         {extras.map(({ text, act }) => (

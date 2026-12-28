@@ -1,0 +1,46 @@
+{
+  "candidate": "electric",
+  "operations": 10000,
+  "seed": 20261228,
+  "selling_seconds": 29.389,
+  "healing_seconds": 2.306,
+  "h1_lost": 0,
+  "h2_foreign_or_doubled": 0,
+  "h3_hashes": {
+    "wanted": "17dfdbc73804e683",
+    "cloud": "17dfdbc73804e683",
+    "counters": [
+      "17dfdbc73804e683",
+      "17dfdbc73804e683",
+      "17dfdbc73804e683"
+    ]
+  },
+  "h3_all_equal": true,
+  "h4_forged_bill_was_believed": false,
+  "lines": [
+    {
+      "connections": 335,
+      "cut": 162,
+      "lost": 13,
+      "halfLost": 11,
+      "doubled": 10,
+      "late": 5
+    },
+    {
+      "connections": 306,
+      "cut": 197,
+      "lost": 10,
+      "halfLost": 9,
+      "doubled": 9,
+      "late": 6
+    },
+    {
+      "connections": 338,
+      "cut": 230,
+      "lost": 7,
+      "halfLost": 8,
+      "doubled": 6,
+      "late": 9
+    }
+  ]
+}

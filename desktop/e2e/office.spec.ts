@@ -248,3 +248,60 @@ test("a sign-in that has ended keeps the open bill", async ({ counter }) => {
   await counter.press("Enter");
   await expect(counter.page.getByText("saved and printed")).toBeVisible();
 });
+
+test("bills wait without internet and go out by themselves when it comes back", async ({ counter }) => {
+  await counter.open("?offline");
+  await counter.say("hot water 9");
+  await counter.press("2");
+  await expect(counter.page.getByText("Which batch is on the pack?")).toBeVisible();
+  await counter.fits();
+  await counter.press("1");
+  await counter.press("Enter", "Enter");
+  await expect(counter.page.getByText("saved and printed")).toBeVisible();
+  await expect(counter.page.getByText("offline, 1 waiting")).toBeVisible();
+  await counter.goTo("This counter");
+  await counter.page.getByRole("button", { name: /Internet and other counters/ }).click();
+  await expect(counter.page.getByRole("heading", { name: "1 bill waits" })).toBeVisible();
+  await counter.fits();
+  await counter.ask((demo) => {
+    demo.cloud.isReachable = true;
+  });
+  await expect(counter.page.getByRole("heading", { name: "All in order" })).toBeVisible({ timeout: 8_000 });
+  const sent = await counter.ask((demo) => demo.cloud.requests.filter(({ path }) => path.endsWith("/sync/events")).length);
+  expect(sent).toBe(1);
+});
+
+test("the counters of a shop find their main computer", async ({ counter }) => {
+  await counter.open();
+  await counter.goTo("This counter");
+  await counter.page.getByRole("button", { name: /Internet and other counters/ }).click();
+  await counter.press("2");
+  await expect(counter.page.getByText("The other counters call this computer: 192.168.1.10")).toBeVisible();
+  await counter.press("3");
+  await counter.fits();
+  await counter.say("192.168.1.99");
+  await expect(counter.page.getByRole("status")).toContainText("goes on alone");
+  await counter.press("3");
+  await counter.say("192.168.1.10");
+  await expect(counter.page.getByRole("status")).toContainText("Connected");
+  await counter.fits();
+});
+
+test("to check: the pharmacist counts the shelf", async ({ counter }) => {
+  await counter.open();
+  await counter.page.getByText("Menu", { exact: true }).click();
+  await counter.page.getByRole("button", { name: "To check (2)" }).click();
+  await counter.fits();
+  await counter.press("1");
+  await expect(counter.page.getByRole("heading", { name: "How many Telma 40 are on the shelf?" })).toBeVisible();
+  await counter.fits();
+  await counter.say("no");
+  await expect(counter.main).toHaveAttribute("aria-disabled", "true");
+  await counter.say("45");
+  await expect(counter.page.getByRole("status")).toContainText("Done");
+  const solutions = await counter.ask((demo) => demo.cloud.requests.filter(({ path }) => path.endsWith("/solution")).map(({ body }) => body));
+  expect(solutions).toEqual([{ solution: "The shelf was counted", counted_units: 45 }]);
+  await counter.press("1");
+  await counter.say("Called the doctor");
+  await expect(counter.page.getByRole("heading", { name: "Nothing to check" })).toBeVisible();
+});

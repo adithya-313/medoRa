@@ -60,7 +60,8 @@ CREATE TABLE batches (
     mrp_paise INTEGER NOT NULL CHECK (mrp_paise >= 0),
     recall TEXT NOT NULL CHECK (recall IN ('none', 'possible', 'frozen')),
     recall_detail TEXT,
-    needs_pack_code INTEGER
+    needs_pack_code INTEGER,
+    cloud_units INTEGER NOT NULL  -- the stock as the cloud knew it when it was asked; the view batch_stock says what is left now
 ) STRICT;
 CREATE INDEX batches_by_product ON batches (product_id);
 
@@ -128,17 +129,49 @@ CREATE TABLE prescriptions (
 CREATE INDEX prescriptions_by_prescription ON prescriptions (prescription_fingerprint);
 CREATE INDEX prescriptions_by_patient ON prescriptions (patient_fingerprint);
 
--- Stock is never overwritten. It is the sum of its movements, as in the cloud.
+-- Everything that a counter does becomes an event, in the same transaction as the bill. Events are numbered 1, 2, 3 ... per counter, and are
+-- sent to the cloud in this order (src/sync.rs). Those of the shop's other counters are here too, so that everybody knows what was sold.
+CREATE TABLE events (
+    counter_id TEXT NOT NULL,
+    sequence INTEGER NOT NULL CHECK (sequence > 0),
+    event_id TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL,
+    hlc TEXT NOT NULL,  -- a time that never runs backwards (src/hlc.rs)
+    sealed BLOB,        -- the content, encrypted. NULL: the cloud has it already, or another counter keeps it
+    PRIMARY KEY (counter_id, sequence)
+) STRICT;
+
+-- What the cloud knows of every counter of this shop.
+CREATE TABLE counters (
+    counter_id TEXT PRIMARY KEY,
+    seen INTEGER NOT NULL DEFAULT 0,         -- events up to this number are inside batches.cloud_units
+    acknowledged INTEGER NOT NULL DEFAULT 0  -- events up to this number have arrived in the cloud
+) STRICT, WITHOUT ROWID;
+
+-- What was sold here and at the other counters. A sale of another counter may be of a batch that is not known here yet.
 CREATE TABLE stock_movements (
     movement_id INTEGER PRIMARY KEY,
+    counter_id TEXT NOT NULL,
+    sequence INTEGER NOT NULL,
     product_id TEXT NOT NULL,
-    batch_id TEXT NOT NULL REFERENCES batches,
-    movement_type TEXT NOT NULL CHECK (movement_type IN ('opening', 'sold')),
-    quantity INTEGER NOT NULL,
-    reference TEXT,
+    batch_id TEXT NOT NULL,
+    movement_type TEXT NOT NULL CHECK (movement_type = 'sold'),
+    quantity INTEGER NOT NULL CHECK (quantity < 0),
+    reference TEXT NOT NULL,
     occurred_at TEXT NOT NULL
 ) STRICT;
-CREATE INDEX stock_movements_by_batch ON stock_movements (batch_id, quantity);
+CREATE INDEX stock_movements_by_batch ON stock_movements (batch_id, counter_id, sequence, quantity);
+CREATE INDEX stock_movements_by_event ON stock_movements (counter_id, sequence);
+
+-- What is left: the cloud's number, and everything that was sold and is not in this number yet.
+-- Example: the cloud said 100 when it knew 7 events of counter A. A's events 8 and 9 sold 10 and 5. Left are 85.
+CREATE VIEW batch_stock AS
+SELECT batch_id, product_id, cloud_units + (
+    SELECT coalesce(sum(quantity), 0) FROM stock_movements
+    WHERE stock_movements.batch_id = batches.batch_id
+      AND sequence > coalesce((SELECT seen FROM counters WHERE counters.counter_id = stock_movements.counter_id), 0)
+) AS units
+FROM batches;
 
 -- What was sold is never changed or deleted, also not by a mistake in our own program.
 CREATE TRIGGER bills_fixed BEFORE UPDATE ON bills BEGIN SELECT raise(ABORT, 'bills are never changed'); END;
@@ -148,5 +181,6 @@ CREATE TRIGGER bill_lines_kept BEFORE DELETE ON bill_lines BEGIN SELECT raise(AB
 CREATE TRIGGER prescriptions_fixed BEFORE UPDATE ON prescriptions BEGIN SELECT raise(ABORT, 'prescriptions are never changed'); END;
 CREATE TRIGGER prescriptions_kept BEFORE DELETE ON prescriptions BEGIN SELECT raise(ABORT, 'prescriptions are never deleted'); END;
 CREATE TRIGGER sold_stock_fixed BEFORE UPDATE ON stock_movements BEGIN SELECT raise(ABORT, 'movements are never changed'); END;
-CREATE TRIGGER sold_stock_kept BEFORE DELETE ON stock_movements WHEN OLD.movement_type = 'sold'
+-- Copies of other counters' sales may go, once the cloud has them.
+CREATE TRIGGER sold_stock_kept BEFORE DELETE ON stock_movements WHEN EXISTS (SELECT 1 FROM bills WHERE number = OLD.reference)
     BEGIN SELECT raise(ABORT, 'sales are never deleted'); END;

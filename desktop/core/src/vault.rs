@@ -22,7 +22,7 @@ use sha2::Sha256;
 use crate::device::Protector;
 use crate::error::{Result, error};
 
-const KEY_LENGTH: usize = 32;
+pub(crate) const KEY_LENGTH: usize = 32;
 const NONCE_LENGTH: usize = 24;
 /// 25 signs with 5 bits each are 125 random bits: far too many to try out, even with all computers of the world.
 const CODE_LENGTH: usize = 25;
@@ -44,14 +44,23 @@ pub struct KeyFile {
     pub recovery: Vec<u8>,
 }
 
-fn random_bytes<const LENGTH: usize>() -> Result<[u8; LENGTH]> {
+pub(crate) fn random_bytes<const LENGTH: usize>() -> Result<[u8; LENGTH]> {
     let mut bytes = [0; LENGTH];
     getrandom::fill(&mut bytes).map_err(|problem| error("random", problem.to_string()))?;
     Ok(bytes)
 }
 
+/// Makes a random ID in the usual form (UUID version 4), such as "3f2a91c0-55aa-4d10-9c3e-0f6b7a1c2d3e".
+pub fn new_id() -> Result<String> {
+    let mut bytes = random_bytes::<16>()?;
+    bytes[6] = bytes[6] & 0x0f | 0x40; // these bits say "version 4"
+    bytes[8] = bytes[8] & 0x3f | 0x80; // and these "in the usual order"
+    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    Ok([&hex[..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..]].join("-"))
+}
+
 /// Locks a text with a key. `purpose` is not secret, but it must be the same when opening: a sealed name cannot be moved to another bill.
-fn seal_with(key: &[u8; KEY_LENGTH], purpose: &str, plain: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn seal_with(key: &[u8; KEY_LENGTH], purpose: &str, plain: &[u8]) -> Result<Vec<u8>> {
     let nonce = random_bytes::<NONCE_LENGTH>()?;
     let sealed = XChaCha20Poly1305::new(key.into())
         .encrypt(XNonce::from_slice(&nonce), Payload { msg: plain, aad: purpose.as_bytes() })
@@ -60,7 +69,7 @@ fn seal_with(key: &[u8; KEY_LENGTH], purpose: &str, plain: &[u8]) -> Result<Vec<
 }
 
 /// Opens what `seal_with` has locked. Fails if one bit was changed, or the key or the purpose is another one.
-fn open_with(key: &[u8; KEY_LENGTH], purpose: &str, sealed: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn open_with(key: &[u8; KEY_LENGTH], purpose: &str, sealed: &[u8]) -> Result<Vec<u8>> {
     let refused = || error("wrong_key", "the key does not fit, or the data was changed");
     if sealed.len() < NONCE_LENGTH {
         return Err(refused());

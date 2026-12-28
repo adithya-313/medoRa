@@ -17,6 +17,9 @@ on:
       - "cloud/billing/**"
       - "cloud/compliance/**"
       - "cloud/recalls/**"
+      - "cloud/sync/**"
+      - "tools/chaos/**"
+      - "desktop/chaos/**"
       - "tools/phase1/**"
 
 permissions:
@@ -34,7 +37,31 @@ jobs:
       - run: uv sync --frozen --group mutation
       - run: uv run --frozen --group mutation python -m tools.ci.mutation_gate
 
-  # Runs every Phase 1 to Phase 6 exit-gate demonstration and keeps the pages as a download on the run's summary.
+  # The exit gate of Phase 8: 10,000 operations of three counters on bad lines. A new seed every night.
+  chaos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      # The chaos test drives the counter's real core and its TypeScript.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: drive-${{ runner.os }}-${{ hashFiles('desktop/Cargo.lock') }}
+      - run: cargo build --locked --release -p medora-core --bin drive
+        working-directory: desktop
+      - run: uv run --frozen python -m tools.chaos.run --operations 10000 --delay-bills 100 --seed "$(date +%Y%m%d)"
+
+  # Runs every Phase 1 to Phase 8 exit-gate demonstration and keeps the pages as a download on the run's summary.
   # Phase 0 is not here: it needs the 9.9 GB v1 image that exists only on the owner's laptop.
   showcase:
     runs-on: ubuntu-latest
@@ -50,8 +77,21 @@ jobs:
         with:
           node-version: 24
       - run: uv sync --frozen
+      # The chaos test drives the counter's real core and its TypeScript.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: drive-${{ runner.os }}-${{ hashFiles('desktop/Cargo.lock') }}
+      - run: cargo build --locked --release -p medora-core --bin drive
+        working-directory: desktop
       - run: uv run --frozen python -m showcase run --phase 1
         env:
+          MEDORA_DRIVE: ${{ github.workspace }}/desktop/target/release/drive
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Also runs when Phase 1 failed, so one night shows the state of all.
       - if: ${{ !cancelled() }}
@@ -64,6 +104,8 @@ jobs:
         run: uv run --frozen python -m showcase run --phase 5
       - if: ${{ !cancelled() }}
         run: uv run --frozen python -m showcase run --phase 6
+      - if: ${{ !cancelled() }}
+        run: uv run --frozen python -m showcase run --phase 8
       - uses: actions/upload-artifact@v4
         if: always()
         with:

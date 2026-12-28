@@ -18,6 +18,7 @@
 
 import type { Customer as Regular } from "../../src/cloud/cloud.ts";
 import { indianDay, NO_PRESCRIPTION_NEEDED, type Prescription } from "../../src/counter/facts.ts";
+import type { Batch } from "../../src/counter/data.ts";
 import type { PreparedLine } from "../../src/counter/sale.ts";
 import { CounterSession, type Problem, type Seller } from "../../src/counter/session.ts";
 import type { Core, Hit } from "../../src/counter/store.ts";
@@ -82,12 +83,16 @@ export type DeskOptions = {
   findCustomers: (text: string) => Promise<Regular[]>;
   /** Looks at the offline pass again before every payment. False: somebody has to sign in first. */
   maySell?: () => Promise<boolean>;
+  /** Called after every stored bill, so that it goes to the cloud at once. */
+  stored?: () => void;
   changed: () => void;
   now?: () => Date;
 };
 
 const MOST_STEPS = 40;
 const MOST_HITS = 5;
+/** With "Another batch", all of them can be picked with the keys 1 to 9. */
+const MOST_BATCHES = 8;
 const MOST_DOCTORS = 50;
 const MOST_DISCOUNT_PERCENT = 100;
 /** How long "saved" stays before the next customer. Typing or scanning ends it at once. */
@@ -567,6 +572,10 @@ export class Desk {
     } else if (problem.code === "rules_missing") {
       const detail = "The legal rules are not loaded on this computer. Ask for help before you sell anything.";
       this.ask({ tone: "red", title: "Selling is not possible", detail, rule: "", options: [again] });
+    } else if (problem.code === "needs_resume") {
+      const detail = "This computer came back from a backup. It needs internet once, to learn which bills were made after the backup.";
+      this.options.stored?.(); // This also asks the cloud.
+      this.ask({ tone: "amber", title: "One moment before selling", detail, rule: "", options: [again] });
     } else if (problem.code === "wrong_payment") {
       // The core compares the payment with the bill. They differ if the price has changed while the customer looked for the money.
       await this.session.setLines(this.session.state.lines);
@@ -580,7 +589,8 @@ export class Desk {
       return;
     } else if (problem.code === "expired" || problem.code === "unknown_batch") {
       const act = async (): Promise<void> => {
-        await this.session.setLines(this.session.state.lines.map((line) => ({ ...line, batch_id: null, override_reason: null })));
+        const { lines } = this.session.state;
+        await this.session.setLines(lines.map((line) => ({ ...line, batch_id: null, override_reason: null, is_in_hand: false })));
         await this.goOn();
       };
       const detail = "Expired stock is never sold.";
@@ -602,8 +612,9 @@ export class Desk {
     const { lines } = this.session.state;
     const data = await this.options.core.saleData([...new Set(lines.map((line) => line.product_id))]);
     for (const product of data.products) {
-      const own = lines.filter((line) => line.product_id === product.product_id);
-      const batches = data.batches.filter((batch) => batch.product_id === product.product_id && batch.units > 0);
+      const own = lines.filter((line) => line.product_id === product.product_id && line.is_in_hand !== true);
+      const known = data.batches.filter((batch) => batch.product_id === product.product_id);
+      const batches = known.filter((batch) => batch.units > 0);
       const isGood = (batch: (typeof batches)[number]) =>
         batch.recall !== "frozen" && (batch.expires_on === null || batch.expires_on >= this.today);
       const chosen = own.find((line) => line.batch_id !== null)?.batch_id ?? null;
@@ -621,11 +632,39 @@ export class Desk {
       }
       const leave = { text: "Leave it out", act: () => this.leaveOut(product.product_id) };
       const sellRest = { text: `Sell ${left}`, act: () => this.sellOnly(product.product_id, left) };
+      const inHand = known.filter(isGood);
+      const hold = { text: "The pack is in my hand", act: () => this.askWhichPack(product.product_id, inHand, left) };
       const title = left > 0 ? `Only ${left} ${product.name} left` : `No ${product.name} left`;
-      this.ask({ tone: "amber", title, detail: reasons.join(" "), rule: "", options: left > 0 ? [sellRest, leave] : [leave] });
+      const options = [...(left > 0 ? [sellRest] : []), ...(inHand.length > 0 ? [hold] : []), leave];
+      this.ask({ tone: "amber", title, detail: reasons.join(" "), rule: "", options });
       return true;
     }
     return false;
+  }
+
+  /**
+   * The stock says "none", but the seller holds the medicine. The pack is right and the stock is wrong, so it is sold.
+   *
+   * The batch must be the one on the pack: only then a recall reaches this customer later. Recalled and expired batches are not in the list.
+   */
+  private async askWhichPack(productId: string, batches: readonly Batch[], left: number): Promise<void> {
+    const sell = (batch: Batch) => async (): Promise<void> => {
+      this.keepStep();
+      const { lines } = this.session.state;
+      const units = lines.filter((line) => line.product_id === productId).reduce((sum, line) => sum + line.units, 0);
+      const first = lines.findIndex((line) => line.product_id === productId);
+      const reason = `Pack in hand, although the stock said ${left}`;
+      const changed = lines
+        .map((line, index) => (index === first ? { ...line, units, batch_id: batch.batch_id, override_reason: reason, is_in_hand: true } : line))
+        .filter((line, index) => index === first || line.product_id !== productId);
+      await this.session.setLines(changed);
+      await this.goOn();
+    };
+    const newestFirst = [...batches].sort((one, two) => (two.expires_on ?? "9999").localeCompare(one.expires_on ?? "9999"));
+    const options = newestFirst.slice(0, MOST_BATCHES).map((batch) => ({ text: batchText(batch), act: sell(batch) }));
+    options.push({ text: "Another batch: leave it out", act: () => this.leaveOut(productId) });
+    const detail = "Compare the number on the pack. The pharmacist will be asked to count the shelf.";
+    this.ask({ tone: "amber", title: "Which batch is on the pack?", detail, rule: "", options });
   }
 
   /** Lowers the lines of a product to `most` units together. */
@@ -965,6 +1004,7 @@ export class Desk {
       await this.checkAfterRefusal();
       return;
     }
+    this.options.stored?.();
     this.lastSale = session;
     this.done = { number: stored.number, payablePaise: last.sale.priced.payablePaise, changePaise, isPrinted: true };
     this.setMode("done");

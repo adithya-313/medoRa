@@ -158,6 +158,10 @@ SQL_FOR_ACTION = {
     "recall.read": "SELECT count(*) FROM batch_holds",
     "recall.handle": "INSERT INTO hold_decisions (tenant_id, hold_id, decision, reason, actor) "
     "VALUES (current_tenant_id(), %(hold)s, 'frozen', 'x', 'x')",
+    "sync.use": "INSERT INTO counters (tenant_id, counter_id, shop_id, letter) "
+    "VALUES (current_tenant_id(), gen_random_uuid(), %(shop)s, 'Y')",
+    "task.read": "SELECT count(*) FROM pharmacist_tasks",
+    "task.solve": "UPDATE pharmacist_tasks SET solved_at = now(), solved_by = 'x', solution = 'x'",
     "shop.manage": "UPDATE shops SET place = 'x' WHERE shop_id = %(shop)s",
 }
 INSERT_MOVEMENT = (
@@ -230,6 +234,11 @@ def add_recall_and_prescription(world: World, pharmacist_id: uuid.UUID) -> int:
             "INSERT INTO prescriptions (tenant_id, bill_id, prescriber_name, prescriber_address, prescriber_registration, "
             "patient_name, patient_address, reference, prescribed_on) VALUES (%s, %s, 'a', 'b', 'c', 'd', 'e', 'f', '2026-12-01')",
             (world.asha.tenant_id, world.bill_id),
+        )
+        # A task that the pharmacist has not solved yet.
+        admin.execute(
+            "INSERT INTO pharmacist_tasks (tenant_id, shop_id, kind, detail) VALUES (%s, %s, 'parked', 'x')",
+            (world.asha.tenant_id, world.asha.shop_id),
         )
         query = "SELECT max(hold_id) FROM batch_holds WHERE tenant_id = %s"
         return int(fetch_value(admin, query, (world.asha.tenant_id,)))

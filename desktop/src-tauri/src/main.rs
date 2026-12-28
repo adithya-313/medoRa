@@ -6,17 +6,21 @@
 // Without this line Windows would open a black console window next to the app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use medora_core::backup::{self, BackupReport};
 use medora_core::bill::{NewBill, Prescription};
 use medora_core::cloud::{self, Addresses, Answer, Request};
 use medora_core::device::SystemProtector;
 use medora_core::error::{Result, error};
+use medora_core::lan::{self, LAN_PORT, Lan};
 use medora_core::printer::{self, Printer};
 use medora_core::store::{History, Hit, SaleData, Store, StoredBill};
+use medora_core::sync::{Event, SyncState};
 use medora_core::vault::{KeyFile, Vault};
 use serde_json::Value;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
@@ -29,6 +33,11 @@ struct Counter {
     /// medoRa's server and its login page. None until the setup has found them.
     addresses: Mutex<Option<Addresses>>,
     open: Mutex<Option<Store>>,
+    /// A second connection to the same database, for everything that runs beside the selling. A long answer of the cloud is written there,
+    /// and meanwhile the search goes on.
+    background: Mutex<Option<Arc<Mutex<Store>>>>,
+    /// Counts up when this computer's part in the shop's network changes. A shop server with an older number stops.
+    lan_choice: Arc<AtomicU64>,
 }
 
 /// The store, locked for one command. A second command waits.
@@ -55,6 +64,32 @@ impl Counter {
         *self.addresses.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = found;
     }
 
+    fn background(&self) -> Result<Arc<Mutex<Store>>> {
+        let mut background = self.background.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if background.is_none() {
+            let (store, _) = open_existing(&self.folder)?.ok_or_else(|| error("not_set_up", "this counter is not set up yet"))?;
+            *background = Some(Arc::new(Mutex::new(store)));
+        }
+        background.clone().ok_or_else(|| error("not_set_up", "this counter is not set up yet"))
+    }
+
+    /// Runs something with the second connection.
+    fn in_background<T>(&self, work: impl FnOnce(&mut Store) -> Result<T>) -> Result<T> {
+        work(&mut self.background()?.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
+    }
+
+    /// Starts the shop server if this computer was chosen for it, and stops one that runs from before.
+    fn start_lan(&self) -> Result<()> {
+        let mine = self.lan_choice.fetch_add(1, Ordering::SeqCst) + 1;
+        if self.in_background(|store| Lan::read(store))? != Lan::Server {
+            return Ok(());
+        }
+        let (store, choice) = (self.background()?, Arc::clone(&self.lan_choice));
+        let listener = listen_patiently()?;
+        std::thread::spawn(move || lan::serve(&listener, &store, || choice.load(Ordering::SeqCst) == mine));
+        Ok(())
+    }
+
     fn database(&self) -> PathBuf {
         self.folder.join("counter.db")
     }
@@ -62,6 +97,18 @@ impl Counter {
     fn key_path(&self) -> PathBuf {
         self.folder.join("counter.key")
     }
+}
+
+/// Opens the port of the shop server. The one before may need a moment to close it.
+fn listen_patiently() -> Result<std::net::TcpListener> {
+    let address = format!("0.0.0.0:{LAN_PORT}");
+    for _ in 0..10 {
+        if let Ok(listener) = lan::listen(&address) {
+            return Ok(listener);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    lan::listen(&address)
 }
 
 /// Writes a file so that there is always either the old or the new one, also after a power cut.
@@ -98,7 +145,7 @@ fn is_set_up(counter: State<'_, Counter>) -> bool {
 
 /// First start: makes key and database and loads the shop's data. Returns the recovery code, which is shown once and never again.
 #[tauri::command]
-fn set_up(counter: State<'_, Counter>, letter: String, data: String) -> Result<String> {
+fn set_up(counter: State<'_, Counter>, letter: String, counter_id: String, data: String) -> Result<String> {
     let mut opened = counter.lock();
     if opened.0.is_some() || counter.key_path().exists() {
         return Err(error("already_there", "this counter is already set up"));
@@ -111,6 +158,7 @@ fn set_up(counter: State<'_, Counter>, letter: String, data: String) -> Result<S
     let prepared = Store::open(&counter.database(), vault).and_then(|mut store| {
         store.load(&data)?;
         store.set_counter_letter(&letter)?;
+        store.set_counter_id(&counter_id)?;
         store.set_setting("addresses", &serde_json::to_string(&counter.addresses()?)?)?;
         write_safely(&counter.key_path(), &serde_json::to_vec(&key_file)?)?;
         Ok(store)
@@ -209,9 +257,52 @@ fn show_customer_screen(app: AppHandle) -> Result<()> {
     Ok(())
 }
 
-#[tauri::command]
-fn load_data(counter: State<'_, Counter>, data: String) -> Result<()> {
-    counter.lock().store()?.load(&data)
+/// How far this counter and the cloud know each other.
+#[tauri::command(async)]
+fn sync_state(counter: State<'_, Counter>) -> Result<SyncState> {
+    counter.in_background(|store| store.sync_state())
+}
+
+#[tauri::command(async)]
+fn outbox(counter: State<'_, Counter>) -> Result<Vec<Event>> {
+    counter.in_background(|store| store.outbox())
+}
+
+#[tauri::command(async)]
+fn acknowledge(counter: State<'_, Counter>, last: BTreeMap<String, i64>) -> Result<()> {
+    counter.in_background(|store| store.acknowledge(&last))
+}
+
+#[tauri::command(async)]
+fn apply_changes(counter: State<'_, Counter>, data: String, asked_from: Option<i64>) -> Result<()> {
+    counter.in_background(|store| store.apply_changes(&data, asked_from))
+}
+
+#[tauri::command(async)]
+fn edit_contact(counter: State<'_, Counter>, contact: Value) -> Result<()> {
+    counter.in_background(|store| store.edit_contact(contact))
+}
+
+/// Compares everything with the shop server. False: this computer calls nobody.
+#[tauri::command(async)]
+fn talk_to_shop(counter: State<'_, Counter>) -> Result<bool> {
+    let Lan::Client { address } = counter.in_background(|store| Lan::read(store))? else {
+        return Ok(false);
+    };
+    lan::exchange(&address, &*counter.background()?)?;
+    Ok(true)
+}
+
+/// This computer's part in the shop's network, and its address for the other counters.
+#[tauri::command(async)]
+fn lan_choice(counter: State<'_, Counter>) -> Result<(Lan, Option<String>)> {
+    Ok((counter.in_background(|store| Lan::read(store))?, lan::own_address()))
+}
+
+#[tauri::command(async)]
+fn choose_lan(counter: State<'_, Counter>, choice: Lan) -> Result<()> {
+    counter.in_background(|store| choice.keep(store))?;
+    counter.start_lan()
 }
 
 #[tauri::command]
@@ -287,7 +378,18 @@ fn main() {
             fs::create_dir_all(&folder)?;
             let store = open_existing(&folder)?.map(|(store, _)| store);
             let addresses = Mutex::new(store.as_ref().map(kept_addresses).transpose()?.flatten());
-            app.manage(Counter { folder, addresses, open: Mutex::new(store) });
+            let counter = Counter {
+                folder,
+                addresses,
+                open: Mutex::new(store),
+                background: Mutex::new(None),
+                lan_choice: Arc::new(AtomicU64::new(0)),
+            };
+            // Before the setup there is nothing to serve. A taken port must not stop the app: selling goes on without the other counters.
+            if let Err(problem) = counter.start_lan() {
+                eprintln!("the shop server does not run: {problem}");
+            }
+            app.manage(counter);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -301,7 +403,14 @@ fn main() {
             show_customer_screen,
             set_up,
             restore,
-            load_data,
+            sync_state,
+            outbox,
+            acknowledge,
+            apply_changes,
+            edit_contact,
+            talk_to_shop,
+            lan_choice,
+            choose_lan,
             shop,
             search,
             products_with_gtin,

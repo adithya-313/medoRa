@@ -9,7 +9,7 @@
  * work of the app's core (desktop/core/src/store.rs), which checks the stock once more.
  */
 
-import { chooseBatches, type BatchStock } from "../billing/fefo.ts";
+import { chooseBatches, isExpired, type BatchStock } from "../billing/fefo.ts";
 import { priceCart, type CartLine, type PricedBill } from "../billing/pricing.ts";
 import { decide, readRule, worst, type Decision, type Outcome } from "../compliance/rules.ts";
 import type { Batch, Product, SaleData } from "./data.ts";
@@ -34,6 +34,8 @@ export type WantedLine = {
   batch_id: string | null;
   override_reason: string | null;
   scanned_code: string | null;
+  /** The seller holds the packs of batch `batch_id`. Then they are sold, even if the stock says that there are none. */
+  is_in_hand?: boolean;
 };
 
 export type Sale = {
@@ -53,6 +55,7 @@ export type PreparedLine = {
   units: number;
   cartLine: CartLine;
   overrideReason: string | null;
+  isInHand: boolean;
   scannedCode: string | null;
   prescriptionClass: string;
   decisions: Decision[];
@@ -80,6 +83,26 @@ export class SaleError extends Error {
   }
 }
 
+/**
+ * Step 1 for packs that the seller holds: exactly the batch that is printed on them, whatever the stock says.
+ *
+ * The stock is only a calculation, and it can be wrong: a delivery was not typed in, or somebody counted wrongly. Expired and recalled
+ * batches stay forbidden. The cloud later asks the pharmacist to count the shelf (cloud/sync/tasks.py).
+ */
+function takeFromHand(stock: readonly BatchStock[], wanted: WantedLine, day: string): { batchId: string; units: number } {
+  const batch = stock.find((candidate) => candidate.batchId === wanted.batch_id);
+  if (batch === undefined) {
+    throw new SaleError("unknown_batch", "this shop has no such batch of the product");
+  }
+  if (isExpired(batch, day)) {
+    throw new SaleError("expired", "an expired batch is never sold");
+  }
+  if (!Number.isSafeInteger(wanted.units) || wanted.units < 1) {
+    throw new SaleError("not_enough", "at least one unit must be sold");
+  }
+  return { batchId: batch.batchId, units: wanted.units };
+}
+
 /** Step 1 for one wanted line. `taken` holds what earlier lines already took, so that nothing is sold twice on one bill. */
 function chooseLines(data: SaleData, wanted: WantedLine, day: string, taken: Map<string, number>): PreparedLine[] {
   const product = data.products.find((candidate) => candidate.product_id === wanted.product_id);
@@ -91,8 +114,10 @@ function chooseLines(data: SaleData, wanted: WantedLine, day: string, taken: Map
     const units = batch.units - (taken.get(batch.batch_id) ?? 0);
     return { batchId: batch.batch_id, units, expiresOn: batch.expires_on };
   });
+  const isInHand = wanted.is_in_hand === true;
   const override = wanted.batch_id === null ? null : { batchId: wanted.batch_id, reason: wanted.override_reason ?? "" };
-  return chooseBatches(stock, wanted.units, day, override).map((pick) => {
+  const picks = isInHand ? [takeFromHand(stock, wanted, day)] : chooseBatches(stock, wanted.units, day, override);
+  return picks.map((pick) => {
     taken.set(pick.batchId, (taken.get(pick.batchId) ?? 0) + pick.units);
     const batch = batches.find((candidate) => candidate.batch_id === pick.batchId) as Batch;
     return {
@@ -108,6 +133,7 @@ function chooseLines(data: SaleData, wanted: WantedLine, day: string, taken: Map
         discountBasisPoints: wanted.discount_basis_points,
       },
       overrideReason: override === null ? null : override.reason,
+      isInHand,
       scannedCode: wanted.scanned_code,
       prescriptionClass: legalStateOn(product, day).prescription_class,
       decisions: [],

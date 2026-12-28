@@ -4,8 +4,8 @@ One page. The session prompt's hard rules stay above this file.
 
 ## Purpose
 Software for Kerala medical stores: a counter app that also works without internet, an owner app, and an admin app for
-medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 7 are built; the tests of Phase 7 with real
-devices and cashiers are open. Nothing is live yet.
+medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 8 are built; the tests of Phase 7 with real
+devices and cashiers, and the speed of Phase 8 on real Windows computers, are open. Nothing is live yet.
 
 ## Parts and data flow
 ```
@@ -21,6 +21,9 @@ desktop / owner / admin app -> cloud/ (FastAPI) -> PostgreSQL 17
 - `cloud/billing` prices, tax, bills, returns and customer credit; `desktop/src/billing` the same sums for the counter.
 - `cloud/compliance` legal rules, approvals, registers; `cloud/recalls` alerts and frozen batches; `desktop/src/compliance` the same
   rules for the counter.
+- `cloud/sync` + `desktop/core/src/sync.rs`, `lan.rs` + `desktop/src/sync`: selling without internet and becoming one again. What happens when
+  copies differ is written in `docs/sync/conflict-rules.md`.
+- `tools/trial` a complete medoRa on one computer with an invented shop. `tools/chaos` + `desktop/chaos` three counters on bad lines, and a judge.
 - `showcase/` one live proof page per phase. `bench/` + `docs/adr/` decisions.
 
 ## Commands
@@ -33,7 +36,10 @@ uv run pytest -p no:cacheprovider -m unit            # seconds
 uv run pytest -p no:cacheprovider -m integration     # needs Docker, or MEDORA_TEST_POSTGRES_URL (not for Keycloak)
 npm run build:screens && cd desktop && cargo clippy --all-targets && cargo test   # the counter's core
 uv run --group mutation python -m tools.ci.mutation_gate   # Linux only
-uv run python -m showcase run --phase 6
+uv run python -m showcase run --phase 8
+cd desktop && cargo build --release -p medora-core --bin drive   # needed by the next line and by tests/integration/test_chaos.py
+uv run python -m tools.chaos.run                     # 600 operations; --operations 10000 is the exit gate
+uv run python -m tools.trial.server                  # to try the counter app
 ```
 Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nightly workflow runs mutation tests and showcases.
 
@@ -46,14 +52,18 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 5. The API connects only with a login of the role `medora_app`, never as superuser.
 6. Money is whole paise. Times have a time zone. Tables of the cloud are created only by migrations, those of
    the counter only by `desktop/core/src/schema.sql`.
-7. Bill numbers have no gaps, a repeated request never makes a second bill, and nothing is sold that is not there.
+7. Bill numbers have no gaps, and a repeated request or event never makes a second bill. Nothing is sold that is not there, with one exception:
+   a pack in the seller's hand is sold by a counter although the stock says zero. Then the stock is negative and the pharmacist gets a task.
+   Expired, recalled and banned medicines are never sold.
 8. No real shop uses billing before a pharmacist or accountant has checked `docs/billing/bills-to-check.md`. The owner decided
    on 27 December 2026 to merge Phase 5 without that check, because no shop uses medoRa yet.
 9. Safety warnings about medicines are shown; the pharmacist decides (owner's ruling). They never lock the checkout. Only what the law
    forbids is blocked: rules with `outcome: block` in `compliance_rules.yaml`, each with its paragraph, and batches frozen by a recall.
 10. Every sale of a prescription medicine stands in its register, in the same transaction as the bill. Serial numbers have no gaps.
 11. Python and TypeScript decide the same. After a change of a rule or price, write the shared cases again (`desktop/README.md`).
-12. At the counter, patients' data is stored only encrypted, and a finished bill is never changed or deleted.
+12. What a counter has done without internet is never refused by the cloud and never lost: it is stored, or kept whole as a parked event, and
+    what is wrong with it becomes a task. Events are numbered per counter without gaps.
+13. At the counter, patients' data is stored only encrypted, and a finished bill is never changed or deleted.
 
 ## Budgets
 - Stock at 10 million rows: one product 10 ms, whole list 200 ms, 500 writes/s (ADR-004).
@@ -61,6 +71,7 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 - Counter, on a computer with 4 GB: start 4 s, search after a keystroke 100 ms with 100,000 products, scan to line 150 ms, bill saved and
   printed 1.5 s, idle memory 200 MB. Not proved yet: no such computer was measured.
 - Mutation score at least 80% (ADR-003). No new survivors compared with the baseline.
+- After the internet comes back: 95 of 100 waiting bills in the cloud within 10 s, with 100 bills per counter. Not proved yet on real Windows computers.
 - Speed numbers come only from the owner's laptop.
 
 ## Frozen

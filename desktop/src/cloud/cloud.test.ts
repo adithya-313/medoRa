@@ -106,6 +106,19 @@ describe("the cloud", () => {
     assert.strictEqual(read(headerOf(request, "DPoP"), 1)["htu"], "https://api.example.in/shops/shop-1/registers/schedule_h1");
   });
 
+  it("asks once more with a new proof when the line has delivered a request twice, and gives up after that", async () => {
+    let refusals = 1;
+    const { network, requests } = pretend(() => ((refusals -= 1) >= 0 ? { status: 401, body: '{"detail": "already sent once"}' } : { status: 200, body: "[]" }));
+    const cloud = new Cloud(network, ADDRESSES, await DeviceKey.create(), FRESH, async () => undefined, () => NOW);
+    assert.deepStrictEqual(await cloud.shops(), []);
+    const sent = requests.filter(({ url }) => url.endsWith("/shops"));
+    const [first, second] = sent.map((request) => read(headerOf(request, "DPoP"), 1)["jti"]);
+    assert.deepStrictEqual([sent.length, first === second], [2, false]);
+    refusals = 5;
+    const error = await cloud.shops().catch((problem: unknown) => problem);
+    assert.deepStrictEqual([isSignedOut(error), refusals], [true, 3]);
+  });
+
   it("never writes a name that somebody searches for into the address", async () => {
     const { network, requests } = pretend(() => ({ status: 200, body: "[]" }));
     const cloud = new Cloud(network, ADDRESSES, await DeviceKey.create(), FRESH, async () => undefined, () => NOW);

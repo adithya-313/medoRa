@@ -1,0 +1,46 @@
+{
+  "candidate": "crsqlite",
+  "operations": 10000,
+  "seed": 20261228,
+  "selling_seconds": 30.455,
+  "healing_seconds": 0.535,
+  "h1_lost": 0,
+  "h2_foreign_or_doubled": 0,
+  "h3_hashes": {
+    "wanted": "34bf869b4affb231",
+    "cloud": "34bf869b4affb231",
+    "counters": [
+      "34bf869b4affb231",
+      "34bf869b4affb231",
+      "34bf869b4affb231"
+    ]
+  },
+  "h3_all_equal": true,
+  "h4_forged_bill_was_believed": true,
+  "lines": [
+    {
+      "connections": 410,
+      "cut": 174,
+      "lost": 27,
+      "halfLost": 22,
+      "doubled": 15,
+      "late": 11
+    },
+    {
+      "connections": 377,
+      "cut": 170,
+      "lost": 17,
+      "halfLost": 25,
+      "doubled": 18,
+      "late": 13
+    },
+    {
+      "connections": 382,
+      "cut": 200,
+      "lost": 17,
+      "halfLost": 20,
+      "doubled": 13,
+      "late": 14
+    }
+  ]
+}
