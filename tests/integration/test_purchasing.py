@@ -248,8 +248,19 @@ def test_from_near_expiry_to_the_credit_note(buyer: Buyer) -> None:
         add_credit, buyer.tenant_id, buyer.shop_id, buyer.supplier_id, "CN-2", later, 68_000, "test"
     )
     assert matched == claim  # Exactly what was missing.
+    # A third note for a claim that is paid in full belongs to something else.
+    third, _ = buyer.do(
+        add_credit, buyer.tenant_id, buyer.shop_id, buyer.supplier_id, "CN-3", later, 500, "test"
+    )
+    with pytest.raises(PurchaseError) as error:
+        buyer.do(match_credit, third, claim, "test")
+    assert error.value.code == "wrong_step"
     found = buyer.do(read_claim, claim, later)
-    assert (found["state"], found["missing_paise"], len(found["credits"])) == (claims.CREDITED, 0, 2)
+    assert (found["state"], found["missing_paise"], sum(note["is_used"] for note in found["credits"])) == (
+        claims.CREDITED,
+        0,
+        2,
+    )
 
 
 def test_what_cannot_be_claimed(buyer: Buyer) -> None:

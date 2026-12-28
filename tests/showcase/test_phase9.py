@@ -23,7 +23,9 @@ GOOD = MatchRate(1_000, 569, (), 1_000, (("dolo", None),))
 
 def runner(arguments: list[str], timeout_seconds: int) -> CommandResult:
     """Pretends that all tests have passed."""
-    return CommandResult(arguments=arguments, exit_code=0, output="3 passed", seconds=0.1, timed_out=False, error="")
+    return CommandResult(
+        arguments=arguments, exit_code=0, output="3 passed", seconds=0.1, timed_out=False, error=""
+    )
 
 
 def test_nothing_ran_means_not_run() -> None:

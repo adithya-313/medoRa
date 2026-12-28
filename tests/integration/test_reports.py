@@ -97,8 +97,9 @@ def test_a_random_month_adds_up_to_the_paisa(buyer: Buyer) -> None:
         bill = sell(buyer, *lines, when=when, **extra)
         if number % 4 == 0:
             give_back(buyer, bill, {1: 1}, when + timedelta(minutes=5))
+    # Another amount than in November. Otherwise a report in the wrong time zone would swap one bill for an equal one.
     for when in (datetime(2026, 12, 31, 18, 29, tzinfo=UTC), datetime(2026, 12, 31, 18, 31, tzinfo=UTC)):
-        sell(buyer, WantedLine(products[1], 10), when=when)
+        sell(buyer, WantedLine(products[1], 20), when=when)
 
     sales = buyer.do(sales_report, buyer.shop_id, FIRST, LAST)
     inside = "WHERE bills.tenant_id = %s AND billed_at >= '2026-12-01 00:00+05:30' AND billed_at < '2027-01-01 00:00+05:30'"
