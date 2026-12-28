@@ -159,9 +159,13 @@ class Receiver:
             seller = read_seller(content["pass"], self.keys, self.issuer, self.tenant_id, self.shop_id)
             if not is_clock(event.hlc):
                 raise ValueError("the clock is unreadable")
-            with tenant_transaction(
-                self.connection, self.tenant_id, acting_as=seller.acting_as
-            ) as connection:
+            # pipeline(): a statement whose answer we do not read is not sent alone, but together with the next one whose answer we do read. A
+            # bill needs about 20 statements, and with this the network is crossed about 8 times instead of 20. An error of a statement
+            # arrives a little later than usual, but always before the transaction is saved, because all answers are read at the end.
+            with (
+                tenant_transaction(self.connection, self.tenant_id, acting_as=seller.acting_as) as connection,
+                connection.pipeline(),
+            ):
                 letter = self.next_in_line(connection, event)
                 if letter is None:
                     return KNOWN

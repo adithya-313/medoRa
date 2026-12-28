@@ -14,7 +14,7 @@ machine of GitHub.
 
 | candidate | hard rules broken | bills lost / too many | seconds until all copies agree | lines we have to keep | more programs on the server | licence |
 | --- | --- | --- | --- | --- | --- | --- |
-| our outbox | none | 0 / 0 | 105 | 804 | none | our own |
+| our outbox | none | 0 / 0 | 105 | 805 | none | our own |
 | Electric | none | 0 / 0 | 2 | 146 | Electric | Apache 2.0 |
 | PowerSync | none | 0 / 0 | 58 | 145 | PowerSync service, its own database | service: FSL (not for a competing product), library: Apache 2.0 |
 | cr-sqlite | H4 (a changed bill was believed) | 0 / 0 | 1 | 96 | a SQLite node beside PostgreSQL | MIT or Apache 2.0, last release January 2024 |
