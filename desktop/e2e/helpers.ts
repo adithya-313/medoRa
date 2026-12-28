@@ -13,7 +13,7 @@ export class Counter {
   }
 
   get line(): Locator {
-    return this.page.locator("input");
+    return this.page.locator("input:not([type=file])");
   }
 
   get main(): Locator {

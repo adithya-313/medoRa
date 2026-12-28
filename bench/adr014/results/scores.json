@@ -1,0 +1,32 @@
+{
+  "seed": 20261228,
+  "suppliers": 60,
+  "shops": 40,
+  "months": 24,
+  "candidates": {
+    "v1": {
+      "auc": 0.5288,
+      "auc_new_suppliers": 0.4503,
+      "calibration_error": 0.0385,
+      "deliveries": 2922,
+      "deliveries_new_suppliers": 135,
+      "share_bad": 0.2409
+    },
+    "bayes": {
+      "auc": 0.6302,
+      "auc_new_suppliers": 0.5481,
+      "calibration_error": 0.0389,
+      "deliveries": 2922,
+      "deliveries_new_suppliers": 135,
+      "share_bad": 0.2409
+    },
+    "boosted": {
+      "auc": 0.6299,
+      "auc_new_suppliers": 0.4938,
+      "calibration_error": 0.0659,
+      "deliveries": 2922,
+      "deliveries_new_suppliers": 135,
+      "share_bad": 0.2409
+    }
+  }
+}

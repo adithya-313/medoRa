@@ -53,15 +53,15 @@ class RequestLimits:
 
     Attributes:
         body_bytes: Largest request body. The biggest real one, a stock movement, has less than 1 KB.
-        events_bytes: Largest request to EVENTS_PATH, where a counter sends many bills at once. The counter fills a request with about
-            400 KB (MAX_MESSAGE in desktop/core/src/sync.rs); a single bill with 500 lines can have 300 KB and goes alone.
+        large_bytes: Largest request to one of LARGE_PATHS. A counter fills a request with about 400 KB (MAX_MESSAGE in
+            desktop/core/src/sync.rs). A file of 1 MB, a list of about 10,000 products, becomes 1.4 MB on its way.
         json_depth: How deep JSON may be nested. Real requests use 1; extreme nesting makes parsers crash.
         requests_per_address: Requests per minute from one internet address. A shop with several tills shares one.
         requests_per_person: Requests per minute from one signed-in person. A fast cashier scans about one item a second.
     """
 
     body_bytes: int = 64 * 1024
-    events_bytes: int = 1_500_000
+    large_bytes: int = 1_500_000
     json_depth: int = 10
     requests_per_address: int = 1200
     requests_per_person: int = 300

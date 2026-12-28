@@ -2,14 +2,22 @@ import { useEffect, useMemo, useReducer, type ReactElement } from "react";
 import { BillingScreen } from "./billing/BillingScreen.tsx";
 import { Desk } from "./billing/desk.ts";
 import { Office, OfficeContext, type ScreenName } from "./office.ts";
+import { ClaimsScreen } from "./screens/ClaimsScreen.tsx";
 import { CounterScreen } from "./screens/CounterScreen.tsx";
+import { CountScreen } from "./screens/CountScreen.tsx";
 import { CustomerChannel, customerView } from "./screens/CustomerScreen.tsx";
+import { DeliveryScreen } from "./screens/DeliveryScreen.tsx";
+import { ImportScreen } from "./screens/ImportScreen.tsx";
+import { LogScreen } from "./screens/LogScreen.tsx";
+import { OrdersScreen } from "./screens/OrdersScreen.tsx";
 import { PackScreen } from "./screens/PackScreen.tsx";
 import { RecallsScreen } from "./screens/RecallsScreen.tsx";
 import { RegistersScreen } from "./screens/RegistersScreen.tsx";
+import { ReportsScreen } from "./screens/ReportsScreen.tsx";
 import { ReturnsScreen } from "./screens/ReturnsScreen.tsx";
 import { SetupScreen } from "./screens/SetupScreen.tsx";
 import { SignInScreen } from "./screens/SignInScreen.tsx";
+import { SuppliersScreen } from "./screens/SuppliersScreen.tsx";
 import { TasksScreen } from "./screens/TasksScreen.tsx";
 import type { World } from "./world.ts";
 
@@ -31,6 +39,14 @@ function CurrentScreen({ office, desk }: { office: Office; desk: Desk }): ReactE
     recalls: <RecallsScreen />,
     registers: <RegistersScreen />,
     tasks: <TasksScreen />,
+    delivery: <DeliveryScreen />,
+    orders: <OrdersScreen />,
+    suppliers: <SuppliersScreen />,
+    claims: <ClaimsScreen />,
+    count: <CountScreen />,
+    reports: <ReportsScreen />,
+    import: <ImportScreen />,
+    log: <LogScreen />,
     counter: <CounterScreen />,
   };
   return screens[office.screen];

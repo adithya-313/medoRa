@@ -7,6 +7,8 @@ import type { Bill, FoundBill, Recall, RegisterRow, ShopTask } from "../../src/c
 import { sha256, toBase64Url } from "../../src/cloud/device.ts";
 import type { Answer, Request } from "../../src/cloud/login.ts";
 
+import { DemoStore } from "./store.ts";
+
 export const API = "https://demo.medora.test";
 export const ISSUER = "https://login.medora.test/realms/medora";
 const ANSWER_MILLISECONDS = 60;
@@ -50,6 +52,8 @@ export class DemoCloud {
   role: "pharmacist" | "cashier" = "pharmacist";
   hasInvitation = true;
   now: () => Date = () => new Date();
+  /** Orders, deliveries, suppliers, claims, counting, reports and files. */
+  readonly store = new DemoStore();
   /** The data file for the setup; the pretended core does not read it. */
   data = "{}";
   private keys: Promise<CryptoKeyPair> | null = null;
@@ -103,9 +107,12 @@ export class DemoCloud {
     // A little time, as with a real server. So the tests also see what happens while the screen waits.
     await new Promise((done) => setTimeout(done, ANSWER_MILLISECONDS));
     this.requests.push({ method: request.method, path: pathname, body });
-    const found = await this.route(request, pathname, searchParams, body ?? {});
+    const found = (await this.route(request, pathname, searchParams, body ?? {})) ?? this.store.answer(request.method, pathname.split("/").slice(1), searchParams, body ?? {});
     if (found === undefined) {
       return { status: 404, body: JSON.stringify({ detail: `the demo has no ${pathname}` }) };
+    }
+    if (typeof found === "object" && found !== null && "status" in found && "body" in found) {
+      return found as Answer; // A refusal (demo/store.ts).
     }
     return { status: 200, body: typeof found === "string" ? found : JSON.stringify(found) };
   }
@@ -144,7 +151,7 @@ export class DemoCloud {
     }
     switch (third) {
       case undefined:
-        return parts[1] === undefined ? [{ shop_id: "demo-shop", name: "Lakshmi Medicals" }] : undefined;
+        return first === "shops" && parts[1] === undefined ? [{ shop_id: "demo-shop", name: "Lakshmi Medicals" }] : undefined;
       case "counters":
         return body;
       case "sync":

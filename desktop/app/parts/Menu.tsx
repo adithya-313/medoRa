@@ -8,6 +8,14 @@ const SCREENS: readonly [ScreenName, string][] = [
   ["recalls", "Recalls"],
   ["registers", "Registers"],
   ["tasks", "To check"],
+  ["delivery", "Add a delivery"],
+  ["orders", "Orders"],
+  ["suppliers", "Suppliers"],
+  ["claims", "Expiry claims"],
+  ["count", "Stock count"],
+  ["reports", "Reports and GST"],
+  ["import", "Bring in a file"],
+  ["log", "Who did what"],
   ["counter", "This counter"],
 ];
 
