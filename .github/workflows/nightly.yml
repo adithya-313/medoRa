@@ -91,6 +91,7 @@ jobs:
         working-directory: desktop
       - run: uv run --frozen python -m showcase run --phase 1
         env:
+          MEDORA_DRIVE: ${{ github.workspace }}/desktop/target/release/drive
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Also runs when Phase 1 failed, so one night shows the state of all.
       - if: ${{ !cancelled() }}
