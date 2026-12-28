@@ -15,8 +15,12 @@ Every function expects to be called inside tenant_transaction.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Sequence
 from datetime import datetime
+from typing import Any
 from uuid import UUID, uuid5
+
+from psycopg import Cursor
 
 from cloud.audit.log import append_entry
 from cloud.database.connection import Connection
@@ -120,19 +124,66 @@ def record_movement(connection: Connection, tenant_id: UUID, movement: NewMoveme
         IdempotencyConflictError: If the key was already used for a different movement.
         psycopg.errors.IntegrityError: If the database refuses the movement.
     """
+    return record_movements(connection, tenant_id, [movement])[0]
+
+
+def record_movements(
+    connection: Connection, tenant_id: UUID, movements: Sequence[NewMovement]
+) -> list[RecordedMovement]:
+    """Add several movements, for example all lines of one bill. Every one is recorded exactly as by record_movement.
+
+    First all movements go into the ledger, then all entries into the audit log. The first audit entry locks the end of the pharmacy's
+    chain until the transaction ends, and everybody else in this pharmacy who changes stock waits for it. So it comes as late as possible.
+
+    Example: a bill with 3 lines. Before: movement, entry, movement, entry, movement, entry; the chain was locked during 5 of these 6
+    steps. Now: 3 movements, then 3 entries; it is locked during 3.
+
+    Args:
+        connection: Connection inside tenant_transaction for the same tenant.
+        tenant_id: Whose stock changes.
+        movements: What happened, in the order in which it should stand in the audit log.
+
+    Returns:
+        One answer per movement, in the same order.
+
+    Raises:
+        The same as record_movement. Nothing of the transaction may be kept then.
+    """
+    # Sending and reading are two steps. On a connection in pipeline mode, all are sent together and the network is crossed once.
+    sent = [send_movement(connection, tenant_id, movement) for movement in movements]
+    recorded = [
+        read_answer(connection, movement, answer) for movement, answer in zip(movements, sent, strict=True)
+    ]
+    for movement, result in zip(movements, recorded, strict=True):
+        if not result.already_recorded:
+            note_in_audit_log(connection, movement, result.movement_id)
+    return recorded
+
+
+def send_movement(connection: Connection, tenant_id: UUID, movement: NewMovement) -> Cursor[Any]:
+    """Send one movement to the database. Its answer is read later, by read_answer."""
     if movement.occurred_at.tzinfo is None:
         raise ValueError("occurred_at needs a time zone")
     # The dataclass attributes and MOVEMENT_COLUMNS are in the same order.
     values = dataclasses.astuple(movement)
     placeholders = ", ".join(["%s"] * len(values))
-    row = connection.execute(
+    return connection.execute(
         f"""
         INSERT INTO stock_movements (tenant_id, {MOVEMENT_COLUMNS}) VALUES (%s, {placeholders})
         ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
         RETURNING movement_id
         """,
         (tenant_id, *values),
-    ).fetchone()
+    )
+
+
+def read_answer(connection: Connection, movement: NewMovement, answer: Cursor[Any]) -> RecordedMovement:
+    """Read what the database said to a movement: its new number, or that the key is known already.
+
+    Raises:
+        IdempotencyConflictError: If the key was already used for a different movement.
+    """
+    row = answer.fetchone()
     if row is None:
         # Nothing was inserted, so the key already exists. Is it the same movement again, or a different one?
         movement_id, stored = find_by_key(connection, movement.idempotency_key)
@@ -141,8 +192,11 @@ def record_movement(connection: Connection, tenant_id: UUID, movement: NewMoveme
         if stored != dataclasses.replace(movement, actor=stored.actor):
             raise IdempotencyConflictError(f"key {movement.idempotency_key} belongs to another movement")
         return RecordedMovement(movement_id, already_recorded=True)
+    return RecordedMovement(int(row[0]), already_recorded=False)
 
-    movement_id = int(row[0])
+
+def note_in_audit_log(connection: Connection, movement: NewMovement, movement_id: int) -> None:
+    """Write the audit entry that belongs to a new movement."""
     append_entry(
         connection,
         actor=movement.actor,
@@ -159,7 +213,6 @@ def record_movement(connection: Connection, tenant_id: UUID, movement: NewMoveme
             "corrects_movement_id": movement.corrects_movement_id,
         },
     )
-    return RecordedMovement(movement_id, already_recorded=False)
 
 
 def record_transfer(

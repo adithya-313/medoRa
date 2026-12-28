@@ -26,7 +26,7 @@ from cloud.billing.storage import (
 from cloud.compliance.approvals import content_fingerprint, store_approval
 from cloud.compliance.facts import Prescription
 from cloud.database.connection import Connection, apply_settings
-from cloud.stock.ledger import NewMovement, record_movement
+from cloud.stock.ledger import NewMovement, record_movements
 from cloud.sync.sellers import Seller
 from cloud.sync.tasks import add_task
 
@@ -150,23 +150,22 @@ def store_synced_sale(
         add_task(connection, tenant_id, shop_id, "approved_off_duty", off_duty, bill_id=bill_id)
     # From here on we hold the end of the pharmacy's audit chain, and every other sale of this pharmacy waits. So this comes last. When three
     # counters send a whole day at once, it makes the difference between working side by side and one after the other.
-    for position, line in enumerate(lines):
-        record_movement(
-            connection,
-            tenant_id,
-            NewMovement(
-                shop_id=shop_id,
-                product_id=UUID(line["product_id"]),
-                batch_id=UUID(line["batch_id"]),
-                movement_type="sold",
-                quantity=-line["units"],
-                actor=seller.actor,
-                occurred_at=billed_at,
-                idempotency_key=uuid5(bill_id, f"line {position}"),
-                reference=bill.number,
-                reason=line["override_reason"],
-            ),
+    movements = [
+        NewMovement(
+            shop_id=shop_id,
+            product_id=UUID(line["product_id"]),
+            batch_id=UUID(line["batch_id"]),
+            movement_type="sold",
+            quantity=-line["units"],
+            actor=seller.actor,
+            occurred_at=billed_at,
+            idempotency_key=uuid5(bill_id, f"line {position}"),
+            reference=bill.number,
+            reason=line["override_reason"],
         )
+        for position, line in enumerate(lines)
+    ]
+    record_movements(connection, tenant_id, movements)
     details = {
         "number": bill.number,
         "payable_paise": bill.payable_paise,

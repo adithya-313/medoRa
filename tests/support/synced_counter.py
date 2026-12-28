@@ -5,13 +5,14 @@ from __future__ import annotations
 import dataclasses
 import json
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 from cloud.billing.pricing import Cart, CartLine, price_cart
-from cloud.database.connection import ActingAs, connect_as_app
+from cloud.database.connection import ActingAs, Connection, connect_as_app
 from cloud.identity.offline_pass import OfflineKeys, rotate_key, sign_pass
 from cloud.sync.changes import changes_since
 from cloud.sync.clock import clock_at
@@ -127,10 +128,16 @@ class SyncedCounter:
         }
         return self.event("contact.edited", content, at)
 
-    def send(self, *events: Event, sender: ActingAs | None = None) -> list[str]:
-        """Bring events to the cloud. The cashier sends, unless somebody else is named."""
+    def send(
+        self,
+        *events: Event,
+        sender: ActingAs | None = None,
+        prepare: Callable[[Connection], None] = lambda connection: None,
+    ) -> list[str]:
+        """Bring events to the cloud. The cashier sends, unless somebody else is named. `prepare` may do something with the connection first."""
         shop = self.shop
         with connect_as_app(shop.billing.app_url) as connection:
+            prepare(connection)
             receiver = Receiver(
                 connection,
                 shop.tenant_id,

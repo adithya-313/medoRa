@@ -6,6 +6,7 @@ import dataclasses
 import threading
 import uuid
 from collections.abc import Generator
+from contextlib import nullcontext
 from datetime import datetime
 
 import psycopg
@@ -20,6 +21,7 @@ from cloud.stock.ledger import (
     NewMovement,
     current_stock,
     record_movement,
+    record_movements,
     record_transfer,
 )
 from tests.support.stock_reference import calculate_stock
@@ -255,6 +257,25 @@ def test_a_movement_and_its_audit_entry_are_saved_together(app: Connection, phar
             raise RuntimeError("power cut")
     with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         assert app.execute(count).fetchone() == before
+
+
+@pytest.mark.parametrize("in_one_go", [False, True])
+def test_several_movements_at_once_are_recorded_like_single_ones(
+    app: Connection, pharmacy: Pharmacy, in_one_go: bool
+) -> None:
+    """The answers and the audit entries stand in the order of the movements, and one that was known already gets no second entry."""
+    known, first, second = pharmacy.movement(), pharmacy.movement("sold", -3), pharmacy.movement("sold", -4)
+    with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
+        earlier = record_movement(app, pharmacy.tenant_id, known)
+        with app.pipeline() if in_one_go else nullcontext():
+            answers = record_movements(app, pharmacy.tenant_id, [first, known, second])
+        entries = read_page(app, AuditFilter(entity_type="stock_movement"))
+    assert [answer.already_recorded for answer in answers] == [False, True, False]
+    assert answers[1].movement_id == earlier.movement_id
+    # Newest first.
+    wanted = [answers[2].movement_id, answers[0].movement_id, earlier.movement_id]
+    assert [entry.entity_id for entry in entries[:3]] == [str(number) for number in wanted]
+    assert ['"quantity": -4' in entries[0].details, '"quantity": -3' in entries[1].details] == [True, True]
 
 
 def test_wrong_use_is_refused_before_it_reaches_the_database(app: Connection, pharmacy: Pharmacy) -> None:

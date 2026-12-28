@@ -44,7 +44,7 @@ def append_entry(
     entity_type: str,
     entity_id: str,
     details: Mapping[str, Any],
-) -> int:
+) -> None:
     """Add one entry to the tenant's audit log.
 
     Call it in the same transaction as the change it describes. Then either both are saved or neither, and there
@@ -57,18 +57,15 @@ def append_entry(
         entity_type: Kind of thing it was done to.
         entity_id: ID of that thing.
         details: Anything else worth keeping; must be possible to write as JSON.
-
-    Returns:
-        The number of the new entry.
     """
     # sort_keys gives the same text for the same content, whatever order the caller used.
     details_text = json.dumps(details, sort_keys=True, ensure_ascii=False)
-    row = connection.execute(
+    # The function answers with the number of the entry. Nobody needs it, and not reading it means that a caller who sends several
+    # statements in one go (cloud/sync/events.py) does not have to wait here.
+    connection.execute(
         "SELECT append_audit_entry(%s, %s, %s, %s, %s, %s)",
         (actor, action, entity_type, entity_id, details_text, current_request_id.get() or ""),
-    ).fetchone()
-    assert row is not None  # Calling a function always returns one row.
-    return int(row[0])
+    )
 
 
 def read_page(

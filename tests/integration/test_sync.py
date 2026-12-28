@@ -13,10 +13,12 @@ from typing import Any
 
 import psycopg
 import pytest
+from psycopg.pq import Trace
 
-from cloud.database.connection import ActingAs, connect_as_app
+from cloud.database.connection import ActingAs, Connection, connect_as_app
 from cloud.identity.offline_pass import rotate_key
 from cloud.stock.ledger import record_movement
+from cloud.sync import sales
 from cloud.sync.events import EventConflictError, MissingEventError
 from cloud.sync.tasks import TaskError, open_tasks, solve_task
 from tests.support.compliance_world import ComplianceShop, load_rules_into, make_compliance_shop
@@ -380,3 +382,58 @@ def test_a_repeated_request_waits_and_stores_nothing_twice(
         answers = list(pool.map(lambda _: counter.send(*events), range(2)))
     assert sorted(answers) == [["known"] * 5, ["stored"] * 5]
     assert stock(shop, batch) == 95
+
+
+def test_an_error_of_the_very_last_statement_undoes_the_whole_sale(
+    shop: ComplianceShop, counter: SyncedCounter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nobody reads the answer of the last statement. Its error must still arrive before the sale is saved."""
+    product, batch = shop.billing.add_batch(100)
+    first, second = counter.sell(product, batch, 1), counter.sell(product, batch, 1)
+    real = sales.append_entry
+
+    def broken_entry(connection: Connection, *_: Any) -> None:
+        monkeypatch.setattr(sales, "append_entry", real)  # Only the first sale fails.
+        connection.execute("SELECT 1 / 0")
+
+    monkeypatch.setattr(sales, "append_entry", broken_entry)
+    assert counter.send(first, second) == ["parked", "stored"]
+    assert stock(shop, batch) == 99
+    assert shop.ask("SELECT count(*) FROM bills WHERE tenant_id = %s", shop.tenant_id) == 1
+    problem = "SELECT problem FROM parked_events WHERE counter_id = %s AND sequence = 1"
+    assert "division by zero" in shop.ask(problem, counter.counter_id)
+
+
+def count_crossings(trace: Path) -> int:
+    """How often the sender had to wait for the database. libpq marks every message: F goes to the database, B comes back."""
+    directions = [
+        line.split("\t")[0] for line in trace.read_text().splitlines() if line[:2] in ("F\t", "B\t")
+    ]
+    return sum(
+        1 for before, after in zip(directions, directions[1:], strict=False) if (before, after) == ("F", "B")
+    )
+
+
+def test_a_waiting_bill_crosses_the_network_only_a_few_times(
+    shop: ComplianceShop, counter: SyncedCounter, tmp_path: Path
+) -> None:
+    """Counted, not timed, so that the result is the same on every computer.
+
+    On the owner's laptop, one crossing takes more than a millisecond. With 25 per bill, 300 bills did not arrive within 10 seconds.
+    """
+    product, batch = shop.billing.add_batch(1_000)
+    crossings = []
+    for bills in (1, 11):
+        trace = tmp_path / f"{bills}.txt"
+        events = [counter.sell(product, batch, 1) for _ in range(bills)]
+        with trace.open("w") as file:
+
+            def watch(connection: Connection, file: Any = file) -> None:
+                connection.pgconn.trace(file.fileno())
+                connection.pgconn.set_trace_flags(Trace.SUPPRESS_TIMESTAMPS)
+
+            assert counter.send(*events, prepare=watch) == ["stored"] * bills
+        crossings.append(count_crossings(trace))
+    # The difference: what is needed once per request does not count.
+    per_bill = (crossings[1] - crossings[0]) / 10
+    assert 1 <= per_bill <= 10
