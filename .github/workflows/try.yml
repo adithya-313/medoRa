@@ -1,0 +1,43 @@
+name: Try
+on:
+  push:
+    branches: ["try/**"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  real-app:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      MEDORA_APP: ${{ github.workspace }}\windows-app\medora-counter.exe
+      MEDORA_PRINTED: C:\printed\page.pdf
+      # The PostgreSQL that GitHub has installed on this computer, with its publicly known password. There is no Docker for Linux images here.
+      MEDORA_TEST_POSTGRES_URL: postgresql://postgres:root@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: npm ci
+      - run: uv sync --frozen
+      - uses: actions/download-artifact@v4
+        with:
+          name: counter-windows
+          path: windows-app
+          run-id: 52355020603
+          github-token: ${{ github.token }}
+      - name: Start PostgreSQL
+        run: Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service
+      # A printer that writes into a file without asking for a name. It uses the same driver as "Microsoft Print to PDF".
+      - name: Set up a printer
+        run: |
+          New-Item -ItemType Directory C:\printed
+          Add-PrinterPort -Name $env:MEDORA_PRINTED
+          Add-Printer -Name "Paper" -DriverName "Microsoft Print To PDF" -PortName $env:MEDORA_PRINTED
+          Set-PrintConfiguration -PrinterName "Paper" -PaperSize A4
+          (Get-CimInstance Win32_Printer -Filter "Name='Paper'") | Invoke-CimMethod -MethodName SetDefaultPrinter
+      - run: npx playwright test --config playwright.app.config.ts

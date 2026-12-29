@@ -1,0 +1,150 @@
+/**
+ * The five checks of the real counter app that a person did by hand before: sign in, sell, the customer's window, print on A4, and the screens
+ * for orders and counting. They run one after the other in the same app, like a first morning in a shop.
+ *
+ * Needs: MEDORA_APP (path of medora-counter.exe), MEDORA_PRINTED (path of the PDF that the default printer writes) and a PostgreSQL server
+ * (MEDORA_TEST_POSTGRES_URL) or Docker. The app must never have been set up on this computer. .github/workflows/counter.yml prepares all this.
+ */
+
+import type { ChildProcess } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import { chromium, expect, test, type Browser } from "@playwright/test";
+import { Counter } from "../e2e/helpers.ts";
+import { SERVER, addressInBrowser, startApp, startServer, stop } from "./world.ts";
+
+test.describe.configure({ mode: "serial" });
+
+let server: ChildProcess | undefined;
+let app: ChildProcess | undefined;
+let windows: Browser;
+let counter: Counter;
+
+/** A value that the workflow has to give. */
+function setting(name: string): string {
+  const value = process.env[name];
+  if (value === undefined || value === "") {
+    throw new Error(`${name} is missing`);
+  }
+  return value;
+}
+
+async function showsTitle(title: string): Promise<void> {
+  await expect(counter.page.locator("h1").first()).toHaveText(title);
+}
+
+/** Types one medicine. If the app asks something on the way, such as for a printed code, the first answer is taken. */
+async function addToBill(text: string): Promise<void> {
+  await counter.say(text);
+  await expect(counter.page.locator(".item")).toHaveCount(1);
+  while ((await counter.mode.getAttribute("data-mode")) === "choice") {
+    await counter.press("1");
+  }
+  await counter.isIn("bill");
+}
+
+test.beforeAll(async () => {
+  server = await startServer();
+  const started = await startApp(setting("MEDORA_APP"));
+  app = started.app;
+  windows = started.windows;
+  counter = new Counter(started.main);
+});
+
+test.afterEach(async () => {
+  if (test.info().status !== test.info().expectedStatus) {
+    // What the app showed at that moment, for whoever has to find the reason.
+    console.log(await counter.page.locator("body").innerText());
+  }
+});
+
+test.afterAll(() => {
+  stop(app);
+  stop(server);
+});
+
+test("a: after the sign-in in the browser, the app goes on by itself", async () => {
+  await showsTitle("Welcome to medoRa");
+  await counter.say(SERVER);
+  await showsTitle("Sign in as yourself");
+  await counter.press("Enter");
+  const browser = await chromium.launch({ channel: "msedge" });
+  const login = await browser.newPage();
+  await login.goto(await addressInBrowser());
+  await login.getByRole("link", { name: "Beena, pharmacist" }).click();
+  // Nothing is touched in the app here.
+  await showsTitle("Which shop is this?");
+  await browser.close();
+});
+
+test("b: a new counter sells a medicine for cash", async () => {
+  await counter.page.getByRole("button", { name: /Sunrise Medicals/ }).click();
+  await showsTitle("Which counter is this?");
+  await counter.say("A");
+  await showsTitle("Write this code down");
+  await expect(counter.page.locator(".code")).not.toBeEmpty();
+  await counter.press("Enter");
+  await counter.page.getByRole("button", { name: "Later" }).click();
+  await counter.page.getByRole("button", { name: "No scanner" }).click();
+  await addToBill("dolo 650 5");
+  await counter.press("Enter");
+  await counter.isIn("pay");
+  await counter.say("100");
+  // There is no receipt printer on this computer, and the app must say so. The bill is safe all the same.
+  await expect(counter.page.getByText(/Bill A\S* is saved\. Printing failed/)).toBeVisible();
+});
+
+test("d: the customer sees the bill in the second window", async () => {
+  await counter.goTo("This counter");
+  const opened = windows.contexts()[0]?.waitForEvent("page");
+  await counter.page.getByRole("button", { name: /Screen for customers/ }).click();
+  const customer = await opened;
+  if (customer === undefined) {
+    throw new Error("the second window did not open");
+  }
+  await expect(customer.getByText("Welcome")).toBeVisible();
+  await counter.main.click();
+  await addToBill("azithral 5");
+  await expect(customer.getByText("Azithral 500")).toBeVisible();
+  await counter.press("Enter");
+  await counter.isIn("rx");
+  await counter.say("Leela Thomas, 48213, Kochi");
+  await counter.say("Anu S, Aluva");
+  await counter.say("881, 27 Dec");
+  await expect(counter.main).toHaveText("Approve");
+  await counter.press("Enter");
+  await counter.isIn("pay");
+  await expect(customer.getByText("To pay")).toBeVisible();
+  await counter.say("500");
+  await expect(customer.getByText("Thank you")).toBeVisible();
+});
+
+test("c: the register of antibiotics is printed on A4, with nothing cut off", async () => {
+  // The bill needs a moment to reach the cloud, and the screen asks only when it is opened.
+  await expect(async () => {
+    await counter.goTo("Registers");
+    try {
+      await expect(counter.page.locator("h1").first()).toHaveText(/^1 entry in /, { timeout: 3_000 });
+    } finally {
+      await counter.goTo("This counter");
+    }
+  }).toPass({ timeout: 60_000 });
+  await counter.goTo("Registers");
+  await expect(counter.main).toBeEnabled();
+  await counter.main.click();
+  await expect(counter.page.getByText(/sent to the printer/)).toBeVisible();
+  const words = ["Anu S", "Aluva", "Leela Thomas", "48213", "Azithral 500", "Sunrise"];
+  await expect(() => {
+    execFileSync("uv", ["run", "--frozen", "python", "-m", "tools.trial.check_print", setting("MEDORA_PRINTED"), ...words], { encoding: "utf8" });
+  }).toPass({ timeout: 90_000, intervals: [3_000] });
+});
+
+for (const [screen, words] of [
+  ["Orders", "Nothing runs out, and nothing is on its way"],
+  ["Stock count", "Count the shelves"],
+] as const) {
+  test(`e: the screen "${screen}" opens without an error`, async () => {
+    await counter.goTo(screen);
+    await expect(counter.page.getByText(words)).toBeVisible();
+    await expect(counter.page.locator(".edge.amber.on, .edge.red.on")).toHaveCount(0);
+  });
+}
