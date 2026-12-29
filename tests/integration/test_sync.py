@@ -19,7 +19,7 @@ from cloud.database.connection import ActingAs, Connection, connect_as_app
 from cloud.identity.offline_pass import rotate_key
 from cloud.stock.ledger import record_movement
 from cloud.sync import sales
-from cloud.sync.events import EventConflictError, MissingEventError
+from cloud.sync.events import Event, EventConflictError, MissingEventError
 from cloud.sync.tasks import TaskError, open_tasks, solve_task
 from tests.support.compliance_world import ComplianceShop, load_rules_into, make_compliance_shop
 from tests.support.synced_counter import SyncedCounter, changed
@@ -404,6 +404,21 @@ def test_an_error_of_the_very_last_statement_undoes_the_whole_sale(
     assert "division by zero" in shop.ask(problem, counter.counter_id)
 
 
+def with_three_lines(sale: Event) -> Event:
+    """The same sale, but with its line three times."""
+    content = json.loads(sale.content)
+    total = content["total_paise"] * 3
+    payable = (total + 50) // 100 * 100
+    return changed(
+        sale,
+        lines=content["lines"] * 3,
+        total_paise=total,
+        payable_paise=payable,
+        round_off_paise=payable - total,
+        payments={"cash": payable},
+    )
+
+
 def count_crossings(trace: Path) -> int:
     """How often the sender had to wait for the database. libpq marks every message: F goes to the database, B comes back."""
     directions = [
@@ -417,15 +432,12 @@ def count_crossings(trace: Path) -> int:
 def test_a_waiting_bill_crosses_the_network_only_a_few_times(
     shop: ComplianceShop, counter: SyncedCounter, tmp_path: Path
 ) -> None:
-    """Counted, not timed, so that the result is the same on every computer.
-
-    On the owner's laptop, one crossing takes more than a millisecond. With 25 per bill, 300 bills did not arrive within 10 seconds.
-    """
+    """Counted, not timed, so that the result is the same on every computer. Every crossing takes more than a millisecond on the owner's laptop."""
     product, batch = shop.billing.add_batch(1_000)
     crossings = []
     for bills in (1, 11):
         trace = tmp_path / f"{bills}.txt"
-        events = [counter.sell(product, batch, 1) for _ in range(bills)]
+        events = [with_three_lines(counter.sell(product, batch, 1)) for _ in range(bills)]
         with trace.open("w") as file:
 
             def watch(connection: Connection, file: Any = file) -> None:
@@ -436,4 +448,21 @@ def test_a_waiting_bill_crosses_the_network_only_a_few_times(
         crossings.append(count_crossings(trace))
     # The difference: what is needed once per request does not count.
     per_bill = (crossings[1] - crossings[0]) / 10
-    assert 1 <= per_bill <= 10
+    assert 1 <= per_bill <= 16  # 23 before 28 December 2026. Without a new medicine: 15.
+
+
+def test_every_trip_to_the_database_is_one_message(
+    shop: ComplianceShop, counter: SyncedCounter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Several small messages in a row are kept back by some forwarders, 40 ms each time (cloud/database/rows.py). psycopg sends them here only."""
+
+    def refuse(*_: Any, **__: Any) -> None:
+        raise AssertionError("sends several messages before it reads an answer")
+
+    monkeypatch.setattr(psycopg.Connection, "pipeline", refuse)
+    monkeypatch.setattr(psycopg.Cursor, "executemany", refuse)
+    product, batch = shop.billing.add_batch(100)
+    finding = {"rule_key": "batch_in_date", "outcome": "warn", "citation": "x", "detail": "y"}
+    sale = counter.sell(product, batch, 1)
+    line = json.loads(sale.content)["lines"][0] | {"findings": [finding]}
+    assert counter.send(changed(sale, lines=[line])) == ["stored"]

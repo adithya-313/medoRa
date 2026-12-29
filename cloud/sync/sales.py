@@ -16,6 +16,7 @@ from uuid import UUID, uuid5
 
 from cloud.audit.log import append_entry
 from cloud.billing.storage import (
+    FINDING_COLUMNS,
     INDIA,
     insert_bill,
     insert_lines,
@@ -26,6 +27,7 @@ from cloud.billing.storage import (
 from cloud.compliance.approvals import content_fingerprint, store_approval
 from cloud.compliance.facts import Prescription
 from cloud.database.connection import Connection, apply_settings
+from cloud.database.rows import insert_rows
 from cloud.stock.ledger import NewMovement, record_movements
 from cloud.sync.sellers import Seller
 from cloud.sync.tasks import add_task
@@ -222,12 +224,7 @@ def insert_counter_findings(
         for number, line in enumerate(lines, start=1)
         for found in line["findings"]
     ]
-    with connection.cursor() as cursor:
-        cursor.executemany(
-            "INSERT INTO bill_findings (tenant_id, bill_id, line_number, rule_key, outcome, citation, detail) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            rows,
-        )
+    insert_rows(connection, "bill_findings", FINDING_COLUMNS, rows)
 
 
 def note_stock_and_recalls(

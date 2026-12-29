@@ -46,6 +46,7 @@ from cloud.compliance.approvals import (
 from cloud.compliance.facts import CheckedLine, LineToCheck, Prescription, check_sale, refuse_if_blocked
 from cloud.compliance.rules import WARN, Decision
 from cloud.database.connection import Connection
+from cloud.database.rows import insert_rows
 from cloud.stock.ledger import IdempotencyConflictError, NewMovement, record_movement
 
 INDIA = ZoneInfo("Asia/Kolkata")
@@ -336,24 +337,24 @@ def insert_lines(
     connection: Connection, tenant_id: UUID, bill_id: UUID, rows: Sequence[dict[str, Any]]
 ) -> None:
     """Step 6c. All rows have the same columns."""
-    columns = list(rows[0])
-    statement = (
-        f"INSERT INTO bill_lines (tenant_id, bill_id, line_number, {', '.join(columns)}) "
-        f"VALUES (%s, %s, %s, {', '.join(['%s'] * len(columns))})"
+    insert_rows(
+        connection,
+        "bill_lines",
+        ["tenant_id", "bill_id", "line_number", *rows[0]],
+        [(tenant_id, bill_id, number, *row.values()) for number, row in enumerate(rows, start=1)],
     )
-    for number, row in enumerate(rows, start=1):
-        connection.execute(statement, (tenant_id, bill_id, number, *row.values()))
 
 
 def insert_payments(
     connection: Connection, tenant_id: UUID, bill: StoredBill, kind: str, payments: dict[str, int]
 ) -> None:
     """Step 7a."""
-    for method, amount in payments.items():
-        connection.execute(
-            "INSERT INTO bill_payments (tenant_id, bill_id, kind, method, amount_paise) VALUES (%s, %s, %s, %s, %s)",
-            (tenant_id, bill.bill_id, kind, method, amount),
-        )
+    insert_rows(
+        connection,
+        "bill_payments",
+        ["tenant_id", "bill_id", "kind", "method", "amount_paise"],
+        [(tenant_id, bill.bill_id, kind, method, amount) for method, amount in payments.items()],
+    )
 
 
 def insert_debt(
@@ -483,6 +484,10 @@ def insert_prescription(
     )
 
 
+# What a rule said about one line of a bill. Also used for the findings of a counter (cloud/sync/sales.py).
+FINDING_COLUMNS = ("tenant_id", "bill_id", "line_number", "rule_key", "outcome", "citation", "detail")
+
+
 def insert_findings(
     connection: Connection, tenant_id: UUID, bill_id: UUID, checked: Sequence[CheckedLine]
 ) -> None:
@@ -492,12 +497,7 @@ def insert_findings(
         for line in checked
         for found in line.decisions
     ]
-    with connection.cursor() as cursor:
-        cursor.executemany(
-            "INSERT INTO bill_findings (tenant_id, bill_id, line_number, rule_key, outcome, citation, detail) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            rows,
-        )
+    insert_rows(connection, "bill_findings", FINDING_COLUMNS, rows)
 
 
 def store_sale(
