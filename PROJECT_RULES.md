@@ -34,6 +34,7 @@ uv sync --frozen && npm ci
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 npm run typecheck && npm run lint && npm run test:ts
 npm run demo          # the counter's screens with invented data; npm run test:screens tests them
+# The real app on Windows: the job "real-app" (.github/workflows/counter.yml) signs in, sells, prints and opens every screen by itself.
 uv run pytest -p no:cacheprovider -m unit            # seconds
 uv run pytest -p no:cacheprovider -m integration     # needs Docker, or MEDORA_TEST_POSTGRES_URL (not for Keycloak)
 npm run build:screens && cd desktop && cargo clippy --all-targets && cargo test   # the counter's core

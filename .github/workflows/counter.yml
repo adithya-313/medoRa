@@ -1,5 +1,5 @@
 # Tests the counter app on Windows, where it will run: the screens in Edge, and the core. Then it builds the app. The programs can be
-# downloaded from the run's page.
+# downloaded from the run's page. At the end, a robot uses the finished app like a person on the first morning.
 name: Counter
 
 on:
@@ -11,6 +11,10 @@ on:
       - "package.json"
       - "package-lock.json"
       - "playwright.config.ts"
+      - "playwright.app.config.ts"
+      - "tools/trial/**"
+      # The app is only as good as the answers it gets.
+      - "cloud/**"
       - ".github/workflows/counter.yml"
 
 permissions:
@@ -55,3 +59,46 @@ jobs:
             desktop/target/release/measure.exe
             desktop/target/release/drive.exe
             desktop/target/release/medora-counter.exe
+
+  # The five checks that a person did by hand before: desktop/e2e-app/whole-app.spec.ts. A failure here means that the app cannot be used.
+  real-app:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      MEDORA_APP: ${{ github.workspace }}\windows-app\medora-counter.exe
+      MEDORA_PRINTED: C:\printed\page.pdf
+      # The PostgreSQL that GitHub has installed on this computer, with its publicly known password. There is no Docker for Linux images here.
+      MEDORA_TEST_POSTGRES_URL: postgresql://postgres:root@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: npm ci
+      - run: uv sync --frozen
+      - uses: actions/download-artifact@v4
+        with:
+          name: counter-windows
+          path: windows-app
+      - name: Start PostgreSQL
+        run: Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service
+      # A printer that writes into a file without asking for a name. It uses the same driver as "Microsoft Print to PDF".
+      - name: Set up a printer
+        run: |
+          New-Item -ItemType Directory C:\printed
+          Add-PrinterPort -Name $env:MEDORA_PRINTED
+          Add-Printer -Name "Paper" -DriverName "Microsoft Print To PDF" -PortName $env:MEDORA_PRINTED
+          Set-PrintConfiguration -PrinterName "Paper" -PaperSize A4
+          (Get-CimInstance Win32_Printer -Filter "Name='Paper'") | Invoke-CimMethod -MethodName SetDefaultPrinter
+      # The app itself has no way in for a robot, and it must never get one. Windows can hand options to the engine of its window from
+      # outside. "remote-debugging-port" lets Playwright in. "kiosk-printing" prints at once, where a person would click "Print".
+      - name: Let the robot into the app
+        run: |
+          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Force $key
+          New-ItemProperty $key -Name "medora-counter.exe" -Value "--remote-debugging-port=9333 --kiosk-printing"
+      - run: npx playwright test --config playwright.app.config.ts
