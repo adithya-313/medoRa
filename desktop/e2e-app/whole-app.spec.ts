@@ -33,6 +33,8 @@ async function showsTitle(title: string): Promise<void> {
 
 /** Types one medicine. If the app asks something on the way, such as for a printed code, the first answer is taken. */
 async function addToBill(text: string): Promise<void> {
+  // Until the billing screen is there, the line still belongs to the screen before.
+  await counter.isIn("bill");
   await counter.say(text);
   await expect(counter.page.locator(".item")).toHaveCount(1);
   while ((await counter.mode.getAttribute("data-mode")) === "choice") {
@@ -52,7 +54,7 @@ test.beforeAll(async () => {
 test.afterEach(async () => {
   if (test.info().status !== test.info().expectedStatus) {
     // What the app showed at that moment, for whoever has to find the reason.
-    console.log(await counter.page.locator("body").innerText());
+    console.log(await counter.page.locator("body").innerText(), "\nIn the line:", await counter.line.inputValue());
   }
 });
 
