@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from collections.abc import Generator, Mapping
+from collections.abc import Generator, Mapping, Sequence
 from typing import Any
 from uuid import UUID
 
@@ -37,6 +37,25 @@ class AuditFilter:
     entity_id: str | None = None
 
 
+@dataclasses.dataclass(frozen=True)
+class NewEntry:
+    """One entry to be added.
+
+    Attributes:
+        actor: Who did it.
+        action: What was done, such as "stock.sold".
+        entity_type: Kind of thing it was done to.
+        entity_id: ID of that thing.
+        details: Anything else worth keeping; must be possible to write as JSON.
+    """
+
+    actor: str
+    action: str
+    entity_type: str
+    entity_id: str
+    details: Mapping[str, Any]
+
+
 def append_entry(
     connection: Connection,
     actor: str,
@@ -45,26 +64,34 @@ def append_entry(
     entity_id: str,
     details: Mapping[str, Any],
 ) -> None:
-    """Add one entry to the tenant's audit log.
+    """Add one entry to the tenant's audit log. The arguments are explained at NewEntry.
 
     Call it in the same transaction as the change it describes. Then either both are saved or neither, and there
     can be no change without a trace.
-
-    Args:
-        connection: Connection inside tenant_transaction.
-        actor: Who did it.
-        action: What was done, such as "stock.sold".
-        entity_type: Kind of thing it was done to.
-        entity_id: ID of that thing.
-        details: Anything else worth keeping; must be possible to write as JSON.
     """
-    # sort_keys gives the same text for the same content, whatever order the caller used.
-    details_text = json.dumps(details, sort_keys=True, ensure_ascii=False)
-    # The function answers with the number of the entry. Nobody needs it, and not reading it means that a caller who sends several
-    # statements in one go (cloud/sync/events.py) does not have to wait here.
+    append_entries(connection, [NewEntry(actor, action, entity_type, entity_id, details)])
+
+
+def append_entries(connection: Connection, entries: Sequence[NewEntry]) -> None:
+    """Add several entries with one statement, in the given order.
+
+    From the first entry until the end of the transaction, everybody else in this pharmacy who wants to write an entry waits. With one
+    statement for all of them, this time does not grow with every trip to the database.
+    """
     connection.execute(
-        "SELECT append_audit_entry(%s, %s, %s, %s, %s, %s)",
-        (actor, action, entity_type, entity_id, details_text, current_request_id.get() or ""),
+        # unnest() turns six lists into rows: the first of every list, then the second, and so on. For every row, the function adds one entry.
+        "SELECT append_audit_entry(actor, action, entity_type, entity_id, details, %s) "
+        "FROM unnest(%s::text[], %s::text[], %s::text[], %s::text[], %s::text[]) "
+        "AS entry (actor, action, entity_type, entity_id, details)",
+        (
+            current_request_id.get() or "",
+            [entry.actor for entry in entries],
+            [entry.action for entry in entries],
+            [entry.entity_type for entry in entries],
+            [entry.entity_id for entry in entries],
+            # sort_keys gives the same text for the same content, whatever order the caller used.
+            [json.dumps(entry.details, sort_keys=True, ensure_ascii=False) for entry in entries],
+        ),
     )
 
 

@@ -6,7 +6,6 @@ import dataclasses
 import threading
 import uuid
 from collections.abc import Generator
-from contextlib import nullcontext
 from datetime import datetime
 
 import psycopg
@@ -259,19 +258,16 @@ def test_a_movement_and_its_audit_entry_are_saved_together(app: Connection, phar
         assert app.execute(count).fetchone() == before
 
 
-@pytest.mark.parametrize("in_one_go", [False, True])
-def test_several_movements_at_once_are_recorded_like_single_ones(
-    app: Connection, pharmacy: Pharmacy, in_one_go: bool
-) -> None:
-    """The answers and the audit entries stand in the order of the movements, and one that was known already gets no second entry."""
+def test_several_movements_at_once_are_recorded_like_single_ones(app: Connection, pharmacy: Pharmacy) -> None:
+    """The answers and the audit entries stand in the order of the movements, and one that is known already gets no second entry."""
     known, first, second = pharmacy.movement(), pharmacy.movement("sold", -3), pharmacy.movement("sold", -4)
     with tenant_transaction(app, pharmacy.tenant_id, acting_as=OWNER):
         earlier = record_movement(app, pharmacy.tenant_id, known)
-        with app.pipeline() if in_one_go else nullcontext():
-            answers = record_movements(app, pharmacy.tenant_id, [first, known, second])
+        answers = record_movements(app, pharmacy.tenant_id, [first, known, second, first])
         entries = read_page(app, AuditFilter(entity_type="stock_movement"))
-    assert [answer.already_recorded for answer in answers] == [False, True, False]
+    assert [answer.already_recorded for answer in answers] == [False, True, False, True]
     assert answers[1].movement_id == earlier.movement_id
+    assert answers[3].movement_id == answers[0].movement_id
     # Newest first.
     wanted = [answers[2].movement_id, answers[0].movement_id, earlier.movement_id]
     assert [entry.entity_id for entry in entries[:3]] == [str(number) for number in wanted]

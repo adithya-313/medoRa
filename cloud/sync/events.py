@@ -159,13 +159,9 @@ class Receiver:
             seller = read_seller(content["pass"], self.keys, self.issuer, self.tenant_id, self.shop_id)
             if not is_clock(event.hlc):
                 raise ValueError("the clock is unreadable")
-            # pipeline(): a statement whose answer we do not read is not sent alone, but together with the next one whose answer we do read. A
-            # bill needs about 20 statements, and with this the network is crossed about 8 times instead of 20. An error of a statement
-            # arrives a little later than usual, but always before the transaction is saved, because all answers are read at the end.
-            with (
-                tenant_transaction(self.connection, self.tenant_id, acting_as=seller.acting_as) as connection,
-                connection.pipeline(),
-            ):
+            with tenant_transaction(
+                self.connection, self.tenant_id, acting_as=seller.acting_as
+            ) as connection:
                 letter = self.next_in_line(connection, event)
                 if letter is None:
                     return KNOWN
@@ -210,25 +206,25 @@ class Receiver:
         return None
 
     def remember(self, connection: Connection, event: Event, outcome: str) -> None:
-        """Step 4."""
+        """Step 4: the event stands in the list, and the counter's last number goes up. One statement does both, which saves a trip."""
         clock = limited(event.hlc, self.now) if is_clock(event.hlc) else None
         connection.execute(
+            "WITH listed AS ("
             "INSERT INTO sync_events (tenant_id, counter_id, sequence, event_id, kind, hlc, content_sha256, outcome) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-            (
-                self.tenant_id,
-                event.counter_id,
-                event.sequence,
-                event.event_id,
-                event.kind,
-                event.hlc,
-                event.content_sha256,
-                outcome,
-            ),
-        )
-        connection.execute(
-            "UPDATE counters SET last_sequence = %s, last_seen_at = now(), last_hlc = greatest(last_hlc, %s) WHERE counter_id = %s",
-            (event.sequence, clock, event.counter_id),
+            "VALUES (%(tenant)s, %(counter)s, %(sequence)s, %(event)s, %(kind)s, %(hlc)s, %(sha256)s, %(outcome)s)) "
+            "UPDATE counters SET last_sequence = %(sequence)s, last_seen_at = now(), last_hlc = greatest(last_hlc, %(clock)s) "
+            "WHERE counter_id = %(counter)s",
+            {
+                "tenant": self.tenant_id,
+                "counter": event.counter_id,
+                "sequence": event.sequence,
+                "event": event.event_id,
+                "kind": event.kind,
+                "hlc": event.hlc,
+                "sha256": event.content_sha256,
+                "outcome": outcome,
+                "clock": clock,
+            },
         )
 
     def park(self, event: Event, error: Exception) -> str:
