@@ -5,7 +5,7 @@ import { chromium, expect, type Browser, type Page } from "@playwright/test";
 
 const SERVER_PORT = 18090;
 export const SERVER = `http://127.0.0.1:${SERVER_PORT}`;
-// Any free port will do. Through it, Playwright sees and steers the windows of the app.
+// Through this port, Playwright sees and steers the windows of the app. To change this: also in .github/workflows/counter.yml.
 const STEERING_PORT = 9333;
 const START_PATIENCE_MS = 180_000;
 
@@ -31,15 +31,9 @@ export async function startServer(): Promise<ChildProcess> {
   return server;
 }
 
-/**
- * Starts the counter app and takes hold of its window.
- *
- * The window is WebView2, the engine of Edge. Windows hands the options in this variable to it. "remote-debugging-port" lets Playwright in.
- * "kiosk-printing" prints at once on the default printer, where a person would click "Print" in the window of Windows.
- */
+/** Starts the counter app and takes hold of its window. The workflow has told Windows before to open the port for it. */
 export async function startApp(program: string): Promise<{ app: ChildProcess; windows: Browser; main: Page }> {
-  const options = `--remote-debugging-port=${STEERING_PORT} --kiosk-printing`;
-  const app = spawn(program, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: options } });
+  const app = spawn(program);
   let windows: Browser | undefined;
   await expect(async () => {
     windows = await chromium.connectOverCDP(`http://127.0.0.1:${STEERING_PORT}`);
