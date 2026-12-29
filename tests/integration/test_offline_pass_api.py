@@ -54,7 +54,10 @@ def test_the_pass_says_who_where_what_and_how_long(world: World, role: str) -> N
     assert content["shop_id"] == (None if role == "owner" else str(world.asha.shop_id))
     assert content["exp"] - content["iat"] == 12 * 3600
     # Without internet: look things up and sell. Nothing that changes people, corrects stock or reads the audit log.
-    assert content["actions"] == ["duty.read", "product.read", "sale.record", "stock.read"]
+    selling = ["duty.read", "product.read", "sale.record", "stock.read"]
+    # Approving prescription medicines too, but only for a pharmacist. The counter asks the pass for it, also while there is internet.
+    approving = ["sale.approve"] if role == "pharmacist" else []
+    assert content["actions"] == sorted(selling + approving)
     assert all(is_allowed(role, action, "desktop") for action in content["actions"])
     assert set(content["actions"]) < set(ACTIONS)
 
