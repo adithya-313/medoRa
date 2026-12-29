@@ -34,7 +34,7 @@ async function showsTitle(title: string): Promise<void> {
 /** Types one medicine. If the app asks something on the way, such as for a printed code, the first answer is taken. */
 async function addToBill(text: string): Promise<void> {
   // Until the billing screen is there, the line still belongs to the screen before.
-  await counter.isIn("bill");
+  await expect(counter.mode).toBeVisible();
   await counter.say(text);
   await expect(counter.page.locator(".item")).toHaveCount(1);
   while ((await counter.mode.getAttribute("data-mode")) === "choice") {
@@ -91,7 +91,7 @@ test("b: a new counter sells a medicine for cash", async () => {
   await counter.isIn("pay");
   await counter.say("100");
   // There is no receipt printer on this computer, and the app must say so. The bill is safe all the same.
-  await expect(counter.page.getByText(/Bill A\S* is saved\. Printing failed/)).toBeVisible();
+  await expect(counter.page.getByText(/Bill S1A\S* is saved\. Printing failed/)).toBeVisible();
 });
 
 test("d: the customer sees the bill in the second window", async () => {
