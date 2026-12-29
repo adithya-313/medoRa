@@ -259,7 +259,7 @@ export class DemoCloud {
     const signed = `${encode({ typ: "medora-offline+jwt", alg: "ES256", kid: "demo" })}.${encode(content)}`;
     const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, privateKey, new TextEncoder().encode(signed));
     const { kty, crv, x, y } = await crypto.subtle.exportKey("jwk", publicKey);
-    return { offline_pass: `${signed}.${toBase64Url(new Uint8Array(signature))}`, keys: [{ kid: "demo", kty, crv, x, y }] };
+    return { offline_pass: `${signed}.${toBase64Url(new Uint8Array(signature))}`, keys: { keys: [{ kid: "demo", kty, crv, x, y }] } };
   }
 }
 
