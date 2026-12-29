@@ -1,4 +1,4 @@
-"""The check of printed pages must notice a wrong paper and everything that is cut off."""
+"""The check of printed pages must notice a wrong paper and everything that is missing on it."""
 
 from __future__ import annotations
 
@@ -11,6 +11,9 @@ from tools.trial.check_print import main, problems_of
 pytestmark = pytest.mark.unit
 
 NAME = "BT /F 12 Tf 50 500 Td (Anu S, Aluva) Tj ET"
+DOCTOR = "BT /F 12 Tf 480 500 Td (Leela Thomas) Tj ET"
+TABLE = "40 480 515 40 re S"
+WORDS = ["Anu S", "Aluva", "Leela Thomas"]
 
 
 def write_page(file: Path, width: int, height: int, drawing: str) -> Path:
@@ -28,26 +31,43 @@ def write_page(file: Path, width: int, height: int, drawing: str) -> Path:
     return file
 
 
-@pytest.mark.parametrize(("width", "height"), [(595, 842), (842, 595), (596, 841)])
-def test_a_complete_page_on_a4_is_fine(tmp_path: Path, width: int, height: int) -> None:
-    file = write_page(tmp_path / "page.pdf", width, height, f"{NAME} 50 400 300 50 re S")
-    assert problems_of(file, ["Anu S", "Aluva"]) == []
-    assert main([str(file), "Anu S"]) == 0
+@pytest.fixture
+def complete(tmp_path: Path) -> Path:
+    return write_page(tmp_path / "complete.pdf", 595, 842, f"{NAME} {DOCTOR} {TABLE}")
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "moved"), [(595, 842, ""), (596, 841, ""), (595, 842, "1 0 0 1 3 -3 cm")]
+)
+def test_a_complete_page_on_a4_is_fine(
+    tmp_path: Path, complete: Path, width: int, height: int, moved: str
+) -> None:
+    """Also if the printer has moved everything by a millimetre."""
+    printed = write_page(tmp_path / "printed.pdf", width, height, f"{moved} {NAME} {DOCTOR} {TABLE}")
+    assert problems_of(printed, complete, WORDS) == []
+    assert main([str(printed), str(complete), *WORDS]) == 0
 
 
 @pytest.mark.parametrize(
     ("width", "height", "drawing", "problem"),
     [
-        (612, 792, NAME, "page 1 is 612 x 792 points, not A4"),
-        (595, 842, f"{NAME} 50 400 600 50 re S", "outside of the paper"),
-        (595, 842, f"{NAME} BT /F 12 Tf 580 300 Td (Thomas) Tj ET", "outside of the paper"),
-        (595, 842, "BT /F 12 Tf 50 500 Td (Anu S) Tj ET", '"Aluva" is not on the paper'),
+        (612, 792, f"{NAME} {DOCTOR} {TABLE}", "page 1 is 612 x 792 points, not A4"),
+        (595, 842, "", "spots are missing"),
+        (595, 842, f"{NAME} {TABLE}", "spots are missing, columns 8"),
+        (595, 842, f"0 0 500 842 re W n {NAME} {DOCTOR} {TABLE}", "spots are missing, columns 8"),
+        (595, 842, f"1.2 0 0 1.2 0 0 cm {NAME} {DOCTOR} {TABLE}", "spots are missing"),
     ],
-    ids=["paper of America", "table too wide", "text too wide", "word missing"],
+    ids=["paper of America", "empty paper", "a word missing", "cut off at the right", "too large"],
 )
-def test_every_fault_is_noticed(tmp_path: Path, width: int, height: int, drawing: str, problem: str) -> None:
-    file = write_page(tmp_path / "page.pdf", width, height, drawing)
-    found = problems_of(file, ["Anu S", "Aluva"])
+def test_every_fault_is_noticed(
+    tmp_path: Path, complete: Path, width: int, height: int, drawing: str, problem: str
+) -> None:
+    printed = write_page(tmp_path / "printed.pdf", width, height, drawing)
+    found = problems_of(printed, complete, WORDS)
     assert len(found) == 1
     assert problem in found[0]
-    assert main([str(file), "Anu S", "Aluva"]) == 1
+    assert main([str(printed), str(complete), *WORDS]) == 1
+
+
+def test_comparing_with_the_wrong_page_is_noticed(complete: Path) -> None:
+    assert problems_of(complete, complete, ["Anu S", "Manu"]) == ['"Manu" is not on the complete page']

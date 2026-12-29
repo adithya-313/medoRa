@@ -43,6 +43,15 @@ async function addToBill(text: string): Promise<void> {
   await counter.isIn("bill");
 }
 
+/** Makes a PDF of a page without any printer. It is what the paper has to look like. */
+async function saveCompletePage(html: string, path: string): Promise<void> {
+  const browser = await chromium.launch({ channel: "msedge" });
+  const page = await browser.newPage();
+  await page.setContent(html);
+  await page.pdf({ path, preferCSSPageSize: true });
+  await browser.close();
+}
+
 test.beforeAll(async () => {
   server = await startServer();
   const started = await startApp(setting("MEDORA_APP"));
@@ -123,7 +132,7 @@ test("d: the customer sees the bill in the second window", async () => {
   await expect(customer.getByText("Thank you")).toBeVisible();
 });
 
-test("c: the register of antibiotics is printed on A4, with nothing cut off", async () => {
+test("c: the register of antibiotics is printed on A4, with everything on it", async () => {
   // The bill needs a moment to reach the cloud, and the screen asks only when it is opened.
   await expect(async () => {
     await counter.goTo("Registers");
@@ -135,14 +144,24 @@ test("c: the register of antibiotics is printed on A4, with nothing cut off", as
   }).toPass({ timeout: 60_000 });
   await counter.goTo("Registers");
   await expect(counter.main).toBeEnabled();
+  // The page that is printed lives only for a moment, in an invisible frame (printPage.ts). We keep a copy of it.
+  await counter.page.evaluate(() => {
+    new MutationObserver(() => {
+      const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Page to print"]');
+      document.body.dataset["printed"] ??= frame?.srcdoc;
+    }).observe(document.body, { childList: true });
+  });
   await counter.main.click();
   await expect(counter.page.getByText(/sent to the printer/)).toBeVisible();
+  const html = await counter.page.evaluate(() => document.body.dataset["printed"]);
+  const complete = test.info().outputPath("complete.pdf");
+  await saveCompletePage(html ?? "", complete);
   const words = ["Anu S", "Aluva", "Leela Thomas", "48213", "Azithral 500", "Sunrise"];
-  const question = ["run", "--frozen", "python", "-m", "tools.trial.check_print", setting("MEDORA_PRINTED"), ...words];
+  const question = ["run", "--frozen", "python", "-m", "tools.trial.check_print", setting("MEDORA_PRINTED"), complete, ...words];
   await expect(() => {
     const { stdout, stderr } = spawnSync("uv", question, { encoding: "utf8" });
     // What is wrong stands in the message of this check.
-    expect(stdout + stderr).toContain("A4, and nothing is cut off");
+    expect(stdout + stderr).toContain("A4, and everything is on the paper");
   }).toPass({ timeout: 60_000, intervals: [3_000] });
 });
 
