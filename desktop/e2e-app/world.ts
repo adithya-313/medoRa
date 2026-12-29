@@ -35,12 +35,15 @@ export async function startServer(): Promise<ChildProcess> {
 export async function startApp(program: string): Promise<{ app: ChildProcess; windows: Browser; main: Page }> {
   const app = spawn(program);
   let windows: Browser | undefined;
+  let main: Page | undefined;
   await expect(async () => {
-    windows = await chromium.connectOverCDP(`http://127.0.0.1:${STEERING_PORT}`);
+    windows ??= await chromium.connectOverCDP(`http://127.0.0.1:${STEERING_PORT}`);
+    // The port opens a moment before the window is there.
+    main = windows.contexts()[0]?.pages()[0];
+    expect(main, "the app has no window").toBeDefined();
   }).toPass({ timeout: 60_000 });
-  const main = windows?.contexts()[0]?.pages()[0];
   if (windows === undefined || main === undefined) {
-    throw new Error("the app has no window");
+    throw new Error("cannot happen: toPass has just seen both");
   }
   return { app, windows, main };
 }
