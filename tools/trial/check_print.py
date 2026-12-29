@@ -34,12 +34,13 @@ def inked_squares(page: Page) -> set[Square]:
     """Find the squares of a page that have ink. Example: (0, 0) is the corner at the top left, (3, 1) the 4th square of the 2nd row."""
     # 72 dots per inch: one dot is one point.
     picture = page.to_image(resolution=72).original.convert("L")
-    dots = picture.load()
+    # One byte for every dot, row after row.
+    dots = picture.tobytes()
+    width = picture.width
     return {
-        (x // SQUARE, y // SQUARE)
-        for y in range(picture.height)
-        for x in range(picture.width)
-        if dots[x, y] < PAPER
+        ((place % width) // SQUARE, (place // width) // SQUARE)
+        for place, brightness in enumerate(dots)
+        if brightness < PAPER
     }
 
 
@@ -62,11 +63,8 @@ def problems_of(printed: Path, complete: Path, words: list[str]) -> list[str]:
     """
     found: list[str] = []
     with pdfplumber.open(printed) as paper, pdfplumber.open(complete) as whole:
-        # In a narrow column, "Leela Thomas" may stand in two lines. So the blanks do not count.
-        readable = "".join("".join((page.extract_text() or "").split()) for page in whole.pages)
-        found += [
-            f'"{word}" is not on the complete page' for word in words if "".join(word.split()) not in readable
-        ]
+        readable = "\n".join(page.extract_text() or "" for page in whole.pages)
+        found += [f'"{word}" is not on the complete page' for word in words if word not in readable]
         if len(paper.pages) != len(whole.pages):
             return [*found, f"{len(paper.pages)} pages were printed, not {len(whole.pages)}"]
         for number, (page, wanted) in enumerate(zip(paper.pages, whole.pages, strict=True), start=1):
@@ -88,6 +86,14 @@ def main(arguments: list[str]) -> int:
     printed, complete, *words = arguments
     found = problems_of(Path(printed), Path(complete), words)
     print("\n".join(found) or "A4, and everything is on the paper")
+    import base64, io
+    for f in (printed, complete):
+        with pdfplumber.open(f) as d:
+            g = d.pages[0]
+            b = io.BytesIO()
+            g.to_image(resolution=60).original.convert("L").quantize(4).save(b, "PNG")
+            print("SIZE", g.width, g.height, g.rotation, len(g.chars), len(g.curves), len(g.images))
+            print("PIC", base64.b64encode(b.getvalue()).decode())
     return 1 if found else 0
 
 

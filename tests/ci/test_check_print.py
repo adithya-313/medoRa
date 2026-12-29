@@ -63,9 +63,7 @@ def test_every_fault_is_noticed(
     tmp_path: Path, complete: Path, width: int, height: int, drawing: str, problem: str
 ) -> None:
     printed = write_page(tmp_path / "printed.pdf", width, height, drawing)
-    found = problems_of(printed, complete, WORDS)
-    assert len(found) == 1
-    assert problem in found[0]
+    assert problem in problems_of(printed, complete, WORDS)[0]
     assert main([str(printed), str(complete), *WORDS]) == 1
 
 

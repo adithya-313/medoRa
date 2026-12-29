@@ -156,7 +156,8 @@ test("c: the register of antibiotics is printed on A4, with everything on it", a
   const html = await counter.page.evaluate(() => document.body.dataset["printed"]);
   const complete = test.info().outputPath("complete.pdf");
   await saveCompletePage(html ?? "", complete);
-  const words = ["Anu S", "Aluva", "Leela Thomas", "48213", "Azithral 500", "Sunrise"];
+  // One word each: in a narrow column, "Leela Thomas" stands in two lines.
+  const words = ["Anu S", "Aluva", "Leela", "Thomas", "48213", "Azithral", "500", "Sunrise"];
   const question = ["run", "--frozen", "python", "-m", "tools.trial.check_print", setting("MEDORA_PRINTED"), complete, ...words];
   await expect(() => {
     const { stdout, stderr } = spawnSync("uv", question, { encoding: "utf8" });
