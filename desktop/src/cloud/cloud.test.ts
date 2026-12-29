@@ -94,6 +94,13 @@ describe("signing in", () => {
 });
 
 describe("the cloud", () => {
+  it("takes the keys of an offline pass out of the format of the API", async () => {
+    const key = { kid: "k1", kty: "EC", crv: "P-256", x: "1", y: "2" };
+    const { network } = pretend(() => ({ status: 200, body: JSON.stringify({ offline_pass: "a.b.c", keys: { keys: [key] } }) }));
+    const cloud = new Cloud(network, ADDRESSES, await DeviceKey.create(), FRESH, async () => undefined, () => NOW);
+    assert.deepStrictEqual(await cloud.offlinePass(), { pass: "a.b.c", keys: [key], lastSeen: NOW });
+  });
+
   it("sends token, proof and job with every request", async () => {
     const { network, requests } = pretend();
     const cloud = new Cloud(network, ADDRESSES, await DeviceKey.create(), FRESH, async () => undefined, () => NOW);

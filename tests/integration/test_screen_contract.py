@@ -67,6 +67,10 @@ def test_people(world: World) -> None:
     assert fields_of("Duty") <= ask(world, "GET", f"{shop}/duty")["on_duty"].keys()
     offline = ask(world, "POST", "/offline-passes")
     assert {"offline_pass", "keys"} <= offline.keys()
+    # The app looks for the key inside of this list. When it expected the list one level higher, no real counter could be opened, and only
+    # the robot in the real app (desktop/e2e-app) noticed it.
+    [key] = offline["keys"]["keys"]
+    assert {"kid", "kty", "crv", "x", "y"} <= key.keys()
 
 
 def test_bills_and_returns(world: World) -> None:

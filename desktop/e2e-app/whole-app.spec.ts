@@ -6,8 +6,7 @@
  * (MEDORA_TEST_POSTGRES_URL) or Docker. The app must never have been set up on this computer. .github/workflows/counter.yml prepares all this.
  */
 
-import type { ChildProcess } from "node:child_process";
-import { execFileSync } from "node:child_process";
+import { execFileSync, type ChildProcess } from "node:child_process";
 import { chromium, expect, test, type Browser } from "@playwright/test";
 import { Counter } from "../e2e/helpers.ts";
 import { SERVER, addressInBrowser, startApp, startServer, stop } from "./world.ts";
@@ -138,13 +137,30 @@ test("c: the register of antibiotics is printed on A4, with nothing cut off", as
   }).toPass({ timeout: 90_000, intervals: [3_000] });
 });
 
+// The words show that the answer of the server was understood. Orders and counting were on the list from the beginning. The others are here
+// because the screens' own tests use a pretended server, which can be wrong in the same way as the screens.
 for (const [screen, words] of [
   ["Orders", "Nothing runs out, and nothing is on its way"],
   ["Stock count", "Count the shelves"],
+  ["Returns", ""],
+  ["Pack check", ""],
+  ["Recalls", ""],
+  ["To check", ""],
+  ["Add a delivery", ""],
+  ["Suppliers", ""],
+  ["Expiry claims", ""],
+  ["Reports and GST", "2 bills"],
+  ["Bring in a file", ""],
+  ["Who did what", "Beena"],
 ] as const) {
   test(`e: the screen "${screen}" opens without an error`, async () => {
     await counter.goTo(screen);
-    await expect(counter.page.getByText(words)).toBeVisible();
+    if (words !== "") {
+      await expect(counter.page.getByText(words).first()).toBeVisible();
+    }
+    // Time for the answer of the server, so that a late error is seen too.
+    await counter.page.waitForTimeout(2_000);
     await expect(counter.page.locator(".edge.amber.on, .edge.red.on")).toHaveCount(0);
+    console.log(`--- ${screen}\n${await counter.page.locator("body").innerText()}`);
   });
 }

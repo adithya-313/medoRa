@@ -8,7 +8,7 @@ permissions:
 jobs:
   real-app:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       MEDORA_APP: ${{ github.workspace }}\windows-app\medora-counter.exe
       MEDORA_PRINTED: C:\printed\page.pdf
@@ -24,12 +24,19 @@ jobs:
           enable-cache: true
       - run: npm ci
       - run: uv sync --frozen
-      - uses: actions/download-artifact@v4
+      - uses: actions/cache@v4
         with:
-          name: counter-windows
-          path: windows-app
-          run-id: 52355020603
-          github-token: ${{ github.token }}
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: try-${{ github.run_id }}
+          restore-keys: |
+            try-
+            counter-${{ runner.os }}-
+      - run: npm run build:screens
+      - run: cargo build --locked --release
+        working-directory: desktop
+      - run: mkdir windows-app; cp desktop/target/release/medora-counter.exe windows-app/
       - name: Start PostgreSQL
         run: Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service
       # A printer that writes into a file without asking for a name. It uses the same driver as "Microsoft Print to PDF".
