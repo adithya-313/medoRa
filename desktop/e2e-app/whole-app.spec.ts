@@ -109,9 +109,11 @@ test("d: the customer sees the bill in the second window", async () => {
   await expect(customer.getByText("Azithral 500")).toBeVisible();
   await counter.press("Enter");
   await counter.isIn("rx");
-  await counter.say("Leela Thomas, 48213, Kochi");
-  await counter.say("Anu S, Aluva");
-  await counter.say("881, 27 Dec");
+  for (const answer of ["Leela Thomas, 48213, Kochi", "Anu S, Aluva", "881, 27 Dec"]) {
+    await counter.say(answer);
+    // The robot types faster than any person. The next question comes only after this answer is stored.
+    await expect(counter.page.getByText(answer)).toBeVisible();
+  }
   await expect(counter.main).toHaveText("Approve");
   await counter.press("Enter");
   await counter.isIn("pay");
