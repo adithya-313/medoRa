@@ -22,8 +22,10 @@ from pdfplumber.page import Page
 A4 = (595.3, 841.9)
 # A printer rounds the size to its own dots.
 TOLERANCE = 3
-# Pictures of both pages are compared in squares of this many points, about 2 mm: less than one letter is high.
-SQUARE = 6
+# Dots per inch of the pictures that are compared. With 72, the thin lines of a table are lost.
+DOTS_PER_INCH = 216
+# The pictures are compared in squares of this many dots, about 2 mm: a letter is a little higher.
+SQUARE = 18
 # 0 is black, 255 is white. Everything darker than this is ink.
 PAPER = 200
 
@@ -35,8 +37,7 @@ def inked_squares(page: Page, is_turned: bool = False) -> set[Square]:
 
     is_turned: the page lies on its left side and is put upright first.
     """
-    # 72 dots per inch: one dot is one point.
-    picture = page.to_image(resolution=72).original.convert("L")
+    picture = page.to_image(resolution=DOTS_PER_INCH).original.convert("L")
     if is_turned:
         # A negative number turns clockwise. "expand" lets the picture change its width and height with it.
         picture = picture.rotate(-90, expand=True)
@@ -84,7 +85,7 @@ def problems_of(printed: Path, complete: Path, words: list[str]) -> list[str]:
             if missing:
                 found.append(
                     f"page {number}: {len(missing)} of {len(expected)} spots are missing, "
-                    f"columns {min(missing)[0]} to {max(missing)[0]} of {int(wanted.width) // SQUARE}"
+                    f"columns {min(missing)[0]} to {max(missing)[0]} of {max(column for column, _ in expected)}"
                 )
     return found
 
