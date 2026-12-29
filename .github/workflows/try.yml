@@ -42,11 +42,11 @@ jobs:
           (Get-CimInstance Win32_Printer -Filter "Name='Paper'") | Invoke-CimMethod -MethodName SetDefaultPrinter
       - name: look
         run: |
-          whoami /groups | Select-String "Mandatory"
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9333 --kiosk-printing"
+          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Force $key | Out-Null
+          New-ItemProperty $key -Name "medora-counter.exe" -Value "--remote-debugging-port=9333 --kiosk-printing" | Out-Null
           $p = Start-Process $env:MEDORA_APP -PassThru
           Start-Sleep 12
           "exited: $($p.HasExited) $($p.ExitCode)"
-          Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 2 -ExpandProperty CommandLine
+          Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine
           try { (Invoke-WebRequest http://127.0.0.1:9333/json/version).Content } catch { "$_" }
-          Get-ChildItem $env:LOCALAPPDATA\in.medora.counter -ErrorAction SilentlyContinue | Select-Object Name
