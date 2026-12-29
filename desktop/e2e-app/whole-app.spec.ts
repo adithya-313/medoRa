@@ -102,7 +102,8 @@ test("d: the customer sees the bill in the second window", async () => {
   if (customer === undefined) {
     throw new Error("the second window did not open");
   }
-  await expect(customer.getByText("Welcome")).toBeVisible();
+  // "Thank you" still belongs to the sale before.
+  await expect(customer.getByText(/Welcome|Thank you/)).toBeVisible();
   await counter.main.click();
   await addToBill("azithral 5");
   await expect(customer.getByText("Azithral 500")).toBeVisible();
