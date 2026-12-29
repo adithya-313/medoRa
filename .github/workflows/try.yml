@@ -40,4 +40,13 @@ jobs:
           Add-Printer -Name "Paper" -DriverName "Microsoft Print To PDF" -PortName $env:MEDORA_PRINTED
           Set-PrintConfiguration -PrinterName "Paper" -PaperSize A4
           (Get-CimInstance Win32_Printer -Filter "Name='Paper'") | Invoke-CimMethod -MethodName SetDefaultPrinter
-      - run: npx playwright test --config playwright.app.config.ts
+      - name: look
+        run: |
+          whoami /groups | Select-String "Mandatory"
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9333 --kiosk-printing"
+          $p = Start-Process $env:MEDORA_APP -PassThru
+          Start-Sleep 12
+          "exited: $($p.HasExited) $($p.ExitCode)"
+          Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 2 -ExpandProperty CommandLine
+          try { (Invoke-WebRequest http://127.0.0.1:9333/json/version).Content } catch { "$_" }
+          Get-ChildItem $env:LOCALAPPDATA\in.medora.counter -ErrorAction SilentlyContinue | Select-Object Name
