@@ -54,6 +54,10 @@ def main(arguments: list[str]) -> int:
     file, *words = arguments
     found = problems_of(Path(file), words)
     print("\n".join(found) or "A4, and nothing is cut off")
+    if found:
+        # Nobody can look at the paper of a test computer, so the message has to show what stands on it.
+        with pdfplumber.open(file) as document:
+            print("What can be read:", *(page.extract_text() for page in document.pages), sep="\n")
     return 1 if found else 0
 
 

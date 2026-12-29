@@ -6,7 +6,7 @@
  * (MEDORA_TEST_POSTGRES_URL) or Docker. The app must never have been set up on this computer. .github/workflows/counter.yml prepares all this.
  */
 
-import { execFileSync, type ChildProcess } from "node:child_process";
+import { spawnSync, type ChildProcess } from "node:child_process";
 import { chromium, expect, test, type Browser } from "@playwright/test";
 import { Counter } from "../e2e/helpers.ts";
 import { SERVER, addressInBrowser, startApp, startServer, stop } from "./world.ts";
@@ -138,10 +138,14 @@ test("c: the register of antibiotics is printed on A4, with nothing cut off", as
   await counter.main.click();
   await expect(counter.page.getByText(/sent to the printer/)).toBeVisible();
   const words = ["Anu S", "Aluva", "Leela Thomas", "48213", "Azithral 500", "Sunrise"];
+  const question = ["run", "--frozen", "python", "-m", "tools.trial.check_print", setting("MEDORA_PRINTED"), ...words];
   await expect(() => {
-    execFileSync("uv", ["run", "--frozen", "python", "-m", "tools.trial.check_print", setting("MEDORA_PRINTED"), ...words], { encoding: "utf8" });
-  }).toPass({ timeout: 25_000, intervals: [3_000] }).catch((error: unknown) => console.log("PRINT", String(error).slice(0, 600)));
-  console.log(execFileSync("powershell", ["-NoProfile", "-File", "C:\\look.ps1"], { encoding: "utf8" }));
+    const { stdout, stderr } = spawnSync("uv", question, { encoding: "utf8" });
+    // What is wrong stands in the message of this check.
+    expect(stdout + stderr).toContain("A4, and nothing is cut off");
+  }).toPass({ timeout: 60_000, intervals: [3_000] });
+});
+
 });
 
 // The words show that the answer of the server was understood. Orders and counting were on the list from the beginning. The others are here
@@ -149,25 +153,29 @@ test("c: the register of antibiotics is printed on A4, with nothing cut off", as
 for (const [screen, words] of [
   ["Orders", "Nothing runs out, and nothing is on its way"],
   ["Stock count", "Count the shelves"],
-  ["Returns", ""],
-  ["Pack check", ""],
-  ["Recalls", ""],
-  ["To check", ""],
-  ["Add a delivery", ""],
-  ["Suppliers", ""],
-  ["Expiry claims", ""],
-  ["Reports and GST", "2 bills"],
-  ["Bring in a file", ""],
-  ["Who did what", "Beena"],
+  ["Returns", "Which bill is it from?"],
+  ["Pack check", "Scan the code on the pack"],
+  ["Recalls", "No recalled medicine in your shop"],
+  ["To check", "Nothing to check"],
+  ["Add a delivery", "A file from the supplier"],
+  ["Suppliers", "No order yet."],
+  ["Expiry claims", "12 batches expire soon"],
+  ["Bring in a file", "E-invoice"],
 ] as const) {
   test(`e: the screen "${screen}" opens without an error`, async () => {
     await counter.goTo(screen);
-    if (words !== "") {
-      await counter.page.waitForTimeout(3_000);
-    }
-    // Time for the answer of the server, so that a late error is seen too.
-    await counter.page.waitForTimeout(2_000);
-    console.log("EDGES", await counter.page.locator(".edge.amber.on, .edge.red.on").count(), await counter.page.getByText(words || "Menu").count());
-    console.log(`--- ${screen}\n${await counter.page.locator("body").innerText()}`);
+    await expect(counter.page.getByText(words).first()).toBeVisible();
+    // An orange or red edge is the sign for a problem.
+    await expect(counter.page.locator(".edge.amber.on, .edge.red.on")).toHaveCount(0);
+  });
+}
+
+for (const [screen, action] of [
+  ["Reports and GST", "report.read"],
+  ["Who did what", "audit.read"],
+] as const) {
+  test(`e: the screen "${screen}" is only for the owner`, async () => {
+    await counter.goTo(screen);
+    await expect(counter.page.getByText(`your role does not allow ${action}`)).toBeVisible();
   });
 }

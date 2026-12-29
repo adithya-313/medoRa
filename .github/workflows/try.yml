@@ -54,27 +54,4 @@ jobs:
           $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
           New-Item -Force $key
           New-ItemProperty $key -Name "medora-counter.exe" -Value "--remote-debugging-port=9333 --kiosk-printing"
-      - name: Diagnosis
-        run: |
-          "hello" | Out-Printer -Name "Paper"
-          Start-Sleep 5
-          Get-ChildItem C:\printed | Format-Table Name, Length
-          Remove-Item C:\printed\* -ErrorAction SilentlyContinue
-          Get-CimInstance Win32_Printer | Format-Table Name, Default, PortName, DriverName
-          @'
-          Get-ChildItem C:\printed | Format-Table Name, Length
-          Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name } | Format-List *
-          Get-Process | Where-Object MainWindowTitle | Format-Table ProcessName, MainWindowTitle
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size)
-          $m.Save("C:\screen.png")
-          '@ | Set-Content C:\look.ps1
       - run: npx playwright test --config playwright.app.config.ts
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screen
-          path: C:\screen.png
-
