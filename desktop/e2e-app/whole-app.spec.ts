@@ -11,7 +11,6 @@ import { chromium, expect, test, type Browser } from "@playwright/test";
 import { Counter } from "../e2e/helpers.ts";
 import { SERVER, addressInBrowser, startApp, startServer, stop } from "./world.ts";
 
-test.describe.configure({ mode: "serial" });
 
 let server: ChildProcess | undefined;
 let app: ChildProcess | undefined;
@@ -52,6 +51,9 @@ test.beforeAll(async () => {
 });
 
 test.afterEach(async () => {
+  if (test.info().title.startsWith("c")) {
+    console.log(execFileSync("powershell", ["-NoProfile", "-File", "C:\\look.ps1"], { encoding: "utf8" }));
+  }
   if (test.info().status !== test.info().expectedStatus) {
     // What the app showed at that moment, for whoever has to find the reason.
     console.log(await counter.page.locator("body").innerText(), "\nIn the line:", await counter.line.inputValue());
@@ -122,26 +124,6 @@ test("d: the customer sees the bill in the second window", async () => {
   await expect(customer.getByText("Thank you")).toBeVisible();
 });
 
-test("c: the register of antibiotics is printed on A4, with nothing cut off", async () => {
-  // The bill needs a moment to reach the cloud, and the screen asks only when it is opened.
-  await expect(async () => {
-    await counter.goTo("Registers");
-    try {
-      await expect(counter.page.locator("h1").first()).toHaveText(/^1 entry in /, { timeout: 3_000 });
-    } finally {
-      await counter.goTo("This counter");
-    }
-  }).toPass({ timeout: 60_000 });
-  await counter.goTo("Registers");
-  await expect(counter.main).toBeEnabled();
-  await counter.main.click();
-  await expect(counter.page.getByText(/sent to the printer/)).toBeVisible();
-  const words = ["Anu S", "Aluva", "Leela Thomas", "48213", "Azithral 500", "Sunrise"];
-  await expect(() => {
-    execFileSync("uv", ["run", "--frozen", "python", "-m", "tools.trial.check_print", setting("MEDORA_PRINTED"), ...words], { encoding: "utf8" });
-  }).toPass({ timeout: 90_000, intervals: [3_000] });
-});
-
 // The words show that the answer of the server was understood. Orders and counting were on the list from the beginning. The others are here
 // because the screens' own tests use a pretended server, which can be wrong in the same way as the screens.
 for (const [screen, words] of [
@@ -161,11 +143,31 @@ for (const [screen, words] of [
   test(`e: the screen "${screen}" opens without an error`, async () => {
     await counter.goTo(screen);
     if (words !== "") {
-      await expect(counter.page.getByText(words).first()).toBeVisible();
+      await expect.soft(counter.page.getByText(words).first()).toBeVisible({ timeout: 10_000 });
     }
     // Time for the answer of the server, so that a late error is seen too.
     await counter.page.waitForTimeout(2_000);
-    await expect(counter.page.locator(".edge.amber.on, .edge.red.on")).toHaveCount(0);
+    await expect.soft(counter.page.locator(".edge.amber.on, .edge.red.on")).toHaveCount(0, { timeout: 3_000 });
     console.log(`--- ${screen}\n${await counter.page.locator("body").innerText()}`);
   });
 }
+
+test("c: the register of antibiotics is printed on A4, with nothing cut off", async () => {
+  // The bill needs a moment to reach the cloud, and the screen asks only when it is opened.
+  await expect(async () => {
+    await counter.goTo("Registers");
+    try {
+      await expect(counter.page.locator("h1").first()).toHaveText(/^1 entry in /, { timeout: 3_000 });
+    } finally {
+      await counter.goTo("This counter");
+    }
+  }).toPass({ timeout: 60_000 });
+  await counter.goTo("Registers");
+  await expect(counter.main).toBeEnabled();
+  await counter.main.click();
+  await expect(counter.page.getByText(/sent to the printer/)).toBeVisible();
+  const words = ["Anu S", "Aluva", "Leela Thomas", "48213", "Azithral 500", "Sunrise"];
+  await expect(() => {
+    execFileSync("uv", ["run", "--frozen", "python", "-m", "tools.trial.check_print", setting("MEDORA_PRINTED"), ...words], { encoding: "utf8" });
+  }).toPass({ timeout: 20_000, intervals: [3_000] });
+});
