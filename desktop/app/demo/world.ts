@@ -37,8 +37,8 @@ export async function makeDemo(options: URLSearchParams): Promise<{ world: World
     // The pass of this morning, so that the counter opens at once like on a normal day.
     const headers: [string, string][] = [["DPoP", await key.proof("POST", `${API}/offline-passes`, "demo", now().getTime() / 1000)]];
     const answer = await cloud.answer({ method: "POST", url: `${API}/offline-passes`, headers, body: null });
-    const { offline_pass: pass, keys } = JSON.parse(answer.body) as { offline_pass: string; keys: unknown };
-    demo.secrets.set("offline_pass", JSON.stringify({ pass, keys, lastSeen: 0 }));
+    const { offline_pass: pass, keys } = JSON.parse(answer.body) as { offline_pass: string; keys: { keys: unknown } };
+    demo.secrets.set("offline_pass", JSON.stringify({ pass, keys: keys.keys, lastSeen: 0 }));
     cloud.requests.length = 0;
   }
   cloud.isReachable = !options.has("offline");

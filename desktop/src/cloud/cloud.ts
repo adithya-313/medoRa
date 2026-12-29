@@ -253,8 +253,9 @@ export class Cloud {
 
   /** The pass for working without internet, ready to be stored. */
   offlinePass = async (): Promise<CachedPass> => {
-    const found = await this.ask<{ offline_pass: string; keys: PublicKey[] }>("POST", "/offline-passes");
-    return { pass: found.offline_pass, keys: found.keys, lastSeen: Math.floor(this.clock()) };
+    // The API sends its keys in the usual format for keys (JWKS): the list stands in an object of its own, { keys: { keys: [...] } }.
+    const found = await this.ask<{ offline_pass: string; keys: { keys: PublicKey[] } }>("POST", "/offline-passes");
+    return { pass: found.offline_pass, keys: found.keys.keys, lastSeen: Math.floor(this.clock()) };
   };
 
   findCustomers = (text: string): Promise<Customer[]> => this.ask("POST", "/customers/search", { text });
