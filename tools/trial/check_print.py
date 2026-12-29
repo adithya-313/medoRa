@@ -30,10 +30,16 @@ PAPER = 200
 Square = tuple[int, int]
 
 
-def inked_squares(page: Page) -> set[Square]:
-    """Find the squares of a page that have ink. Example: (0, 0) is the corner at the top left, (3, 1) the 4th square of the 2nd row."""
+def inked_squares(page: Page, is_turned: bool = False) -> set[Square]:
+    """Find the squares of a page that have ink. Example: (0, 0) is the corner at the top left, (3, 1) the 4th square of the 2nd row.
+
+    is_turned: the page lies on its left side and is put upright first.
+    """
     # 72 dots per inch: one dot is one point.
     picture = page.to_image(resolution=72).original.convert("L")
+    if is_turned:
+        # A negative number turns clockwise. "expand" lets the picture change its width and height with it.
+        picture = picture.rotate(-90, expand=True)
     # One byte for every dot, row after row.
     dots = picture.tobytes()
     width = picture.width
@@ -72,7 +78,9 @@ def problems_of(printed: Path, complete: Path, words: list[str]) -> list[str]:
             if any(abs(side - right) > TOLERANCE for side, right in zip(size, A4, strict=True)):
                 found.append(f"page {number} is {size[0]:.0f} x {size[1]:.0f} points, not A4")
             expected = inked_squares(wanted)
-            missing = missing_squares(expected, inked_squares(page))
+            # A sheet always goes upright through a printer. Windows turns a wide page so that it lies on its side.
+            is_turned = (page.width < page.height) != (wanted.width < wanted.height)
+            missing = missing_squares(expected, inked_squares(page, is_turned))
             if missing:
                 found.append(
                     f"page {number}: {len(missing)} of {len(expected)} spots are missing, "
@@ -86,14 +94,6 @@ def main(arguments: list[str]) -> int:
     printed, complete, *words = arguments
     found = problems_of(Path(printed), Path(complete), words)
     print("\n".join(found) or "A4, and everything is on the paper")
-    import base64, io
-    for f in (printed, complete):
-        with pdfplumber.open(f) as d:
-            g = d.pages[0]
-            b = io.BytesIO()
-            g.to_image(resolution=60).original.convert("L").quantize(4).save(b, "PNG")
-            print("SIZE", g.width, g.height, g.rotation, len(g.chars), len(g.curves), len(g.images))
-            print("PIC", base64.b64encode(b.getvalue()).decode())
     return 1 if found else 0
 
 

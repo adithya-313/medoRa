@@ -48,6 +48,14 @@ def test_a_complete_page_on_a4_is_fine(
     assert main([str(printed), str(complete), *WORDS]) == 0
 
 
+@pytest.mark.parametrize(("turn", "is_fine"), [("0 1 -1 0 595 0", True), ("0 -1 1 0 0 842", False)])
+def test_a_wide_page_lies_on_its_left_side(tmp_path: Path, turn: str, is_fine: bool) -> None:
+    """That is how Windows prints it. The six numbers turn the drawing by 90 degrees, first to the left and then to the right."""
+    complete = write_page(tmp_path / "complete.pdf", 842, 595, f"{NAME} {DOCTOR} {TABLE}")
+    printed = write_page(tmp_path / "printed.pdf", 595, 842, f"{turn} cm {NAME} {DOCTOR} {TABLE}")
+    assert (problems_of(printed, complete, WORDS) == []) is is_fine
+
+
 @pytest.mark.parametrize(
     ("width", "height", "drawing", "problem"),
     [
