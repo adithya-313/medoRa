@@ -146,8 +146,6 @@ test("c: the register of antibiotics is printed on A4, with nothing cut off", as
   }).toPass({ timeout: 60_000, intervals: [3_000] });
 });
 
-});
-
 // The words show that the answer of the server was understood. Orders and counting were on the list from the beginning. The others are here
 // because the screens' own tests use a pretended server, which can be wrong in the same way as the screens.
 for (const [screen, words] of [
