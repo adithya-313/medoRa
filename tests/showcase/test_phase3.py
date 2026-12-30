@@ -44,7 +44,7 @@ def test_the_grid_shows_every_role() -> None:
 
 def test_the_matrix_is_read_as_written() -> None:
     """The hand-written matrix has a cell for every pair, and its letters mean what the comment says."""
-    assert len(CELLS) == len(ROLES) * len(ACTIONS) == 7 * 35
+    assert len(CELLS) == len(ROLES) * len(ACTIONS) == 7 * 39
     assert [app for app in APPS if is_allowed("owner", "sale.record", app)] == ["desktop"]
     assert [app for app in APPS if is_allowed("owner", "stock.read", app)] == ["desktop", "owner"]
     assert not is_allowed("sentinel_admin", "stock.read", "admin")
