@@ -22,6 +22,8 @@ import httpx
 from tools.testing.device_key import DeviceKey, base64url
 
 REDIRECT_URI = "http://127.0.0.1:43110/callback"
+# The owner app is a web page, so its login ends at a page and not at a program that listens.
+OWNER_APP = "http://127.0.0.1:8000/owner/"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -31,6 +33,11 @@ class LoginAttempt:
     client_id: str
     verifier: str
     state: str
+
+    @property
+    def redirect_uri(self) -> str:
+        """Where the provider sends the browser afterwards."""
+        return OWNER_APP if self.client_id == "medora-owner" else REDIRECT_URI
 
     @classmethod
     def start(cls, client_id: str) -> LoginAttempt:
@@ -43,7 +50,7 @@ class LoginAttempt:
         parameters = {
             "response_type": "code",
             "client_id": self.client_id,
-            "redirect_uri": REDIRECT_URI,
+            "redirect_uri": self.redirect_uri,
             "scope": scope,
             "state": self.state,
             "nonce": secrets.token_urlsafe(16),
@@ -82,7 +89,7 @@ def exchange_code(
     form = {
         "grant_type": "authorization_code",
         "client_id": attempt.client_id,
-        "redirect_uri": REDIRECT_URI,
+        "redirect_uri": attempt.redirect_uri,
         "code": code,
         "code_verifier": attempt.verifier,
     }

@@ -17,6 +17,7 @@ from cloud.identity.tokens import PublishedKeys
 from tools.testing.device_key import DeviceKey
 from tools.testing.identity import API_URL, call_app
 from tools.testing.keycloak import KeycloakServer, keycloak_server
+from tools.testing.oidc_login import OWNER_APP
 
 pytestmark = pytest.mark.integration
 
@@ -97,3 +98,27 @@ def test_tokens_cannot_be_taken_to_another_device(keycloak: KeycloakServer, api:
     assert renewed.status_code == 200
     assert ask(api, device, renewed.json()["access_token"], "GET", "/me")[0] == 200
     assert keycloak.refresh("medora-desktop", stolen, device).status_code == 400
+
+
+def test_a_browser_lets_only_the_owner_app_fetch_tokens(keycloak: KeycloakServer) -> None:
+    """The owner app is a web page. The browser shows it Keycloak's answer only if Keycloak names the page's website in the answer."""
+    keycloak.add_person("dilip", with_second_factor=False)
+    device, address = DeviceKey(), keycloak.endpoints["token_endpoint"]
+    token = keycloak.sign_in("medora-owner", "dilip", b"", device)["refresh_token"]
+    app, other = OWNER_APP.removesuffix("/owner/"), "https://other.example"
+    # The browser asks first whether the page may send a header that ordinary forms do not have.
+    question = {
+        "Origin": app,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "dpop",
+    }
+    allowed = keycloak.http.options(address, headers=question).headers["Access-Control-Allow-Headers"]
+    assert "dpop" in allowed.lower()
+    named = []
+    for origin in (app, other):
+        form = {"grant_type": "refresh_token", "client_id": "medora-owner", "refresh_token": token}
+        answer = keycloak.http.post(address, data=form, headers={"Origin": origin, "DPoP": device.proof("POST", address)})  # fmt: skip
+        assert answer.status_code == 200, answer.text
+        named.append(answer.headers.get("Access-Control-Allow-Origin"))
+        token = answer.json()["refresh_token"]
+    assert named == [app, None]
