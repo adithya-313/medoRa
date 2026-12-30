@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -55,6 +56,11 @@ def test_every_problem_reaches_its_gate(result: Result, failed: int) -> None:
     assert statuses(result) == [FAIL if place == failed else PASS for place in range(4)]
 
 
-def test_the_page_says_that_windows_was_not_measured_yet() -> None:
-    """The delay counts only on real Windows computers. This test changes on the day when it was measured there."""
-    assert not phase8.WINDOWS_FILE.exists()
+def test_every_run_on_windows_kept_the_promise() -> None:
+    """The delay counts only on real Windows computers. The runs stand in a table: | run | CPU load | seconds | limit | data checks |."""
+    text = phase8.WINDOWS_FILE.read_text(encoding="utf-8")
+    seconds = [
+        float(found) for found in re.findall(r"^\| \d \| [\d.]+% \| ([\d.]+) s \|", text, re.MULTILINE)
+    ]
+    assert len(seconds) == 3
+    assert max(seconds) * 1000 <= DELAY_TARGET_MS
