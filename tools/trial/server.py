@@ -2,7 +2,8 @@
 
     python -m tools.trial.server
 
-Then open the counter app and type the address that the program prints. Data is invented and is gone when the program ends. Never use it for a
+Then open the counter app and type the address that the program prints. The owner app opens in a browser, under the same address and /owner/; with
+`npm run build:owner` before the start and the option --with-past it has seven weeks of sales to show. Data is invented and is gone when the program ends. Never use it for a
 real shop: everybody can sign in as everybody. For that reason it can only be reached from this computer.
 
 Docker must be running (for the database), or MEDORA_TEST_POSTGRES_URL must name a PostgreSQL server for tests.
@@ -27,9 +28,11 @@ from cloud.app import DataAccess, create_app
 from cloud.database.migrate import upgrade
 from cloud.identity.offline_pass import OfflineKeys, rotate_key
 from cloud.identity.settings import IdentitySettings, RequestLimits
+from cloud.pages import ADDRESS, add_owner_pages
 from tools.testing.identity import FakeIssuer
 from tools.testing.postgres import create_app_login, empty_database, postgres_server
 from tools.trial.login import TrialLogin
+from tools.trial.owner_shop import write_past
 from tools.trial.shop import TrialShop, make_trial_shop
 
 PORT = 8000
@@ -47,13 +50,16 @@ class Trial:
 
 
 @contextmanager
-def prepared(public_url: str, strips: int = 40, requests_per_minute: int | None = None) -> Generator[Trial]:
+def prepared(
+    public_url: str, strips: int = 40, requests_per_minute: int | None = None, with_past: bool = False
+) -> Generator[Trial]:
     """Make database, shop and API. Everything is removed at the end.
 
     Args:
         public_url: Address under which the counters reach the API.
         strips: Packs per batch.
         requests_per_minute: Another limit per address and person, for the chaos run in which one computer plays the whole shop.
+        with_past: Seven weeks of sales and orders, for the owner app (owner_shop.py).
     """
     issuer = FakeIssuer(public_url + PATH_OF_LOGIN)
     limits = RequestLimits()
@@ -72,7 +78,10 @@ def prepared(public_url: str, strips: int = 40, requests_per_minute: int | None 
         rotate_key(Path(folder), datetime.now(UTC), timedelta(hours=12))
         settings = IdentitySettings(issuer=issuer.address, public_url=public_url)
         app = create_app("trial", DataAccess(app_url, settings, issuer, OfflineKeys(Path(folder)), limits))
-        app.include_router(TrialLogin(issuer, shop.people).router, prefix=PATH_OF_LOGIN)
+        app.include_router(TrialLogin(issuer, shop.people, public_url).router, prefix=PATH_OF_LOGIN)
+        add_owner_pages(app, issuer.address)
+        if with_past:
+            write_past(shop)
         yield Trial(app, shop, admin_url)
 
 
@@ -83,10 +92,14 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("--public-url", help="only if something stands between the app and this program")
     parser.add_argument("--strips", type=int, default=40, help="packs per batch")
     parser.add_argument("--requests-per-minute", type=int, help="another limit, for load tests")
+    parser.add_argument("--with-past", action="store_true", help="seven weeks of sales, for the owner app")
     options = parser.parse_args(arguments)
     public_url = options.public_url or f"http://{HOST}:{options.port}"
-    print("Preparing the trial shop. This takes about half a minute.", flush=True)
-    with prepared(public_url, options.strips, options.requests_per_minute) as trial:
+    print(
+        f"Preparing the trial shop. This takes about {'two minutes' if options.with_past else 'half a minute'}.",
+        flush=True,
+    )
+    with prepared(public_url, options.strips, options.requests_per_minute, options.with_past) as trial:
         world = trial.shop.world
         # One line that a program can read, and one for people.
         about = {
@@ -96,6 +109,7 @@ def main(arguments: list[str]) -> int:
         }
         print(f"READY {json.dumps(about)}", flush=True)
         print(f"Type this address into the counter app: {public_url}   (Ctrl+C ends the trial)", flush=True)
+        print(f"The owner app, if it was built (npm run build:owner): {public_url}{ADDRESS}/", flush=True)
         uvicorn.run(trial.app, host=HOST, port=options.port, log_level="warning")
     return 0
 
