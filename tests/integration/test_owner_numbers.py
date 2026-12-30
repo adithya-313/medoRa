@@ -16,7 +16,7 @@ from cloud.billing.customers import CustomerDetails, add_customer
 from cloud.billing.storage import WantedLine
 from cloud.compliance.facts import INDIA
 from cloud.owner import plans, readiness
-from cloud.owner.customers import due_refills, with_names
+from cloud.owner.customers import by_day, due_refills, with_names
 from cloud.owner.day import day_numbers
 from cloud.owner.facts import health_facts
 from cloud.owner.risk import money_at_risk
@@ -72,6 +72,8 @@ def test_the_day_agrees_with_the_reports(shop: History) -> None:
         assert found[f"{prefix}sold_paise"] == sales["payable_paise"] > 0
         assert found[f"{prefix}profit_paise"] == margin["margin_paise"]
     assert found["bills"] == 12
+    assert [one["day"] for one in found["week"]] == [before(days) for days in range(6, -1, -1)]
+    assert [one["profit_paise"] for one in found["week"]] == [0] * 6 + [found["profit_paise"]]
     assert sum(hour["paise"] for hour in found["hours"]) == found["sold_paise"]
     upi = [way["amount_paise"] for way in shop.do(sales_report, shop.world.shop_id, DAY, DAY)["payments"] if way["method"] == "upi"]  # fmt: skip
     assert found["upi_paise"] == sum(upi)
@@ -220,6 +222,12 @@ def test_refills_that_are_due(shop: History) -> None:
     shop.sell(at(before(28), 14), WantedLine(medicine, 10), customer_id=once)
     found = shop.do(with_names, shop.do(due_refills, shop.world.shop_id, DAY))
     assert [(row["customer"], row["product"][:5], row["expected_on"]) for row in found] == [("Joseph", "Telma", DAY + timedelta(days=2))]  # fmt: skip
+
+
+def test_refills_are_spread_over_the_days() -> None:
+    """Late ones stand under today, and the 7th day shares the last place."""
+    refills = [{"expected_on": DAY + timedelta(days=days)} for days in (-7, -1, 0, 3, 6, 7)]
+    assert by_day(refills, DAY) == [3, 0, 0, 1, 0, 0, 2]
 
 
 def busy_month(shop: History) -> dict[str, Any]:

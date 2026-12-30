@@ -220,7 +220,7 @@ def test_the_first_screen_has_no_names_of_patients_or_customers(shop: Shop) -> N
     many_returns(shop)
     home = shop.get("lakshmi", "/owner/home")
     assert set(home) == {"shop", "made_at", "settings", "today", "risk", "refills", "inspection", "safety", "waiting"}  # fmt: skip
-    assert home["refills"] == 0 and home["safety"]["is_live"] is False
+    assert home["refills"] == [0] * 7 and home["safety"]["is_live"] is False
     texts = shop.get("lakshmi", "/owner/messages")
     assert texts["morning"].startswith("Good morning, Lakshmi.") and "There is no fresh backup." in texts["close"]  # fmt: skip
 

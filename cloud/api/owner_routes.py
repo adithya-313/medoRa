@@ -86,7 +86,7 @@ def get_home(access: Reads, shop_id: UUID) -> dict[str, Any]:
             "settings": plans.read_settings(connection, shop_id),
             "today": day_numbers(connection, shop_id, now),
             "risk": {key: risk[key] for key in ("risk_paise", "expired_paise", "weeks")},
-            "refills": len(customers.due_refills(connection, shop_id, day)),
+            "refills": customers.by_day(customers.due_refills(connection, shop_id, day), day),
             "inspection": readiness.inspection_light(connection, shop_id, day),
             "safety": readiness.data_safety(connection, shop_id, now),
             "waiting": len(inbox.waiting(connection, shop_id, access.signed_in.person.person_id)),

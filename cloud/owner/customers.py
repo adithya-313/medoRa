@@ -33,6 +33,15 @@ def due_refills(connection: Connection, shop_id: UUID, today: date) -> list[dict
     return sorted(found, key=lambda row: (row["expected_on"], str(row["customer_id"])))
 
 
+def by_day(refills: list[dict[str, Any]], today: date) -> list[int]:
+    """How many are expected on each of the next 7 days. Those who should have come already stand under today."""
+    counts = [0] * 7
+    for refill in refills:
+        # The 7th day from today shares the last place.
+        counts[min(6, max(0, (refill["expected_on"] - today).days))] += 1
+    return counts
+
+
 def with_names(connection: Connection, refills: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Add customer, phone and medicine."""
     people = {

@@ -36,6 +36,25 @@ SELECT coalesce(sum(taxable) - sum(round(sold.units * batch_cost.paise::numeric 
 FROM sold JOIN batch_cost USING (tenant_id, batch_id)
 """
 
+# The same for every day of a week. A day without sales has no row.
+PROFIT_BY_DAY = f"""
+WITH {BATCH_COST}, sold AS (
+    SELECT (billed_at AT TIME ZONE 'Asia/Kolkata')::date AS day, bill_lines.tenant_id, bill_lines.product_id, batch_id, sum(bill_lines.units) AS units,
+           sum(taxable_paise) AS taxable
+    FROM bill_lines JOIN bills USING (tenant_id, bill_id) WHERE {BETWEEN} GROUP BY day, bill_lines.tenant_id, bill_lines.product_id, batch_id
+)
+SELECT day, (sum(taxable) - sum(round(sold.units * batch_cost.paise::numeric / batch_cost.units)))::bigint
+FROM sold JOIN batch_cost USING (tenant_id, batch_id) GROUP BY day
+"""
+
+
+def profit_of_week(connection: Connection, shop_id: UUID, now: datetime) -> list[dict[str, Any]]:
+    """The profit of the last 7 days, the oldest first, today until now."""
+    start = now.astimezone(INDIA).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=6)
+    found = dict(connection.execute(PROFIT_BY_DAY, {"shop": shop_id, "start": start, "end": now}).fetchall())
+    days = [(start + timedelta(days=number)).date() for number in range(7)]
+    return [{"day": day, "profit_paise": found.get(day, 0)} for day in days]
+
 
 def numbers_between(connection: Connection, shop_id: UUID, start: datetime, end: datetime) -> dict[str, Any]:
     """Sales, bills and profit between two moments. `end` is not included."""
@@ -60,6 +79,7 @@ def day_numbers(connection: Connection, shop_id: UUID, now: datetime) -> dict[st
     Returns:
         day, sold_paise, profit_paise, bills, upi_paise; the same with "last_week_" in front for sales and profit; and hours: from the first to the last hour
         in which something was sold on one of both days. The hours of last week are complete, so that the evening is visible in the morning already.
+        week: the profit of the last 7 days.
     """
     start = now.astimezone(INDIA).replace(hour=0, minute=0, second=0, microsecond=0)
     today = numbers_between(connection, shop_id, start, now)
@@ -79,4 +99,5 @@ def day_numbers(connection: Connection, shop_id: UUID, now: datetime) -> dict[st
             {"hour": hour, "paise": today["by_hour"].get(hour, 0), "last_week_paise": whole["by_hour"].get(hour, 0)}
             for hour in hours
         ],
+        "week": profit_of_week(connection, shop_id, now),
     }  # fmt: skip
