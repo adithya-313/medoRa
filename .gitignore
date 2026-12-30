@@ -14,3 +14,7 @@ desktop/src-tauri/gen/
 desktop/ui/
 desktop/ui-demo/
 test-results/
+
+bench/adr015/pwa/dist/
+owner/ui/
+owner/ui-demo/
