@@ -1,0 +1,49 @@
+# Tests the owner app: the screens at four sizes, then the real app with the real cloud, without internet, and on a phone that is slowed down.
+name: Owner app
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "owner/**"
+      - "desktop/src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "playwright.owner.config.ts"
+      - "playwright.owner-app.config.ts"
+      - "tools/trial/**"
+      # The app is only as good as the answers it gets.
+      - "cloud/**"
+      - ".github/workflows/owner.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run test:owner
+
+  # Needs Docker for PostgreSQL, which GitHub's Linux computers have.
+  real-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: npm ci
+      - run: uv sync --frozen
+      # The size must fit into the budget. The seconds do not count here: only the owner's laptop decides about speed.
+      - run: npm run test:owner-app
