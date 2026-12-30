@@ -25,12 +25,13 @@ export const home = (): Home => ({
 }); // prettier-ignore
 
 const batch = (batch_id: string, product: string, days_left: number, units: number, base_unit: string, supplier: string, value: number, advice: Risk["batches"][number]["advice"]): Risk["batches"][number] => ({
-  batch_id, product, batch_number: `${batch_id.toUpperCase()}7`, expires_on: "2027-01-31", days_left, units, base_unit, supplier, value_paise: value * 100, advice, is_asked: false,
+  batch_id, product, batch_number: `${batch_id.toUpperCase()}7`, expires_on: "2027-01-31", days_left, units, units_per_pack: 10, base_unit, supplier, value_paise: value * 100, advice, is_asked: false,
 }); // prettier-ignore
 
 export const risk = (): Risk => ({
   risk_paise: 342_000,
   expired_paise: 0,
+  weeks: [42_000, 0, 61_000, 38_000, 0, 125_000, 76_000, 0],
   batches: [
     batch("b1", "Cetirizine 10", 5, 230, "tablet", "Kochi Medical", 420, "sell_first"),
     batch("b2", "Baby cereal", 19, 3, "piece", "Kochi Medical", 610, "sells_in_time"),
@@ -48,6 +49,7 @@ export const refills = (): Refill[] => [
 export const health = (): Health => ({
   score: 742,
   highest: 900,
+  is_provisional: true,
   days_with_sales: 27,
   pieces: [
     { key: "complete_sales", part: "law", inputs: { prescription_sales: 214, incomplete_sales: 3 }, measured: 98.6, share: 0.986, most: 260, points: 256 },
@@ -65,6 +67,7 @@ export const health = (): Health => ({
 export const value = (month: string): Value => ({
   month: `${month}-01`,
   is_checked: true,
+  until: month === "2026-12" ? "2026-12-27" : `${month}-28`,
   is_running: month === "2026-12",
   expiry_paise: 418_000,
   stockout_paise: 396_000,
@@ -86,7 +89,7 @@ export const value = (month: string): Value => ({
 
 const goal = (kind: Goal["kind"], target: number | null, reached: number[], state: "on_way" | "behind" = "on_way", week = 0): Goal => ({
   kind,
-  progress: target === null ? null : { target, reached: reached.at(-1) ?? 0, state, this_week: week, days_left: 5 },
+  progress: target === null ? null : { kind, target, reached: reached.at(-1) ?? 0, state, this_week: week, days_left: 5 },
   history: reached.map((amount, place) => ({ month: `2026-${String(7 + place).padStart(2, "0")}-01`, reached: amount })),
 });
 export const goals = (): Goal[] => [

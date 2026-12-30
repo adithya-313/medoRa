@@ -103,7 +103,7 @@ describe("the team", () => {
 
   it("names goals and batches", () => {
     assert.strictEqual(goalAmount("complete_days", 1), "1 day");
-    const batch = { batch_id: "", product: "", batch_number: "", expires_on: "", units: 1, base_unit: "tablet", supplier: "", value_paise: 0, advice: "expired" as const, is_asked: false };
+    const batch = { batch_id: "", product: "", batch_number: "", expires_on: "", units: 1, units_per_pack: 10, base_unit: "tablet", supplier: "", value_paise: 0, advice: "expired" as const, is_asked: false };
     assert.strictEqual(batchAbout({ ...batch, days_left: -1 }), "1 tablet, expired yesterday");
   });
 });

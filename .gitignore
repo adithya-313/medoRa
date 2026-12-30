@@ -20,3 +20,4 @@ owner/ui/
 owner/ui-demo/
 test-results-owner/
 test-results-owner-app/
+owner/e2e-app/answers-*/

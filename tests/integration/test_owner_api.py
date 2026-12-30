@@ -18,6 +18,7 @@ from cloud.database.connection import ActingAs
 from cloud.identity.offline_pass import rotate_key
 from cloud.stock import counts
 from tests.support.compliance_world import make_compliance_shop, new_prescription
+from tests.support.screen_types import fields_of
 from tools.testing.identity import AppClient, FakeIssuer, make_api
 from tools.trial.history import History, at
 from tools.trial.shop import add_login, hire
@@ -107,6 +108,18 @@ def test_staff_see_the_same_alert_as_the_owner_and_can_answer(shop: Shop) -> Non
     fine = {"key": alert["key"], "kind": "fine"}
     assert shop.ask("lakshmi", "POST", f"{shop.path}/team/notes", json=fine).status_code == 201
     assert shop.get("manu", "/my-work")["alerts"][0]["is_settled"] is True
+
+
+def test_my_work_has_the_fields_of_the_screen(shop: Shop) -> None:
+    """The counter's screen reads the types in owner.ts. The owner's pages are compared in owner/e2e-app/contract.spec.ts."""
+    many_returns(shop)
+    work = shop.get("manu", "/my-work")
+    types = "desktop/src/cloud/owner.ts"
+    assert fields_of(types, "MyWork") == work.keys()
+    assert fields_of(types, "Week") == work["week"].keys()
+    # Only missing stock has a list of products.
+    assert fields_of(types, "Alert") - {"products"} <= work["alerts"][0].keys()
+    assert {"day", "bills", "returns"} == work["week"]["days"][0].keys()
 
 
 def test_a_note_needs_an_alert_and_a_person(shop: Shop) -> None:

@@ -112,7 +112,7 @@ export class Demo {
       })); // prettier-ignore
     } else if (name === "owner/goals") {
       // The path ends with the kind, which this short demo does not look at: only the third goal is not set yet.
-      this.goals = this.goals.map((goal): Goal => (goal.progress === null ? { ...goal, progress: { target: Number(body["target"]), reached: 25, state: "on_way", this_week: 5, days_left: 5 } } : goal));
+      this.goals = this.goals.map((goal): Goal => (goal.progress === null ? { ...goal, progress: { kind: "complete_days", target: Number(body["target"]), reached: 25, state: "on_way", this_week: 5, days_left: 5 } } : goal));
       return this.goals;
     }
     return {};

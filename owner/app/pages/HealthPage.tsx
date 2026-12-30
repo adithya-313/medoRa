@@ -90,7 +90,7 @@ export function HealthPage(): ReactElement {
   }
   const full = Math.round((data.score / data.highest) * PILLS);
   return (
-    <Page over="Shop health" number={String(data.score)} side={`out of ${data.highest}`} text="Provisional. The points were weighed with invented shops, not yet with real ones.">
+    <Page over="Shop health" number={String(data.score)} side={`out of ${data.highest}`} text={data.is_provisional ? "Provisional. The points were weighed with invented shops, not yet with real ones." : "Weighed with the numbers of real shops."}>
       <div className="pills" aria-hidden="true">
         {Array.from({ length: PILLS }, (_, place) => (
           <i key={place} className={place < full ? "on" : ""} />

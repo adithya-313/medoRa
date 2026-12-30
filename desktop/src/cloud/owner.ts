@@ -1,7 +1,7 @@
 /**
  * The cloud's routes for the owner, for "My work" of the staff, and for telling the owner about a backup. Used by the owner app (owner/app) and by the counter.
  *
- * The routes are in cloud/api/owner_routes.py. tests/integration/test_store_screens.py compares these types with the real API.
+ * The routes are in cloud/api/owner_routes.py. owner/e2e-app/contract.spec.ts compares these types with the real API.
  */
 
 export type Light = "green" | "amber" | "red";
@@ -44,19 +44,22 @@ export type RiskBatch = {
   expires_on: string;
   days_left: number;
   units: number;
+  units_per_pack: number;
   base_unit: string;
   supplier: string;
   value_paise: number;
   advice: "sells_in_time" | "sell_first" | "return" | "expired";
   is_asked: boolean;
 };
-export type Risk = { risk_paise: number; expired_paise: number; batches: RiskBatch[] };
+export type Risk = { risk_paise: number; expired_paise: number; weeks: number[]; batches: RiskBatch[] };
 export type Refill = { customer_id: string; product_id: string; customer: string; phone: string | null; product: string; expected_on: string; last_on: string };
 export type PartName = "law" | "waste" | "stock" | "money";
 export type Piece = { key: string; part: PartName; inputs: Record<string, number>; measured: number | null; share: number; most: number; points: number };
 export type Health = {
   score: number | null;
   highest: number;
+  /** The weights were not yet compared with real shops. */
+  is_provisional: boolean;
   days_with_sales: number;
   pieces: Piece[];
   next_steps: { key: string; points: number }[];
@@ -70,6 +73,8 @@ export type Value =
   | {
       month: string;
       is_checked: true;
+      /** The last day that is counted. */
+      until: string;
       is_running: boolean;
       expiry_paise: number;
       stockout_paise: number;
@@ -86,7 +91,7 @@ export type Value =
 export type GoalKind = "sales" | "waste" | "complete_days";
 export type Goal = {
   kind: GoalKind;
-  progress: { target: number; reached: number; state: "reached" | "on_way" | "behind" | "missed"; this_week: number; days_left: number } | null;
+  progress: { kind: GoalKind; target: number; reached: number; state: "reached" | "on_way" | "behind" | "missed"; this_week: number; days_left: number } | null;
   history: { month: string; reached: number }[];
 };
 type Since = { id: string; since: string; who: string };
