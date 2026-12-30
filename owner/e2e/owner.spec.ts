@@ -56,6 +56,20 @@ test("the reel follows the finger by one topic", async ({ owner }) => {
   await owner.fits();
 });
 
+test("a mouse wheel moves the reel by one topic, however fast it turns", async ({ owner }) => {
+  test.skip(!owner.isWide, "a phone has no wheel");
+  await owner.open();
+  await owner.reads("₹42,860");
+  await owner.page.mouse.move(200, 300);
+  for (let turn = 0; turn < 4; turn += 1) {
+    await owner.page.mouse.wheel(0, 100);
+  }
+  await owner.rest();
+  await expect(owner.page.locator('[data-topic="ready"]')).toHaveAttribute("aria-current", "true");
+  await owner.fits();
+  await expect(owner.page.locator(".more").first()).toBeHidden(); // The page is open already.
+});
+
 test("requests: yes, undo, no, and nothing is sent before the time is over", async ({ owner }) => {
   await owner.open();
   await owner.tap("3 things need you");
@@ -145,9 +159,7 @@ test("the inspector: a tap does nothing, a second of holding tells the counter",
   await owner.ask((demo) => (demo.tasks = []));
   await expect(owner.page.getByText("The papers are printed")).toBeVisible({ timeout: 8000 });
   // The same with the keyboard, after going back. Under the open page nothing else could be reached.
-  if (!owner.isWide) {
-    await expect(owner.page.getByRole("button", { name: "Sold today" })).toHaveCount(0);
-  }
+  await expect(owner.page.locator(".home[inert]")).toHaveCount(owner.isWide ? 0 : 1);
   await owner.tap("Done");
   await owner.rest();
   await button.focus();

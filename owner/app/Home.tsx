@@ -1,6 +1,6 @@
 /** The first screen: one large number, and everything else one finger away. The movements are in stage.ts, the words in topics.ts. */
 
-import { useState, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement, type WheelEvent } from "react";
 import { useDesk } from "./OwnerApp.tsx";
 import { Arrow } from "./parts/Parts.tsx";
 import type { Topic } from "./topics.ts";
@@ -23,6 +23,10 @@ export function connection(session: ReturnType<typeof useDesk>["session"]): { te
   }
   return { text: seen_at === null ? "No counter yet" : `Shop offline since ${when(seen_at, world.now())}`, isGood: false };
 }
+
+/** One turn of a mouse wheel or one push on a touchpad sends many events. They count as one step until there is a short quiet, or until this much time has gone by. */
+const WHEEL_QUIET_MILLISECONDS = 120;
+const WHEEL_LONGEST_MILLISECONDS = 600;
 
 /** The bars. A finger that slides over them changes the large number; lifting it shows today again. */
 function Bars({ topic, place, onPlace }: { topic: Topic; place: number | null; onPlace: (place: number | null) => void }): ReactElement {
@@ -89,6 +93,16 @@ export function Home({ topics, place, isUnder, onPick }: { topics: readonly Topi
       }
     }
   };
+  const wheel = useRef({ heard: -Infinity, stepped: -Infinity });
+  const turn = (event: WheelEvent): void => {
+    const { heard, stepped } = wheel.current;
+    const now = event.timeStamp;
+    wheel.current.heard = now;
+    if (Math.abs(event.deltaY) > 4 && (now - heard > WHEEL_QUIET_MILLISECONDS || now - stepped > WHEEL_LONGEST_MILLISECONDS)) {
+      wheel.current.stepped = now;
+      onPick(Math.max(0, Math.min(topics.length - 1, place + Math.sign(event.deltaY))));
+    }
+  };
   stage.held = () => openSheet("inspection");
   const holdKey = (event: KeyboardEvent): void => {
     if ((event.key === "Enter" || event.key === " ") && !event.repeat) {
@@ -97,7 +111,7 @@ export function Home({ topics, place, isUnder, onPick }: { topics: readonly Topi
     }
   };
   return (
-    <main data-home className="home" inert={isUnder} onPointerDown={(event) => stage.dragReel(event, topics.length - 1, onPick)}>
+    <main data-home className="home" inert={isUnder} onWheel={turn} onPointerDown={(event) => stage.dragReel(event, topics.length - 1, onPick)}>
       <header className="line">
         <button onClick={() => !stage.wasDragged && open("more")} aria-label={`${shop}: shops, messages and settings`}>
           <strong>{shop}</strong>

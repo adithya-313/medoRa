@@ -1,7 +1,7 @@
 /** Opens the demo and does what an owner does. An error in the console of the browser lets the test fail. */
 
 import { test as base, expect, type Page } from "@playwright/test";
-import type { Demo } from "../app/demo/main.tsx";
+import type { Demo } from "../app/demo/cloud.ts";
 
 export { expect };
 

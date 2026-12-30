@@ -20,9 +20,9 @@ from cloud.billing.storage import WantedLine
 from cloud.compliance.facts import INDIA
 from cloud.database.connection import ActingAs
 from cloud.owner import plans
-from cloud.stock import counts
 from cloud.purchasing.claims import add_credit, create_claim, send_claim
 from cloud.purchasing.orders import OrderLine, create_order
+from cloud.stock import counts
 from tests.support.compliance_world import new_prescription
 from tools.trial.history import History, at, days_before
 from tools.trial.shop import MEDICINES, TrialShop, last_day_of_month

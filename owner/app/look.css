@@ -15,8 +15,9 @@
   font-family: "Hanken Grotesk", system-ui, sans-serif; font-size: 18px; line-height: 1.25; font-variant-numeric: tabular-nums;
   -webkit-user-select: none; user-select: none; overscroll-behavior: none;
 }
+/* Only on the phone and in its browser. The counter app has no dark look, and two halves in different colours would hurt the eyes. */
 @media (prefers-color-scheme: dark) {
-  .owner {
+  .owner.phone {
     --ink: #f3f5f7; --paper: #1c2126; --text: #c3c9d0; --second: #a3abb4; --off: #2b3138; --light: #2b3138; --chip: #ffffff1c; --line: #ffffff1f;
     --card: #ffffff12; --grey: #8d97a3; --dark-button: #f3f5f7; --on-dark: #0b0d10;
     --good: #2fc274; --good-text: #5bdb95; --good-button: #14894c; --bad: #ff5560; --bad-text: #ff8a92;
@@ -28,7 +29,7 @@
 .owner :is(button, input, textarea) { font: inherit; color: inherit; border: 0; background: none; padding: 0; text-align: left; letter-spacing: inherit; }
 .owner button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .owner :is(button, a, input, textarea, [role="slider"]):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 14px; }
-.owner .hidden { visibility: hidden; }
+.owner .gone { visibility: hidden; }
 .owner .good-text { color: var(--good-text); }
 .owner .bad-text { color: var(--bad-text); }
 .owner .plain-text { color: var(--text); }
@@ -70,7 +71,7 @@
 .owner [data-more] .says { min-height: 50px; }
 .owner .bars { margin-top: 8px; padding: 6px 0; height: 112px; display: flex; align-items: flex-end; gap: 5px; touch-action: none; cursor: ew-resize; }
 .owner .bars span { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; }
-.owner .bars i { width: 100%; border-radius: 8px; background: var(--ink); transition: opacity 0.2s; }
+.owner .bars i { margin: 0; width: 100%; border-radius: 8px; background: var(--ink); transition: opacity 0.2s; }
 .owner .bars i.bad { background: var(--bad); }
 .owner .bars i.none { background: var(--second); opacity: 0.35; }
 .owner .bars u { position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--paper); box-shadow: 0 0 0 1px var(--second); }
@@ -205,7 +206,7 @@
   .owner .sheet { background: var(--ground); }
   .owner :is(.page, .sheet) > :is(.line, .scroll, .request, .nothing, .foot, .undo) { left: 32px; right: 32px; max-width: 600px; }
   /* The page is open already, so its button would do nothing. */
-  .owner .more { display: none; }
+  .owner [data-more] .more.dark { display: none; }
   .owner .page { border-left: 1px solid var(--line); }
   .owner h2 { font-size: 64px; }
   .owner .start { left: 50%; right: auto; width: 460px; transform: translateX(-50%); padding-top: 180px; }

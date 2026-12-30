@@ -161,7 +161,7 @@ export function OwnerApp({ world }: { world: OwnerWorld }): ReactElement {
   }, []);
   return (
     <DeskContext.Provider value={desk}>
-      <div className="owner" ref={root}>
+      <div className={`owner ${world.kind}`} ref={root}>
         {session.phase !== "open" ? (
           <SignIn />
         ) : (

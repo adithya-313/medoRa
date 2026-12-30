@@ -21,7 +21,7 @@ export function Page(props: { side?: string; over: string; number: string; text:
   return (
     <>
       <header className="line">
-        <button className={stage.isWide ? "hidden" : ""} onClick={back}>
+        <button className={stage.isWide ? "gone" : ""} onClick={back}>
           <strong>Back</strong>
         </button>
         <span>{props.side}</span>
