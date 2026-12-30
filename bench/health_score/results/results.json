@@ -1,0 +1,44 @@
+{
+ "seed": 10,
+ "shops": 300,
+ "months": 18,
+ "compared": 1500,
+ "weights": {
+  "equal": {
+   "law": 225,
+   "waste": 225,
+   "stock": 225,
+   "money": 225
+  },
+  "drawn": {
+   "law": 250,
+   "waste": 225,
+   "stock": 225,
+   "money": 200
+  },
+  "fitted": {
+   "law": 325,
+   "waste": 375,
+   "stock": 100,
+   "money": 100
+  }
+ },
+ "candidates": {
+  "equal": {
+   "expiry_loss": -0.578,
+   "has_finding": -0.1757,
+   "leaves": -0.1933
+  },
+  "drawn": {
+   "expiry_loss": -0.5895,
+   "has_finding": -0.1809,
+   "leaves": -0.1948
+  },
+  "fitted": {
+   "expiry_loss": -0.702,
+   "has_finding": -0.2012,
+   "leaves": -0.1723
+  }
+ },
+ "chosen": "fitted"
+}

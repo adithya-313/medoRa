@@ -1,0 +1,49 @@
+# The numbers with which the owner app judges a shop. TO CHANGE ONE: edit it here only, then run the tests in tests/owner.
+#
+# Where they come from: "chosen" means that a person has set a starting value and nobody has measured it with real shops yet. The app calls the health
+# score "provisional" for that reason. The points of the four parts are different: they come from docs/owner/health-score.md.
+
+health:
+  # From bench/health_score/results/results.json. A test compares both.
+  points: {law: 325, waste: 375, stock: 100, money: 100}
+  days: 30                     # chosen: law, stock and money look at the last 30 days
+  waste_days: 90               # chosen: goods expire in lumps, and one month would jump up and down
+  least_days_with_sales: 14    # docs/owner/health-score-criteria.md, H3
+  # Inside a part: how much each piece counts, in percent. All chosen.
+  shares: {complete_sales: 80, recalls: 20, lost: 70, at_risk: 30}
+  # from: no points at all. to: all points. In between it goes in a straight line. All chosen.
+  lost_percent_of_sales: {from: 3.0, to: 0.0}
+  risk_percent_of_shelf: {from: 10.0, to: 0.0}
+  in_stock_percent: {from: 85.0, to: 98.0}
+  margin_percent: {from: 5.0, to: 16.0}
+  regular_product_days: 3      # chosen: a product counts for "in stock" if it was sold on at least 3 days
+
+risk:
+  weeks: 8                     # the owner's drawing: "in the next 8 weeks"
+  speed_days: 30               # the same period as the reorder list (cloud/purchasing/facts.py)
+
+refills:                       # an estimate, because nobody writes down when a medicine will be used up. All chosen.
+  least_purchases: 3           # two purchases give one gap, and one gap is no rhythm
+  shortest_gap_days: 15
+  longest_gap_days: 100
+  days_early: 7                # a purchase up to 7 days before or after the expected day counts as this refill
+  days_late: 7
+
+value:
+  wait_days: 4                 # as long as an order usually takes (USUAL_LEAD_DAYS in cloud/purchasing/facts.py): the shop would have been empty that long
+  history_days: 60             # how long before the month a delivery may lie whose goods are sold in the month
+
+team:                          # when something at the counter is unusual. All chosen.
+  history_days: 56             # 8 weeks before the day
+  least_days: 5                # fewer days of work: no comparison is possible
+  least_returns: 3             # one or two returns are never unusual
+  chance_percent: 1.0          # a number that would come by chance on fewer than 1 of 100 days
+  least_discount_paise: 20000
+  discount_times: 3.0          # three times as much as usual, and
+  discount_points: 5.0         # at least 5 percentage points more
+  least_missing_paise: 20000
+
+safety:
+  live_minutes: 5              # counters ask every 15 seconds (desktop/src/sync/worker.ts). 5 minutes without a question: not connected
+  forgotten_days: 30           # a counter that was silent for so long is no longer in use
+  backup_days: 2

@@ -26,7 +26,9 @@ authenticator app, and signs in again.
 
 ## Before real use
 
-- `redirectUris` contains the address used by the tests. The real addresses come with the apps (Phases 7, 10 and 11).
+- `redirectUris` of `medora-owner` contains only this computer's address of the owner app, and `webOrigins` the same without a path: a browser lets the
+  app fetch its tokens only if Keycloak names the app's website there. Both need the real address, for example `https://api.example/owner/` and
+  `https://api.example`. The counter app keeps its address: it listens on the shop's own computer.
 - E-mail is not configured, so addresses are not verified and forgotten passwords cannot be reset yet.
 - The database password and the first administrator's password come from the environment
   (`KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_PASSWORD`). They must not be written into this folder.

@@ -117,7 +117,13 @@ def get_changes(
     counter_id: UUID,
     cursor: Annotated[int | None, Query(ge=0)] = None,
 ) -> dict[str, Any]:
-    """Say what has changed since the last question."""
+    """Say what has changed since the last question. The question itself shows the owner that this counter is connected."""
+    with access.transaction() as connection:
+        # Asked every 15 seconds by every counter. One written row per minute is exact enough and spares the database the others.
+        connection.execute(
+            "UPDATE counters SET last_seen_at = now() WHERE counter_id = %s AND shop_id = %s AND last_seen_at < now() - interval '1 minute'",
+            (counter_id, shop_id),
+        )
     with access.transaction(frozen_view=True) as connection:
         try:
             return changes_since(connection, shop_id, counter_id, cursor, datetime.now(UTC))

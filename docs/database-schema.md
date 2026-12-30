@@ -342,6 +342,7 @@ The computers that sell in a shop
 | last_hlc | text |  | Hybrid clock of that event |
 | registered_at | timestamp with time zone | yes |  |
 | last_seen_at | timestamp with time zone | yes |  |
+| last_backup_at | timestamp with time zone |  | When the counter last wrote a complete backup |
 
 ## credit_entries
 
@@ -620,6 +621,18 @@ Who works where, in which role. Ended jobs stay as history
 | shop_id | uuid |  | The only shop this person may see; empty: all shops |
 | started_at | timestamp with time zone | yes | First day |
 | ended_at | timestamp with time zone |  | Access ended; empty: still active |
+
+## owner_settings
+
+What the owner wants to see. No row: everything is shown
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| shows_health | boolean | yes | False: the Shop Health Score is hidden |
+| shows_goals | boolean | yes |  |
+| changed_at | timestamp with time zone | yes |  |
 
 ## pack_code_fields
 
@@ -1044,6 +1057,20 @@ Which medicines fall under a legal schedule, and from which day
 | ends_on | date |  | First day without the rule; empty: still in force |
 | document_key | text | yes | The document that says so |
 
+## shop_goals
+
+What the owner wants to reach in a month
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| shop_id | uuid | yes |  |
+| month | date | yes | The first day of the month |
+| kind | text | yes | sales and complete_days: at least. waste: at most |
+| target | bigint | yes | Paise; for complete_days: days |
+| actor | text | yes |  |
+| changed_at | timestamp with time zone | yes |  |
+
 ## shop_secrets
 
 One random key per shop, only for its own counters
@@ -1089,6 +1116,18 @@ Every document a fact was taken from
 | retrieved_at | timestamp with time zone | yes | When we read it |
 | is_official_copy | boolean | yes | False: read on another website, still to be compared with the official text |
 | content_sha256 | text |  | Fingerprint of the downloaded file; empty if read by hand |
+
+## staff_birthdays
+
+Birthdays of people who agreed to share them. No year, because nobody needs the age
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| person_id | uuid | yes |  |
+| birth_month | smallint | yes |  |
+| birth_day | smallint | yes |  |
+| agreed_at | timestamp with time zone | yes | When the person agreed |
 
 ## stock_count_lines
 
@@ -1221,6 +1260,23 @@ Transactions that changed a batch, its stock or its recall
 | tenant_id | uuid | yes |  |
 | batch_id | uuid | yes |  |
 | changed_xid | xid8 | yes |  |
+
+## team_notes
+
+Questions of the owner about something unusual, and the answers. Never changed
+
+| column | type | required | meaning |
+| --- | --- | --- | --- |
+| tenant_id | uuid | yes |  |
+| note_id | bigint | yes |  |
+| shop_id | uuid | yes |  |
+| alert_key | text | yes | Which alert it is about, see cloud/owner/team.py |
+| about_person | uuid |  | Whom the alert is about. NULL: nobody, for example missing stock |
+| kind | text | yes | fine: the owner has looked and it is all right |
+| note | text | yes | Empty only for fine |
+| author_id | uuid | yes |  |
+| author | text | yes |  |
+| created_at | timestamp with time zone | yes |  |
 
 ## tenants
 

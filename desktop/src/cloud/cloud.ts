@@ -7,7 +7,8 @@
 
 import type { DeviceKey } from "./device.ts";
 import { StoreCloud } from "./store.ts";
-import { LoginError, renew, type Addresses, type Answer, type Network, type Tokens } from "./login.ts";
+import { COUNTER, LoginError, renew, type Addresses, type Answer, type App, type Network, type Tokens } from "./login.ts";
+import { OwnerCloud } from "./owner.ts";
 import type { CachedPass, PublicKey } from "../identity/offline_pass.ts";
 
 export class CloudError extends Error {
@@ -23,6 +24,9 @@ export class CloudError extends Error {
     this.detail = detail;
   }
 }
+
+/** The code of an error that means: this person has to set up an authenticator app, or use it. Written down in RFC 9470. */
+export const SECOND_KEY = "second_key";
 
 export type Job = { membership_id: string; role: string; shop_id: string | null };
 export type Me = {
@@ -144,7 +148,8 @@ const EARLY_SECONDS = 30;
 
 export class Cloud {
   readonly addresses: Addresses;
-  private readonly network: Network;
+  private readonly network: Pick<Network, "request">;
+  private readonly app: App;
   private readonly key: DeviceKey;
   private readonly clock: () => number;
   private readonly keep: (tokens: Tokens) => Promise<void>;
@@ -153,15 +158,17 @@ export class Cloud {
   /** The job in whose name the requests are sent. Needed as soon as somebody works in more than one shop. */
   membership: string | null = null;
 
-  /** keep: stores new tokens. clock: seconds since 1970. */
+  /** keep: stores new tokens. clock: seconds since 1970. app: who signs in, needed for new tokens. */
   constructor(
-    network: Network,
+    network: Pick<Network, "request">,
     addresses: Addresses,
     key: DeviceKey,
     tokens: Tokens,
     keep: (tokens: Tokens) => Promise<void>,
     clock: () => number = () => Date.now() / 1000,
+    app: App = COUNTER,
   ) {
+    this.app = app;
     this.network = network;
     this.addresses = addresses;
     this.key = key;
@@ -173,7 +180,7 @@ export class Cloud {
   /** Renews the tokens. If several requests need it at once, only one of them does it, because a refresh token works only once. */
   private async renewTokens(): Promise<void> {
     this.renewing ??= (async () => {
-      this.tokens = await renew(this.network, this.addresses.issuer, this.key, this.tokens, this.clock());
+      this.tokens = await renew(this.network, this.addresses.issuer, this.key, this.tokens, this.clock(), this.app);
       await this.keep(this.tokens);
     })().finally(() => {
       this.renewing = null;
@@ -198,7 +205,7 @@ export class Cloud {
       answer = await this.sendOnce(method, path, body);
     }
     if (answer.status < 200 || answer.status > 299) {
-      throw errorFrom(answer.status, answer.body);
+      throw errorFrom(answer);
     }
     return answer.body;
   }
@@ -224,6 +231,12 @@ export class Cloud {
 
   /** Orders, deliveries, claims, counting, reports and files (store.ts). */
   readonly store = new StoreCloud(
+    (method, path, body) => this.ask(method, path, body),
+    (method, path, body) => this.send(method, path, body),
+  );
+
+  /** Everything of the owner app, and "My work" of the staff (owner.ts). */
+  readonly owner = new OwnerCloud(
     (method, path, body) => this.ask(method, path, body),
     (method, path, body) => this.send(method, path, body),
   );
@@ -292,7 +305,10 @@ function asQuery(days: Days): string {
 }
 
 /** Turns the answer of a refused request into an error. The routes answer {"detail": "text"} or {"detail": {"code", "message"}}. */
-function errorFrom(status: number, body: string): CloudError {
+function errorFrom({ status, body, challenge, retryAfter }: Answer): CloudError {
+  if (challenge?.includes("insufficient_user_authentication") === true) {
+    return new CloudError(SECOND_KEY, "this role needs a second key", status);
+  }
   let detail: unknown = null;
   try {
     detail = (JSON.parse(body) as { detail?: unknown }).detail;
@@ -300,7 +316,7 @@ function errorFrom(status: number, body: string): CloudError {
     // A page of a proxy in between is no JSON. The status then says enough.
   }
   if (typeof detail === "string") {
-    return new CloudError(`http_${status}`, detail, status);
+    return new CloudError(`http_${status}`, detail, status, retryAfter === undefined ? {} : { retryAfter });
   }
   const fields = (Array.isArray(detail) ? {} : (detail ?? {})) as Record<string, unknown>;
   const { code, message } = fields as { code?: string; message?: string };

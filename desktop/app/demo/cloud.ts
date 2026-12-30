@@ -7,6 +7,8 @@ import type { Bill, FoundBill, Recall, RegisterRow, ShopTask } from "../../src/c
 import { sha256, toBase64Url } from "../../src/cloud/device.ts";
 import type { Answer, Request } from "../../src/cloud/login.ts";
 
+import { Demo as OwnerDemo } from "../../../owner/app/demo/cloud.ts";
+import type { MyWork } from "../../src/cloud/owner.ts";
 import { DemoStore } from "./store.ts";
 
 export const API = "https://demo.medora.test";
@@ -49,7 +51,15 @@ export class DemoCloud {
   readonly requests: { method: string; path: string; body: unknown }[] = [];
   isReachable = true;
   isOnDuty = true;
-  role: "pharmacist" | "cashier" = "pharmacist";
+  role: "pharmacist" | "cashier" | "owner" = "pharmacist";
+  /** The pages of the owner have a pretended cloud of their own. */
+  readonly owner = new OwnerDemo();
+  myWork: MyWork = {
+    week: { bills: 212, returns: 5, sold_paise: 7_140_000, discount_paise: 0, days: [22, 23, 24, 25, 26, 27, 28].map((day) => ({ day: `2026-12-${day}`, bills: 20 + (day % 5) * 6, returns: 0 })) },
+    alerts: [{ key: "returns:2026-12-25:beena", kind: "returns", day: "2026-12-25", count: 4, usual: 0.6, paise: 0, person_id: "beena", name: "Beena Thomas", notes: [{ kind: "question", note: "What happened on that day?", author: "Anil", created_at: "2026-12-26T05:00:00Z" }], is_settled: false }],
+    wins: [{ kind: "complete", count: 48, day: null }, { kind: "busiest_day", count: 131, day: "2026-12-26" }],
+    birthday: null,
+  }; // prettier-ignore
   hasInvitation = true;
   now: () => Date = () => new Date();
   /** Orders, deliveries, suppliers, claims, counting, reports and files. */
@@ -125,6 +135,13 @@ export class DemoCloud {
       const jobs = this.hasInvitation ? [{ membership_id: "job-1", role: this.role, shop_id: "demo-shop" }] : [];
       return { person_id: BEENA.person_id, name: BEENA.name, pharmacist_profile: { council_number: BEENA.council_number, hpr_id: null }, jobs };
     }
+    if (first === "my-birthday") {
+      this.myWork.birthday = request.method === "PUT" ? { month: Number(body["month"]), day: Number(body["day"]) } : null;
+      return {};
+    }
+    if (third === "owner" || third === "team") {
+      return this.owner.answer(request);
+    }
     if (first === "invitations") {
       this.hasInvitation = true;
       return {};
@@ -152,6 +169,13 @@ export class DemoCloud {
     switch (third) {
       case undefined:
         return first === "shops" && parts[1] === undefined ? [{ shop_id: "demo-shop", name: "Lakshmi Medicals" }] : undefined;
+      case "my-work":
+        if (request.method === "POST") {
+          this.myWork.alerts = this.myWork.alerts.map((alert) => ({ ...alert, notes: [...alert.notes, { kind: "answer", note: String(body["note"]), author: BEENA.name, created_at: "later" }] }));
+        }
+        return this.myWork;
+      case "inspection-papers":
+        return "<!doctype html><title>Papers</title><h1>Papers for the inspection</h1>";
       case "counters":
         return body;
       case "sync":
@@ -189,6 +213,9 @@ export class DemoCloud {
   private answerTask(id: string | undefined, body: Record<string, unknown>): unknown {
     if (id === undefined) {
       return this.tasks;
+    }
+    if (this.tasks.find((task) => String(task.task_id) === id)?.kind === "print_papers") {
+      this.owner.tasks = [];
     }
     this.tasks = this.tasks.filter((task) => String(task.task_id) !== id);
     return { task_id: Number(id), units_in_stock: body["counted_units"] };

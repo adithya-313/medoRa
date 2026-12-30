@@ -49,6 +49,20 @@ export class DeviceKey {
     return new DeviceKey(key, signer, await sha256(JSON.stringify(publicPart(key))));
   }
 
+  /**
+   * A key whose private half can never be read, not even by our own program: the browser signs with it and gives it to nobody. For the owner's phone, where a
+   * page of the browser has no encrypted storage of its own. The pair can be stored in the browser's database (IndexedDB), which keeps it unreadable.
+   */
+  static async createHidden(): Promise<CryptoKeyPair> {
+    return crypto.subtle.generateKey(CURVE, false, ["sign", "verify"]);
+  }
+
+  /** Uses a pair of createHidden. toJwk then only gives the public half. */
+  static async fromPair(pair: CryptoKeyPair): Promise<DeviceKey> {
+    const key = publicPart(await crypto.subtle.exportKey("jwk", pair.publicKey));
+    return new DeviceKey(key, pair.privateKey, await sha256(JSON.stringify(key)));
+  }
+
   /** The whole key, also the private half. Only for the encrypted storage of the core (save_secret). */
   toJwk(): JsonWebKey {
     return this.key;

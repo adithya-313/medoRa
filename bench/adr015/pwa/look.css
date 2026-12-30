@@ -1,0 +1,7 @@
+body { margin: 0; font: 18px system-ui; background: #f5f6f7; color: #0b0d10; }
+main { padding: 24px; }
+h1 { margin: 0; font-size: 64px; }
+.good { color: #0a6b3a; }
+.bars { display: flex; align-items: flex-end; gap: 5px; height: 100px; }
+.bars i { flex: 1; border-radius: 6px; background: #0b0d10; }
+.row { display: flex; justify-content: space-between; }

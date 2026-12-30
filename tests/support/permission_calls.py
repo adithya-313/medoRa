@@ -46,6 +46,7 @@ class Call:
                 "count_id",
                 "batch_id",
                 "job_id",
+                "counter_id",
             )
         }
         return self.route.format(
@@ -58,12 +59,14 @@ class Call:
                 "what": "stock",
                 "name": "sales",
                 "table": "hsn",
+                "kind": "sales",
             }
             | known
         )
 
 
 PERIOD = {"from": "2026-12-01", "to": "2026-12-31"}
+MONTH = {"month": "2026-12"}
 CALLS = [
     Call("GET", "/me", None, 200),
     Call("PUT", "/me/pharmacist-profile", None, 200, "profile"),
@@ -158,6 +161,27 @@ CALLS = [
     Call("GET", "/shops/{shop_id}/reports/shelf", "report.read", 200),
     Call("GET", "/shops/{shop_id}/reports/{name}", "report.read", 200, params=PERIOD),
     Call("GET", "/shops/{shop_id}/reports/gstr1/{table}", "report.read", 200, params=PERIOD),
+    Call("GET", "/shops/{shop_id}/owner/home", "report.read", 200),
+    Call("GET", "/shops/{shop_id}/owner/risk", "report.read", 200),
+    Call("GET", "/shops/{shop_id}/owner/refills", "customer.read", 200),
+    Call("GET", "/shops/{shop_id}/owner/health", "report.read", 200),
+    Call("GET", "/shops/{shop_id}/owner/value", "report.read", 200, params=MONTH),
+    Call("PUT", "/shops/{shop_id}/owner/settings", "goal.manage", 200, "owner settings"),
+    Call("GET", "/shops/{shop_id}/owner/goals", "report.read", 200, params=MONTH),
+    Call(
+        "PUT", "/shops/{shop_id}/owner/goals/{kind}", "goal.manage", 422, "goal", params={"month": "2024-01"}
+    ),
+    Call("GET", "/shops/{shop_id}/owner/messages", "report.read", 200),
+    Call("GET", "/shops/{shop_id}/owner/inbox", "report.read", 200),
+    Call("POST", "/shops/{shop_id}/owner/requests", "counter.ask", 409, "request for no batch"),
+    Call("GET", "/shops/{shop_id}/inspection-papers/print", "register.read", 200),
+    Call("GET", "/shops/{shop_id}/team", "team.read", 200),
+    Call("POST", "/shops/{shop_id}/team/notes", "team.read", 409, "note about nothing"),
+    Call("GET", "/shops/{shop_id}/my-work", "self.read", 200),
+    Call("POST", "/shops/{shop_id}/my-work/answers", "self.read", 409, "answer to nothing"),
+    Call("PUT", "/my-birthday", "self.read", 200, "birthday"),
+    Call("DELETE", "/my-birthday", "self.read", 204),
+    Call("POST", "/shops/{shop_id}/counters/{counter_id}/backup", "sync.use", 404),
 ]
 # /sign-in only says where the login page is. An app has to know that before anybody is signed in.
 PUBLIC_ROUTES = {("GET", "/health"), ("GET", "/sign-in")}
@@ -184,6 +208,12 @@ def body_of(name: str, world: World) -> dict[str, object]:
     }
     bodies: dict[str, dict[str, object]] = {
         "sold": movement_body(shop, movement_type="sold", quantity=-1),
+        "owner settings": {"shows_health": True, "shows_goals": True},
+        "goal": {"target": 100},
+        "request for no batch": {"kind": "sell_first", "batch_id": key},
+        "note about nothing": {"key": "returns:x", "kind": "fine"},
+        "answer to nothing": {"key": "returns:x", "note": "x"},
+        "birthday": {"month": 2, "day": 29},
         "received": movement_body(shop),
         "adjusted": movement_body(shop, movement_type="adjusted", quantity=1, reason="count"),
         "profile": {"council_number": f"KL-{uuid.uuid4().hex[:8]}"},

@@ -9,7 +9,9 @@ import { CustomerChannel, customerView } from "./screens/CustomerScreen.tsx";
 import { DeliveryScreen } from "./screens/DeliveryScreen.tsx";
 import { ImportScreen } from "./screens/ImportScreen.tsx";
 import { LogScreen } from "./screens/LogScreen.tsx";
+import { MyWorkScreen } from "./screens/MyWorkScreen.tsx";
 import { OrdersScreen } from "./screens/OrdersScreen.tsx";
+import { OwnerScreen } from "./screens/OwnerScreen.tsx";
 import { PackScreen } from "./screens/PackScreen.tsx";
 import { RecallsScreen } from "./screens/RecallsScreen.tsx";
 import { RegistersScreen } from "./screens/RegistersScreen.tsx";
@@ -47,6 +49,9 @@ function CurrentScreen({ office, desk }: { office: Office; desk: Desk }): ReactE
     reports: <ReportsScreen />,
     import: <ImportScreen />,
     log: <LogScreen />,
+    my_work: <MyWorkScreen />,
+    // Somebody else may have signed in while the page was open.
+    owner: office.isOwner ? <OwnerScreen /> : <BillingScreen desk={desk} />,
     counter: <CounterScreen />,
   };
   return screens[office.screen];

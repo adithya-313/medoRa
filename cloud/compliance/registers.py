@@ -170,37 +170,53 @@ def as_csv(rows: list[RegisterRow]) -> str:
     return output.getvalue()
 
 
-def check_completeness(
-    connection: Connection, shop_id: UUID, first_day: date, last_day: date
-) -> CompletenessReport:
+@dataclasses.dataclass(frozen=True)
+class CheckedLine:
+    """One sold line that needed a prescription, and what an inspector would miss about it.
+
+    Attributes:
+        day: The day of the sale in India.
+        bill_number: The bill.
+        entries: Register entries that were found.
+        problems: One sentence for everything that is missing. Empty: complete.
+    """
+
+    day: date
+    bill_number: str
+    entries: int
+    problems: tuple[str, ...]
+
+
+CHECKED_LINES = f"""
+SELECT bills.number, line.line_number, products.name, needs.class, is_systemic_antibiotic(line.product_id),
+       given.bill_id IS NOT NULL, shift.shift_id IS NOT NULL,
+       coalesce(shift.started_at <= bills.billed_at + interval '1 minute'
+                AND approval.approved_at >= bills.billed_at - interval '15 minutes', false),
+       array(SELECT register FROM register_entries entry
+             WHERE entry.tenant_id = line.tenant_id AND entry.bill_id = line.bill_id
+               AND entry.line_number = line.line_number ORDER BY register),
+       (bills.billed_at AT TIME ZONE 'Asia/Kolkata')::date
+FROM bills JOIN bill_lines line USING (tenant_id, bill_id) JOIN products USING (product_id)
+CROSS JOIN LATERAL prescription_class(line.product_id, (bills.billed_at AT TIME ZONE 'Asia/Kolkata')::date)
+  AS needs (class)
+LEFT JOIN prescriptions given USING (tenant_id, bill_id)
+LEFT JOIN sale_approvals approval ON approval.tenant_id = bills.tenant_id AND approval.approval_id = bills.approval_id
+LEFT JOIN duty_shifts shift ON shift.tenant_id = approval.tenant_id AND shift.shift_id = approval.shift_id
+WHERE bills.shop_id = %(shop)s AND bills.kind = 'sale' AND {PERIOD} AND needs.class <> 'none'
+ORDER BY bills.number, line.line_number
+"""
+
+
+def check_lines(connection: Connection, shop_id: UUID, first_day: date, last_day: date) -> list[CheckedLine]:
     """Go through every sold line again and look for what an inspector would miss.
 
     This does not trust the registers: it starts from the bills, asks the law about every medicine on its day, and then looks whether
-    prescription, approval, register entries and serial numbers are there.
+    prescription, approval and register entries are there. Also used by the owner app, which counts days without a problem.
     """
-    values = {"shop": shop_id, "first": first_day, "last": last_day}
     rows = connection.execute(
-        f"""
-        SELECT bills.number, line.line_number, products.name, needs.class, is_systemic_antibiotic(line.product_id),
-               given.bill_id IS NOT NULL, shift.shift_id IS NOT NULL,
-               coalesce(shift.started_at <= bills.billed_at + interval '1 minute'
-                        AND approval.approved_at >= bills.billed_at - interval '15 minutes', false),
-               array(SELECT register FROM register_entries entry
-                     WHERE entry.tenant_id = line.tenant_id AND entry.bill_id = line.bill_id
-                       AND entry.line_number = line.line_number ORDER BY register)
-        FROM bills JOIN bill_lines line USING (tenant_id, bill_id) JOIN products USING (product_id)
-        CROSS JOIN LATERAL prescription_class(line.product_id, (bills.billed_at AT TIME ZONE 'Asia/Kolkata')::date)
-          AS needs (class)
-        LEFT JOIN prescriptions given USING (tenant_id, bill_id)
-        LEFT JOIN sale_approvals approval ON approval.tenant_id = bills.tenant_id AND approval.approval_id = bills.approval_id
-        LEFT JOIN duty_shifts shift ON shift.tenant_id = approval.tenant_id AND shift.shift_id = approval.shift_id
-        WHERE bills.shop_id = %(shop)s AND bills.kind = 'sale' AND {PERIOD} AND needs.class <> 'none'
-        ORDER BY bills.number, line.line_number
-        """,
-        values,
+        CHECKED_LINES, {"shop": shop_id, "first": first_day, "last": last_day}
     ).fetchall()
-    problems: list[str] = []
-    entries = 0
+    checked = []
     for (
         number,
         line,
@@ -211,9 +227,10 @@ def check_completeness(
         has_shift,
         is_approved_in_time,
         found,
+        day,
     ) in rows:
         where = f"bill {number}, line {line} ({name})"
-        entries += len(found)
+        problems = []
         wanted = {register for register in ("schedule_h1", "schedule_x") if register == needed}
         if is_antibiotic:
             wanted.add("antibiotic")
@@ -227,8 +244,18 @@ def check_completeness(
             problems.append(
                 f"{where}: {'missing in' if register in wanted else 'wrongly in'} the register {register}"
             )
+        checked.append(CheckedLine(day, number, len(found), tuple(problems)))
+    return checked
+
+
+def check_completeness(
+    connection: Connection, shop_id: UUID, first_day: date, last_day: date
+) -> CompletenessReport:
+    """Everything that check_lines finds, together with gaps in the serial numbers."""
+    lines = check_lines(connection, shop_id, first_day, last_day)
+    problems = [problem for line in lines for problem in line.problems]
     problems += missing_serials(connection, shop_id)
-    return CompletenessReport(len(rows), entries, tuple(problems))
+    return CompletenessReport(len(lines), sum(line.entries for line in lines), tuple(problems))
 
 
 def missing_serials(connection: Connection, shop_id: UUID) -> list[str]:

@@ -20,6 +20,15 @@ export function dayAndMonth(isoDay: string): string {
   return `${Number(isoDay.slice(8, 10))} ${monthOf(isoDay)}`;
 }
 
+/** "31/12", "31.12" or "31-12" -> day and month. null: there is no such day in any year. */
+export function readBirthday(text: string): { day: number; month: number } | null {
+  const match = /^(\d{1,2})[/.-](\d{1,2})$/.exec(text.trim());
+  const [day, month] = [Number(match?.[1]), Number(match?.[2])];
+  // 2028 has a 29 February. JavaScript turns "31 June" into 1 July, so the day is compared again.
+  const date = new Date(Date.UTC(2028, month - 1, day));
+  return match !== null && date.getUTCDate() === day && date.getUTCMonth() === month - 1 ? { day, month } : null;
+}
+
 /** "2026-12" -> "December 2026". */
 export function monthName(month: string): string {
   return `${monthOf(`${month}-01`)} ${month.slice(0, 4)}`;

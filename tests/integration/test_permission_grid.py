@@ -162,6 +162,14 @@ SQL_FOR_ACTION = {
     "VALUES (current_tenant_id(), gen_random_uuid(), %(shop)s, 'Y')",
     "task.read": "SELECT count(*) FROM pharmacist_tasks",
     "task.solve": "UPDATE pharmacist_tasks SET solved_at = now(), solved_by = 'x', solution = 'x'",
+    "team.read": "INSERT INTO team_notes (tenant_id, shop_id, alert_key, kind, author_id, author) "
+    "VALUES (current_tenant_id(), %(shop)s, 'x', 'fine', current_person_id(), 'x')",
+    "self.read": "INSERT INTO staff_birthdays (tenant_id, person_id, birth_month, birth_day) "
+    "VALUES (current_tenant_id(), current_person_id(), 1, 1)",
+    "goal.manage": "INSERT INTO shop_goals (tenant_id, shop_id, month, kind, target, actor) "
+    "VALUES (current_tenant_id(), %(shop)s, '2026-12-01', 'sales', 1, 'x')",
+    "counter.ask": "INSERT INTO pharmacist_tasks (tenant_id, shop_id, kind, detail) "
+    "VALUES (current_tenant_id(), %(shop)s, 'print_papers', 'x')",
     "shop.manage": "UPDATE shops SET place = 'x' WHERE shop_id = %(shop)s",
 }
 INSERT_MOVEMENT = (

@@ -56,6 +56,7 @@ def test_every_single_step_can_be_undone(empty_database_url: str) -> None:
         "0017",
         "0018",
         "0019",
+        "0020",
     ]
     snapshots: list[list[str]] = []
     for revision in revisions:
@@ -107,7 +108,7 @@ def test_every_tenant_table_is_isolated(migrated_url: str) -> None:
             WHERE a.attname = 'tenant_id' AND c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace
             """
         ).fetchall()
-    assert len(rows) == 45
+    assert len(rows) == 49
     assert [name for name, isolated in rows if not isolated] == []
 
 

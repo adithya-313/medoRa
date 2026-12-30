@@ -50,6 +50,10 @@ purchase.manage       DO     D      -       -       -     -       -
 count.record          D      D      D       -       -     -       -
 count.approve         DO     D      -       -       -     -       -
 report.read           DO     -      -       O       -     -       -
+team.read             DO     -      -       -       -     -       -
+self.read             DO     D      D       -       -     -       -
+goal.manage           DO     -      -       -       -     -       -
+counter.ask           DO     -      -       -       -     -       -
 """
 LETTERS = {"desktop": "D", "owner": "O", "admin": "A"}
 

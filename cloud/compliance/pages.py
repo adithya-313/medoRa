@@ -9,7 +9,7 @@ Every text that comes from a person goes through escape(). Otherwise a patient's
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime
 from html import escape
 from typing import Any
@@ -30,7 +30,7 @@ body { font: 10pt/1.35 "Noto Sans", "Noto Sans Malayalam", Arial, sans-serif; co
 h1 { font-size: 15pt; margin: 0; } h2 { font-size: 12pt; margin: 6mm 0 2mm; } p { margin: 1mm 0; }
 table { border-collapse: collapse; width: 100%; } thead { display: table-header-group; } tr { break-inside: avoid; }
 th, td { border: 0.3mm solid #000; padding: 1mm 1.5mm; text-align: left; vertical-align: top; } td.number { text-align: right; }
-.drug { break-before: page; } .drug:first-of-type { break-before: auto; } .sign { margin-top: 14mm; }
+.paper, .drug { break-before: page; } .drug:first-of-type { break-before: auto; } .sign { margin-top: 14mm; }
 .notice { text-align: center; padding: 20mm 10mm; } .notice p { font-size: 34pt; line-height: 1.3; margin: 10mm 0; font-weight: 700; }
 """
 # The poster that every pharmacy in Kerala has to show. The second line is the same sentence in Malayalam.
@@ -129,7 +129,7 @@ SUPPLY_TITLES = (
 )
 
 
-def register_page(
+def register_body(
     shop: ShopHeader,
     register: str,
     rows: Sequence[RegisterRow],
@@ -137,12 +137,12 @@ def register_page(
     first_day: date,
     last_day: date,
 ) -> str:
-    """Build a register for printing. The Schedule X register starts a new page for every medicine, as the law asks."""
+    """One register with its heading, without the page around it. Schedule X starts a new page for every medicine, as the law asks."""
     title, legal_basis = TITLES[register]
     top = header(shop, title, legal_basis, f"{day(first_day)} to {day(last_day)}")
     if register != "schedule_x":
         body = table(SUPPLY_TITLES, (supply_cells(row) for row in rows)) if rows else "<p>No sales.</p>"
-        return page(title, top + body)
+        return top + body
     medicines = sorted({row.product for row in rows} | {row.product for row in received})
     parts = [top] if medicines else [top, "<p>No sales and no deliveries.</p>"]
     for medicine in medicines:
@@ -169,7 +169,48 @@ def register_page(
         if sales:
             parts.append(table(SUPPLY_TITLES, (supply_cells(row) for row in sales)))
         parts.append("</section>")
-    return page(title, "".join(parts))
+    return "".join(parts)
+
+
+def register_page(
+    shop: ShopHeader,
+    register: str,
+    rows: Sequence[RegisterRow],
+    received: Sequence[ReceivedRow],
+    first_day: date,
+    last_day: date,
+) -> str:
+    """Build one register for printing."""
+    return page(TITLES[register][0], register_body(shop, register, rows, received, first_day, last_day))
+
+
+def inspection_page(
+    shop: ShopHeader,
+    registers: Mapping[str, tuple[Sequence[RegisterRow], Sequence[ReceivedRow]]],
+    pharmacist: str | None,
+    problems: Sequence[str],
+    first_day: date,
+    last_day: date,
+) -> str:
+    """All papers for an inspector in one document: a cover, then every register on its own page.
+
+    The cover also says what is not complete. Hiding it would only make things worse when the inspector finds it.
+    """
+    summary = table(
+        ("Register", "Sales", "Law"),
+        [[text(TITLES[name][0]), str(len(rows)), text(TITLES[name][1])] for name, (rows, _) in registers.items()],
+    )  # fmt: skip
+    found = "".join(f"<li>{escape(problem)}</li>" for problem in problems)
+    checked = f"<h2>Not complete</h2><ul>{found}</ul>" if problems else "<p>medoRa has checked every sale of this time. Nothing is missing.</p>"  # fmt: skip
+    cover = (
+        header(shop, "Papers for the inspection", "Drugs Rules 1945 and Operation AMRITH", f"{day(first_day)} to {day(last_day)}")
+        + f"<p>Pharmacist on duty: <b>{text(pharmacist)}</b></p>{summary}{checked}"
+    )  # fmt: skip
+    parts = [
+        f'<section class="paper">{register_body(shop, name, rows, received, first_day, last_day)}</section>'
+        for name, (rows, received) in registers.items()
+    ]
+    return page("Papers for the inspection", cover + "".join(parts))
 
 
 def antibiotic_notice() -> str:
