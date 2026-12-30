@@ -5,7 +5,7 @@ One page. The session prompt's hard rules stay above this file.
 ## Purpose
 Software for Kerala medical stores: a counter app that also works without internet, an owner app, and an admin app for
 medoRa's staff. Built in 26 phases (`docs/plan/phase-map.yaml`). Phases 0 to 9 are built. Open: the tests of Phase 7 with real
-devices and cashiers, the speed of Phase 8 on real Windows computers, and Phase 9 with real invoices and a real Marg export. Nothing is live yet.
+devices and cashiers, and Phase 9 with real invoices and a real Marg export. Nothing is live yet.
 
 ## Parts and data flow
 ```
@@ -74,7 +74,8 @@ Required on `main`: lint, unit, integration, gitleaks, test-change-gate. The nig
 - Counter, on a computer with 4 GB: start 4 s, search after a keystroke 100 ms with 100,000 products, scan to line 150 ms, bill saved and
   printed 1.5 s, idle memory 200 MB. Not proved yet: no such computer was measured.
 - Mutation score at least 80% (ADR-003). No new survivors compared with the baseline.
-- After the internet comes back: 95 of 100 waiting bills in the cloud within 10 s, with 100 bills per counter. Not proved yet on real Windows computers.
+- After the internet comes back: 95 of 100 waiting bills in the cloud within 10 s, with 100 bills per counter. Kept on the owner's laptop on
+  30 December 2026: 5.2 to 6.2 s (`docs/sync/measured-on-windows.md`). Not measured with separate computers.
 - Speed numbers come only from the owner's laptop.
 
 ## Frozen
