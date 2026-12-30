@@ -71,10 +71,12 @@ export function OwnerApp({ world }: { world: OwnerWorld }): ReactElement {
       redraw();
     };
     document.addEventListener("visibilitychange", look);
+    window.addEventListener("online", look); // The internet is back: do not wait for the next minute.
     window.addEventListener("resize", resize);
     void document.fonts.ready.then(() => stage.place());
     return () => {
       document.removeEventListener("visibilitychange", look);
+      window.removeEventListener("online", look);
       window.removeEventListener("resize", resize);
       session.stop();
       stage.close();
@@ -164,11 +166,11 @@ export function OwnerApp({ world }: { world: OwnerWorld }): ReactElement {
           <SignIn />
         ) : (
           <>
-            <Home topics={topics} place={place} onPick={(next) => { setPage(null); setFocus(next); }} />
-            <section data-page={openNow ?? ""} className="page" aria-label="Details" aria-hidden={openNow === null}>
+            <Home topics={topics} place={place} isUnder={isCovered && !stage.isWide} onPick={(next) => { setPage(null); setFocus(next); }} />
+            <section data-page={openNow ?? ""} className="page" aria-label="Details" inert={openNow === null || sheet !== null}>
               {Open !== null && <Open key={openNow} />}
             </section>
-            <section data-sheet={sheet ?? ""} className="sheet" aria-label={sheet === "asks" ? "Requests" : "Inspection"} aria-hidden={sheet === null}>
+            <section data-sheet={sheet ?? ""} className="sheet" aria-label={sheet === "asks" ? "Requests" : "Inspection"} inert={sheet === null}>
               {sheet === "asks" && <Inbox />}
               {sheet === "inspection" && <Inspection />}
             </section>

@@ -12,7 +12,8 @@
     "demo": "npm run build:demo && vite preview --config desktop/vite.config.ts --mode demo",
     "build:owner": "vite build --config owner/vite.config.ts",
     "demo:owner": "vite build --config owner/vite.config.ts --mode demo && vite preview --config owner/vite.config.ts --mode demo",
-    "test:owner": "playwright test --config playwright.owner.config.ts"
+    "test:owner": "playwright test --config playwright.owner.config.ts",
+    "test:owner-app": "playwright test --config playwright.owner-app.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -316,13 +316,13 @@ export class Stage {
     this.isHolding = true;
     navigator.vibrate?.(8);
     this.run();
+    // The window listens and not the button: the button is covered as soon as it has worked, and then hears nothing any more.
+    const ends = ["pointerup", "pointercancel", "keyup"] as const;
     const end = (): void => {
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
+      ends.forEach((name) => window.removeEventListener(name, end));
       this.letGo();
     };
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+    ends.forEach((name) => window.addEventListener(name, end));
   }
 
   letGo(): void {

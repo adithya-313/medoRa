@@ -70,7 +70,8 @@ function Bars({ topic, place, onPlace }: { topic: Topic; place: number | null; o
   );
 }
 
-export function Home({ topics, place, onPick }: { topics: readonly Topic[]; place: number; onPick: (place: number) => void }): ReactElement {
+/** isUnder: a page lies on top. Then nothing here can be reached, neither with the keyboard nor by a program that reads the screen aloud ("inert"). */
+export function Home({ topics, place, isUnder, onPick }: { topics: readonly Topic[]; place: number; isUnder: boolean; onPick: (place: number) => void }): ReactElement {
   const { session, stage, open, openSheet } = useDesk();
   const [bar, setBar] = useState<number | null>(null);
   const { home } = session;
@@ -96,7 +97,7 @@ export function Home({ topics, place, onPick }: { topics: readonly Topic[]; plac
     }
   };
   return (
-    <main data-home className="home" onPointerDown={(event) => stage.dragReel(event, topics.length - 1, onPick)}>
+    <main data-home className="home" inert={isUnder} onPointerDown={(event) => stage.dragReel(event, topics.length - 1, onPick)}>
       <header className="line">
         <button onClick={() => !stage.wasDragged && open("more")} aria-label={`${shop}: shops, messages and settings`}>
           <strong>{shop}</strong>
@@ -152,7 +153,7 @@ export function Home({ topics, place, onPick }: { topics: readonly Topic[]; plac
           </section>
         );
       })}
-      <button className="hold" aria-label="Hold for one second when an inspector is here" onPointerDown={(event) => { event.stopPropagation(); stage.hold(); }} onKeyDown={holdKey} onKeyUp={() => stage.letGo()} onContextMenu={(event) => event.preventDefault()}>
+      <button className="hold" aria-label="Hold for one second when an inspector is here" onPointerDown={(event) => { event.stopPropagation(); stage.hold(); }} onKeyDown={holdKey} onContextMenu={(event) => event.preventDefault()}>
         <i data-fill />
         <span>Inspector is here? Hold</span>
       </button>

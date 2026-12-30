@@ -144,6 +144,17 @@ test("the inspector: a tap does nothing, a second of holding tells the counter",
   await expect.poll(() => owner.ask((demo) => demo.printed.length)).toBe(1);
   await owner.ask((demo) => (demo.tasks = []));
   await expect(owner.page.getByText("The papers are printed")).toBeVisible({ timeout: 8000 });
+  // The same with the keyboard, after going back. Under the open page nothing else could be reached.
+  if (!owner.isWide) {
+    await expect(owner.page.getByRole("button", { name: "Sold today" })).toHaveCount(0);
+  }
+  await owner.tap("Done");
+  await owner.rest();
+  await button.focus();
+  await owner.page.keyboard.down("Enter");
+  await owner.reads("Stay calm");
+  await owner.page.keyboard.up("Enter");
+  expect(await owner.sent("POST", "/owner/requests")).toHaveLength(2);
 });
 
 test("shop health: every point has its numbers, and the score can be hidden", async ({ owner }) => {
