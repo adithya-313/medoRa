@@ -18,6 +18,7 @@ function makeClock(): () => Date {
  *
  *     ?setup      this computer is new
  *     ?cashier    a cashier works here and a pharmacist is on duty somewhere else
+ *     ?owner      the owner is signed in at the counter
  *     ?offline    there is no internet, but a pass from this morning
  */
 export async function makeDemo(options: URLSearchParams): Promise<{ world: World; demo: Demo }> {
@@ -25,7 +26,7 @@ export async function makeDemo(options: URLSearchParams): Promise<{ world: World
   const shop = new DemoShop();
   const cloud = new DemoCloud();
   cloud.now = now;
-  cloud.role = options.has("cashier") ? "cashier" : "pharmacist";
+  cloud.role = options.has("cashier") ? "cashier" : options.has("owner") ? "owner" : "pharmacist";
   const demo: Demo = { shop, cloud, secrets: new Map(), files: new Map(), printer: null, lan: { kind: "alone" } };
   let sent = 0;
   let isSetUp = !options.has("setup");

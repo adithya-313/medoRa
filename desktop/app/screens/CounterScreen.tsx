@@ -81,7 +81,8 @@ export function CounterScreen(): ReactElement {
     task.run(async () => {
       if (part === "backup") {
         const { database, bills, removed } = await world.core.backup(typed.trim());
-        task.say(`${bills} bills are safe in ${database}${removed > 0 ? `. ${removed} old backups were removed` : ""}`);
+        const isKnown = await office.noteBackup();
+        task.say(`${bills} bills are safe in ${database}${removed > 0 ? `. ${removed} old backups were removed` : ""}${isKnown ? "" : ". The owner's app hears of it with the next backup that is made with internet"}`);
       } else {
         await office.needCloud().saveCouncilNumber(typed.trim());
         await loadDuty();

@@ -24,12 +24,14 @@ import type { World } from "./world.ts";
 export type Phase = "loading" | "setup" | "sign_in" | "open";
 export type ScreenName =
   | "billing" | "returns" | "packs" | "recalls" | "registers" | "tasks" | "counter"
-  | "delivery" | "orders" | "suppliers" | "claims" | "count" | "reports" | "import" | "log"; // prettier-ignore
+  | "delivery" | "orders" | "suppliers" | "claims" | "count" | "reports" | "import" | "log" | "my_work" | "owner"; // prettier-ignore
 export type Settings = { paper: PaperWidth; scannerGap: number };
 
 const USUAL_SETTINGS: Settings = { paper: 80, scannerGap: USUAL_GAP };
 /** The pass is renewed this often while there is internet, so that a change of the pharmacist arrives soon. */
 const RENEW_MILLISECONDS = 5 * 60_000;
+/** The kind of a task (cloud/sync/tasks.py): an inspector is here. */
+export const PRINT_PAPERS = "print_papers";
 const NOBODY: Seller = { name: "", canApprove: false, pharmacist: null };
 
 export const REFUSALS: Readonly<Record<RefusalReason, string>> = {
@@ -59,6 +61,8 @@ export class Office {
   isOnline = false;
   /** null until somebody has signed in since the computer was set up. Works only with internet. */
   cloud: Cloud | null = null;
+  /** The owner has asked for the papers for an inspection. Every screen shows it in its top line until somebody has printed them. */
+  arePapersWanted = false;
   readonly world: World;
   readonly sync: SyncWorker;
   /** Draws the app again. Set by App.tsx. */
@@ -66,6 +70,8 @@ export class Office {
   private pass: PassContent | null = null;
   private key: DeviceKey | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
+  /** How many tasks were open when we last looked for the owner's request. */
+  private tasksSeen = 0;
 
   constructor(world: World) {
     this.world = world;
@@ -98,6 +104,21 @@ export class Office {
     } else if (!isCloudThere && this.cloud !== null) {
       this.isOnline = false;
     }
+    if (this.sync.status.openTasks !== this.tasksSeen) {
+      this.tasksSeen = this.sync.status.openTasks;
+      void this.lookForPapers();
+    }
+    this.changed();
+  }
+
+  /** The counter's own data only has the number of open tasks. Which kinds they are stands in the cloud. */
+  async lookForPapers(): Promise<void> {
+    try {
+      const tasks = (await this.cloud?.tasks(this.shopId)) ?? [];
+      this.arePapersWanted = tasks.some(({ kind }) => kind === PRINT_PAPERS);
+    } catch {
+      this.tasksSeen = 0; // Without an answer we look again after the next round.
+    }
     this.changed();
   }
 
@@ -120,6 +141,11 @@ export class Office {
 
   /** Who sells now. Asked again for every calculation, because a shift can end during a sale. */
   readonly seller = (): Seller => (this.pass === null || this.seconds >= this.pass.exp ? NOBODY : sellerFrom(this.pass, this.seconds));
+
+  /** Only owners see the numbers of the shop. The cloud checks it again with every request. */
+  get isOwner(): boolean {
+    return this.pass?.role === "owner";
+  }
 
   get person(): string {
     return this.pass?.name ?? "";
@@ -252,6 +278,17 @@ export class Office {
     this.isOnline = true;
     await this.checkPass();
     this.sync.refresh();
+  }
+
+  /** Tells the owner's app that a complete backup was made. False: there is no internet. The backup itself is complete either way. */
+  async noteBackup(): Promise<boolean> {
+    try {
+      const { counter_id: counterId } = await this.world.sync.syncState();
+      await this.needCloud().owner.noteBackup(this.shopId, counterId);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   // ---------- settings ----------

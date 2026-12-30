@@ -47,6 +47,7 @@ h1, p { margin: 0; }
 .tabs { display: flex; gap: 26px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .tabs button { color: var(--quiet); flex: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.top .alert { height: 44px; padding: 0 20px; border-radius: 22px; background: var(--red-text); color: #ffffff; font-weight: 600; }
 .menu { position: relative; }
 .menu summary { list-style: none; line-height: 48px; cursor: pointer; font-weight: 600; }
 .menu summary::-webkit-details-marker { display: none; }
@@ -274,6 +275,8 @@ td.strong { font-weight: 600; }
 .bars i { display: block; height: 110px; margin-bottom: 6px; border-radius: 8px; background: var(--ink); transform-origin: 50% 100%; transition: transform 0.5s cubic-bezier(0.22, 1.1, 0.36, 1); }
 .bars .bad { background: var(--red); }
 .pick-file { display: none; }
+/* The owner's numbers (owner/app) under our own top line. */
+.for-owner .owner { position: absolute; left: 0; right: 0; bottom: 0; top: 72px; height: auto; min-height: 0; background: none; }
 @media (max-width: 1200px) { .reel { right: 420px; } .panel { width: 390px; } }
 @media (max-height: 690px) { .reel { --middle: calc(36px + var(--above) * 40px); } .reel .about { font-size: 18px; } .panel { gap: 10px; } .panel .fact { min-height: 28px; } .panel .card { padding: 12px 20px; } .bars i { height: 80px; } }
 

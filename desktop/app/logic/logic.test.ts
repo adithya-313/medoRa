@@ -10,6 +10,7 @@ import { areLookalikes, distance, findLookalike, nameParts } from "./lookalike.t
 import { readDay, readDoctor, readPaper, readPatient } from "./prescription.ts";
 import { prescriptionProblem, questionsFor } from "./questions.ts";
 import { readTyped, unitsFor } from "./typing.ts";
+import { readBirthday } from "./words.ts";
 
 function hit(name: string, salts: string | null, base_unit = "tablet", units_per_pack = 10): Hit {
   return { product_id: name, name, salts, base_unit, units_per_pack, units: 100 };
@@ -187,5 +188,15 @@ describe("questions", () => {
   it("says what is still wrong with a prescription", () => {
     assert.ok(prescriptionProblem(prepare("Azee 500", 3))?.title.startsWith("Can't sell Azee 500 yet"));
     assert.strictEqual(prescriptionProblem(prepare("Hot water bottle", 1)), null);
+  });
+});
+
+describe("a birthday", () => {
+  it("is a day that exists, also 29 February, without a year", () => {
+    assert.deepStrictEqual(readBirthday(" 29/2 "), { day: 29, month: 2 });
+    assert.deepStrictEqual(readBirthday("31.12"), { day: 31, month: 12 });
+    for (const text of ["30/2", "31/6", "0/5", "5/13", "5/0", "5", "5/5/1999", "five"]) {
+      assert.strictEqual(readBirthday(text), null, text);
+    }
   });
 });

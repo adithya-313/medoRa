@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, type ReactElement } from "react";
 import { OfficeContext, type ScreenName } from "../office.ts";
 
+/** In this order. "owner" is only for owners. */
 const SCREENS: readonly [ScreenName, string][] = [
   ["billing", "Billing"],
   ["returns", "Returns"],
@@ -16,6 +17,8 @@ const SCREENS: readonly [ScreenName, string][] = [
   ["reports", "Reports and GST"],
   ["import", "Bring in a file"],
   ["log", "Who did what"],
+  ["my_work", "My work"],
+  ["owner", "How the shop is doing"],
   ["counter", "This counter"],
 ];
 
@@ -36,11 +39,18 @@ export function Menu({ here, extras = [] }: { here: ScreenName; extras?: Extra[]
     window.addEventListener("pointerdown", click);
     return () => window.removeEventListener("pointerdown", click);
   }, []);
+  const screens = SCREENS.filter(([name]) => name !== here && (name !== "owner" || office.isOwner));
   return (
+    <>
+      {office.arePapersWanted && here !== "tasks" && (
+        <button className="alert press" onClick={() => office.open("tasks")}>
+          Inspector: print the papers
+        </button>
+      )}
     <details className="menu" ref={details} onPointerDown={(event) => event.stopPropagation()}>
       <summary>Menu</summary>
       <nav aria-label="Screens">
-        {SCREENS.filter(([name]) => name !== here).map(([name, text]) => (
+        {screens.map(([name, text]) => (
           <button key={name} onClick={() => office.open(name)}>
             {text}
             {name === "tasks" && office.sync.status.openTasks > 0 ? ` (${office.sync.status.openTasks})` : ""}
@@ -60,5 +70,6 @@ export function Menu({ here, extras = [] }: { here: ScreenName; extras?: Extra[]
         ))}
       </nav>
     </details>
+    </>
   );
 }
