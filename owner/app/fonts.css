@@ -1,0 +1,5 @@
+/* The same files as in the counter app. Only two of the four: letters and the rupee sign. Arrows are drawn, and the app has no Malayalam text yet. */
+@font-face { font-family: "Hanken Grotesk"; src: url("../../desktop/app/fonts/rupee.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../../desktop/app/fonts/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20-7E, U+A0-FF, U+2003, U+2013-2026, U+2212; }
+body { margin: 0; overscroll-behavior: none; background: #f5f6f7; }
+@media (prefers-color-scheme: dark) { body { background: #14181c; } }

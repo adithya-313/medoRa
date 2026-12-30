@@ -5,11 +5,14 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint desktop owner admin",
-    "test:ts": "node --test desktop/src/experiments/assignment.test.ts desktop/src/identity/offline_pass.test.ts desktop/src/billing/billing.test.ts desktop/src/compliance/compliance.test.ts desktop/src/counter/sale.test.ts desktop/src/counter/receipt.test.ts desktop/src/counter/store.test.ts desktop/src/counter/session.test.ts desktop/src/hardware/hardware.test.ts desktop/src/cloud/cloud.test.ts desktop/src/sync/worker.test.ts desktop/app/logic/logic.test.ts desktop/app/billing/desk.test.ts desktop/app/logic/office.test.ts desktop/app/logic/purchase.test.ts",
+    "test:ts": "node --test desktop/src/experiments/assignment.test.ts desktop/src/identity/offline_pass.test.ts desktop/src/billing/billing.test.ts desktop/src/compliance/compliance.test.ts desktop/src/counter/sale.test.ts desktop/src/counter/receipt.test.ts desktop/src/counter/store.test.ts desktop/src/counter/session.test.ts desktop/src/hardware/hardware.test.ts desktop/src/cloud/cloud.test.ts desktop/src/sync/worker.test.ts desktop/app/logic/logic.test.ts desktop/app/billing/desk.test.ts desktop/app/logic/office.test.ts desktop/app/logic/purchase.test.ts owner/app/words.test.ts owner/app/topics.test.ts owner/app/stage.test.ts owner/app/session.test.ts",
     "build:screens": "vite build --config desktop/vite.config.ts",
     "build:demo": "vite build --config desktop/vite.config.ts --mode demo",
     "test:screens": "playwright test",
-    "demo": "npm run build:demo && vite preview --config desktop/vite.config.ts --mode demo"
+    "demo": "npm run build:demo && vite preview --config desktop/vite.config.ts --mode demo",
+    "build:owner": "vite build --config owner/vite.config.ts",
+    "demo:owner": "vite build --config owner/vite.config.ts --mode demo && vite preview --config owner/vite.config.ts --mode demo",
+    "test:owner": "playwright test --config playwright.owner.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
